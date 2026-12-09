@@ -206,6 +206,7 @@ TEST(MideaLanGroupDataTest, GroupTwo) {
 }
 
 // test_message_query_c1_0x42_short_body: midea-lan needs 9 bytes counting the CRC, a payload of 8
+// CHANGED: midea-lan's body is 9 bytes; 8 here.
 TEST(MideaLanGroupDataTest, GroupTwoShort) {
   State state = marked_state();
   state.water_pump_running = true;
@@ -329,6 +330,8 @@ static void PrintTo(const DiagnosticCase &c, std::ostream *os) {
   *os << "phase " << int(c.phase) << " hours " << c.hours;
 }
 
+// CHANGED: midea-lan passes the CRC-8 to its parser as the body's last byte; here it is stripped, as
+// parse_frame does.
 class MideaLanDiagnosticTest : public ::testing::TestWithParam<DiagnosticCase> {};
 
 TEST_P(MideaLanDiagnosticTest, Decodes) {
@@ -363,6 +366,8 @@ static void expect_no_diagnostics(const State &state) {
 // group 5 query response with header c1 21 01 45 and a 21-byte payload (22 in midea-lan, counting the CRC).
 // The lengths below are payload lengths.
 // CONFLICT: msmart-ng reads byte 8 of every group 5 response as the outdoor fan speed.
+// CHANGED: midea-lan's lengths count the CRC-8 (22 for the layout, 23 for the longer one); these are
+// payload lengths, one less. The CRC-8 is no longer set, as the frame checks it.
 struct LayoutCase {
   std::string_view header;
   size_t length;
@@ -410,6 +415,8 @@ INSTANTIATE_TEST_SUITE_P(Layouts, MideaLanDiagnosticLayoutTest,
 
 // test_message_query_c1_0x45_diagnostics_require_valid_crc: midea-lan checks the CRC that ends its body,
 // which is the frame's CRC. Here the frame is checked before its payload is decoded.
+// CHANGED: midea-lan breaks the CRC-8 in the body it parses; here the frame carries the broken CRC-8 and
+// parse_frame must reject it.
 TEST(MideaLanGroupDataTest, DiagnosticsNeedValidCrc) {
   std::vector<uint8_t> frame = from_hex("aa20ac00000000000803");
   std::vector<uint8_t> body = from_hex(DIAGNOSTIC);

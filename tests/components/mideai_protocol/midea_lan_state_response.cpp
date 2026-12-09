@@ -19,6 +19,7 @@ static constexpr float TOLERANCE = 0.001f;
 
 // One byte longer than midea-lan's 24, so the payload is long enough for freeze protection and comfort
 // mode once the CRC is counted (midea-lan's own body is too short for both and it only checks they exist).
+// CHANGED: midea-lan's body is 24 bytes; 25 here, so Fields can expect freeze protection and comfort mode.
 static std::vector<uint8_t> c0_body() {
   return body_of(25, {{0, 0xC0},
                       {1, 0b00000001},     // power on
@@ -109,6 +110,7 @@ TEST(MideaLanStateTest, FollowMe) {
 }
 
 // test_message_query_c0_short_body: midea-lan needs 18 bytes counting the CRC, a payload of 17
+// CHANGED: midea-lan's body is 18 bytes, too short only without the CRC; 17 here.
 TEST(MideaLanStateTest, ShortBody) {
   State state = marked_state();
   state.power_on = true;
@@ -120,6 +122,7 @@ TEST(MideaLanStateTest, ShortBody) {
 // test_message_query_c0_tail_field_boundaries: optional fields at the end and the shortest payload that
 // has them. midea-lan's limits count the CRC, so each is one less here (24, 22 and 25 in midea-lan).
 // CONFLICT: msmart-ng reads freeze protection once its payload has 22 bytes; midea-lan needs 23.
+// CHANGED: midea-lan's limits are 24, 22 and 25; one less here, as payload lengths.
 struct TailCase {
   const char *name;
   size_t minimum;

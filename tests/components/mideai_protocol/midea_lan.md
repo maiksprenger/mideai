@@ -29,6 +29,9 @@ Where midea-lan reads a byte at its shortest length, that byte is the CRC on a r
 humidity, group 2 water pump, group 5 defrost); the tests here do not expect a value from beyond the
 payload.
 
+Each test changed for this after it was ported says so in a comment starting with `CHANGED:`, with
+midea-lan's original value.
+
 Sub-protocol responses (0xBB) carry no frame CRC-8: their body ends in the sub-protocol's own CRC-8 and
 checksum, which midea-lan keeps. Their tests are unchanged.
 

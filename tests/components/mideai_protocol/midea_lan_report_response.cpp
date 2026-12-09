@@ -58,6 +58,7 @@ TEST(MideaLanStateReportTest, Fields) {
 }
 
 // test_message_notify2_a0_short_body: midea-lan needs 18 bytes counting the CRC, a payload of 17
+// CHANGED: midea-lan's body is 18 bytes; 17 here.
 TEST(MideaLanStateReportTest, ShortBody) {
   State state = marked_state();
   state.power_on = true;
@@ -107,6 +108,8 @@ TEST(MideaLanSensorReportTest, ShortBody) {
 
 // test_message_notify1_a1_body_length_boundary: midea-lan needs 18 bytes counting the CRC, a payload of
 // 17. The humidity is byte 17, which a 17-byte payload does not have: there midea-lan reads the CRC.
+// CHANGED: midea-lan's bodies are 18 and 19 bytes, with the humidity in the second; here 17 and 18 bytes,
+// where the 18-byte one has no humidity, and a 19-byte one for the humidity.
 TEST(MideaLanSensorReportTest, LengthBoundary) {
   State state = marked_state();
   parse_body(REPORT, body_of(17, {{0, 0xA1}}), state);

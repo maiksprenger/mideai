@@ -42,6 +42,10 @@ the disagreement gets an id in [CONFLICTS.md](CONFLICTS.md). A real capture or a
 it. The code is first written to pass the tests no conflict touches; the conflicts are then gone through one by
 one.
 
+Tests are not changed without asking the maintainer first. A ported test that is changed later, for example
+because the port read the source wrong, says so in a comment starting with `CHANGED:` that gives the source's
+original value.
+
 ## Adding a test
 
 1. Find the frame: in a source project's tests, a GitHub issue, or a capture.
