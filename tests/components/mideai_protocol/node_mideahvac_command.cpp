@@ -1,0 +1,183 @@
+// Derived from node-mideahvac test/01_cmds.spec.js and test/02_bridge_cmds.spec.js (MIT), see
+// node_mideahvac.md.
+//
+// node-mideahvac's commands come from its own encoder, which it uses with units over a serial bridge.
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <ostream>
+#include <string>
+#include <vector>
+
+#include "esphome/components/mideai_protocol/command.h"
+#include "esphome/components/mideai_protocol/frame.h"
+#include "test_helpers.h"
+
+namespace esphome::mideai_protocol::testing::node_mideahvac {
+
+static std::string hex(const std::vector<uint8_t> &bytes) {
+  static const char *digits = "0123456789abcdef";
+  std::string s;
+  for (uint8_t b : bytes) {
+    s += digits[b >> 4];
+    s += digits[b & 0xF];
+  }
+  return s;
+}
+
+static std::string whole(const Frame &frame) { return hex(to_vector(frame)); }
+
+// The command's data: the payload without message id, CRC-8 and checksum.
+static std::string data(const Frame &frame) { return hex(slice(frame, 10, -3)); }
+
+// test_02: check construction of getElectronicId command. One zero byte, no message id or CRC-8.
+// CONFLICT: midea-uart (reneklootwijk, not a test source) sends aa 0b ff f4 00 00 01 00 00 07 00 00: other
+// header bytes and protocol version 0.
+TEST(NodeMideahvacCommandTest, GetElectronicId) {
+  EXPECT_EQ(whole(GetElectronicIdCommand{}.to_frame()), "aa0bff0000000000030700ec");
+}
+
+// test_02: check construction of sendNetworkStatusNotification command. Without a connection
+// node-mideahvac sends 127.0.0.1, in reverse order. No message id or CRC-8, as midea-uart sends it too.
+TEST(NodeMideahvacCommandTest, NetworkStatus) {
+  EXPECT_EQ(whole(NetworkStatusCommand{}.to_frame()), "aa1eac0000000000030d0101040100007fff0001010100000000000000009e");
+}
+
+// test_01: check construction of getPowerUsage command (group 4): 6 bytes and a CRC-8, no message id.
+// CONFLICT: as midea-lan; msmart-ng sends 20 bytes, a message id and a CRC-8.
+TEST(NodeMideahvacCommandTest, GetPowerUsage) {
+  Frame frame = GetGroupDataCommand{4}.to_frame(1);
+  EXPECT_EQ(hex(slice(frame, 10, -1)), "41210144000109");
+}
+
+// node-mideahvac sends no message id with its queries: the CRC-8 follows the data. The tests below
+// compare the data only.
+
+// test_01: check construction of getStatus command.
+// CONFLICT: the data is msmart-ng's; midea-lan sends 41 81 00 ff and zeros. node-mideahvac also sends it
+// with protocol version 0 and no message id.
+TEST(NodeMideahvacCommandTest, GetState) {
+  EXPECT_EQ(data(GetStateCommand{}.to_frame(1)), "418100ff03ff000200000000000000000000000003");
+}
+
+// test_01: check construction of getCapabilities command.
+// CONFLICT: msmart-ng and midea-lan send b5 01 00.
+TEST(NodeMideahvacCommandTest, GetCapabilities) { EXPECT_EQ(data(GetCapabilitiesCommand{}.to_frame(1)), "b50111"); }
+
+// test_01: check construction of _getMoreCapabilities command, without and with num=2
+TEST(NodeMideahvacCommandTest, GetMoreCapabilities) {
+  EXPECT_EQ(data(GetCapabilitiesCommand{true}.to_frame(1)), "b5010101");
+  EXPECT_EQ(data(GetCapabilitiesCommand{true, 2}.to_frame(1)), "b5010102");
+}
+
+// test_01: check construction of setStatus command. Each case starts from the same state: beep on, power
+// off, no mode, no target, fan 0, no swing. node-mideahvac's set state has a message id after the 24 data
+// bytes.
+// CONFLICT: byte 1 has the control source bit 0x02, as msmart-ng (midea-lan: no). Bytes 4 to 6 are 0
+// without timers, as midea-lan (msmart-ng: 7f 7f 00). Byte 22 is always 0x80 (msmart-ng and midea-lan: 0).
+struct SetStateCase {
+  const char *name;
+  SetStateCommand command;
+  const char *expected;
+};
+
+static void PrintTo(const SetStateCase &c, std::ostream *os) { *os << c.name; }
+
+static SetStateCommand baseline() {
+  SetStateCommand command;
+  command.target_temperature = 16.0f;
+  command.operational_mode = 0;
+  command.fan_speed = 0;
+  command.swing_mode = 0;
+  command.target_humidity = 0;
+  command.beep_on = true;
+  command.power_on = false;
+  command.eco = false;
+  command.fahrenheit = false;
+  return command;
+}
+
+template<typename F> static SetStateCommand with(F change) {
+  SetStateCommand command = baseline();
+  change(command);
+  return command;
+}
+
+class NodeMideahvacSetStateTest : public ::testing::TestWithParam<SetStateCase> {};
+
+TEST_P(NodeMideahvacSetStateTest, Encodes) {
+  const SetStateCase &c = GetParam();
+  std::vector<uint8_t> actual = slice(c.command.to_frame(1), 10, 34);
+  std::vector<uint8_t> expected = from_hex(c.expected);
+  // node-mideahvac's baseline has no target, so its temperature bits are 0. That reads as 16 C, which
+  // msmart-ng and midea-lan send with 4 in byte 18; byte 18 is only compared when a case sets a target.
+  if (c.command.target_temperature < 17.0f && actual.size() > 18)
+    actual[18] = expected[18];
+  EXPECT_EQ(hex(actual), hex(expected)) << c.name;
+}
+
+// clang-format off
+INSTANTIATE_TEST_SUITE_P(
+    Cases, NodeMideahvacSetStateTest,
+    ::testing::Values(
+        SetStateCase{"beep off", with([](auto &c) { c.beep_on = false; }),
+                     "400200000000003000000000000000000000000000008000"},
+        SetStateCase{"beep on", baseline(),
+                     "404200000000003000000000000000000000000000008000"},
+        SetStateCase{"fan auto", with([](auto &c) { c.fan_speed = 102; }),
+                     "404200660000003000000000000000000000000000008000"},
+        SetStateCase{"fan silent", with([](auto &c) { c.fan_speed = 20; }),
+                     "404200140000003000000000000000000000000000008000"},
+        SetStateCase{"fan low", with([](auto &c) { c.fan_speed = 40; }),
+                     "404200280000003000000000000000000000000000008000"},
+        SetStateCase{"fan medium", with([](auto &c) { c.fan_speed = 60; }),
+                     "4042003c0000003000000000000000000000000000008000"},
+        SetStateCase{"fan high", with([](auto &c) { c.fan_speed = 80; }),
+                     "404200500000003000000000000000000000000000008000"},
+        SetStateCase{"fan 23 %", with([](auto &c) { c.fan_speed = 23; }),
+                     "404200170000003000000000000000000000000000008000"},
+        SetStateCase{"heat, freeze protection off", with([](auto &c) { c.operational_mode = 4; }),
+                     "404280000000003000000000000000000000000000008000"},
+        SetStateCase{"heat, freeze protection on",
+                     with([](auto &c) { c.operational_mode = 4; c.freeze_protection = true; }),
+                     "404280000000003000000000000000000000000000808000"},
+        SetStateCase{"humidity 40 %", with([](auto &c) { c.target_humidity = 40; }),
+                     "404200000000003000000000000000000000002800008000"},
+        SetStateCase{"swing horizontal", with([](auto &c) { c.swing_mode = 0x03; }),
+                     "404200000000003300000000000000000000000000008000"},
+        SetStateCase{"swing vertical", with([](auto &c) { c.swing_mode = 0x0C; }),
+                     "404200000000003c00000000000000000000000000008000"},
+        SetStateCase{"mode auto", with([](auto &c) { c.operational_mode = 1; }),
+                     "404220000000003000000000000000000000000000008000"},
+        SetStateCase{"mode cool", with([](auto &c) { c.operational_mode = 2; }),
+                     "404240000000003000000000000000000000000000008000"},
+        SetStateCase{"mode dry", with([](auto &c) { c.operational_mode = 3; }),
+                     "404260000000003000000000000000000000000000008000"},
+        SetStateCase{"mode heat", with([](auto &c) { c.operational_mode = 4; }),
+                     "404280000000003000000000000000000000000000008000"},
+        SetStateCase{"mode fan only", with([](auto &c) { c.operational_mode = 5; }),
+                     "4042a0000000003000000000000000000000000000008000"},
+        SetStateCase{"mode custom dry", with([](auto &c) { c.operational_mode = 6; }),
+                     "4042c0000000003000000000000000000000000000008000"},
+        SetStateCase{"power on", with([](auto &c) { c.power_on = true; }),
+                     "404300000000003000000000000000000000000000008000"},
+        SetStateCase{"18 C", with([](auto &c) { c.target_temperature = 18.0f; }),
+                     "404202000000003000000000000000000000000000008000"},
+        // 64 F: node-mideahvac converts to 18 C and sets the Fahrenheit bit
+        SetStateCase{"64 F", with([](auto &c) { c.target_temperature = 18.0f; c.fahrenheit = true; }),
+                     "404202000000003000000400000000000000000000008000"},
+        SetStateCase{"23.5 C", with([](auto &c) { c.target_temperature = 23.5f; }),
+                     "404217000000003000000000000000000000000000008000"},
+        // 74 F is 23.5 C
+        SetStateCase{"74 F", with([](auto &c) { c.target_temperature = 23.5f; c.fahrenheit = true; }),
+                     "404217000000003000000400000000000000000000008000"},
+        SetStateCase{"sleep", with([](auto &c) { c.sleep = true; }),
+                     "404200000000003000000100000000000000000000008000"},
+        SetStateCase{"Fahrenheit", with([](auto &c) { c.fahrenheit = true; }),
+                     "404200000000003000000400000000000000000000008000"},
+        SetStateCase{"turbo", with([](auto &c) { c.turbo = true; }),
+                     "404200000000003020000200000000000000000000008000"}));
+// clang-format on
+
+}  // namespace esphome::mideai_protocol::testing::node_mideahvac

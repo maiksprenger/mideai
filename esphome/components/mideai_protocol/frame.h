@@ -27,6 +27,8 @@ static constexpr size_t MAX_FRAME_LENGTH = 256;
 enum class DeviceType : uint8_t {
   DEVICE_TYPE_AIR_CONDITIONER = 0xAC,
   DEVICE_TYPE_COMMERCIAL_AC = 0xCC,
+  // node-mideahvac: the electronic id query is addressed to any appliance
+  DEVICE_TYPE_ANY = 0xFF,
 };
 
 enum class FrameType : uint8_t {
@@ -36,7 +38,10 @@ enum class FrameType : uint8_t {
   FRAME_TYPE_REPORT = 0x04,  // unrequested, midea-lan calls it notify1
   FRAME_TYPE_NOTIFY = 0x05,  // unrequested, midea-lan calls it notify2
   FRAME_TYPE_ABNORMAL_REPORT = 0x06,
-  FRAME_TYPE_QUERY_APPLIANCE = 0xA0,  // appliance info; its payload has no message id or CRC
+  FRAME_TYPE_ELECTRONIC_ID = 0x07,         // node-mideahvac; no message id or CRC
+  FRAME_TYPE_NETWORK_STATUS = 0x0D,        // sent by the dongle; no message id or CRC
+  FRAME_TYPE_NETWORK_STATUS_QUERY = 0x63,  // sent by the unit, asking for a network status
+  FRAME_TYPE_QUERY_APPLIANCE = 0xA0,       // appliance info; its payload has no message id or CRC
 };
 
 enum class FrameError : uint8_t {

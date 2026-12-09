@@ -28,13 +28,15 @@ This component stands on years of reverse engineering by other people. Thank you
   the second source of our test frames, with many captured from real units. It continues
   [midea-local](https://github.com/chemelli74/midea-local) and George Zhao's
   ([@georgezhao2010](https://github.com/georgezhao2010)) original midea_ac_lan.
+- **[node-mideahvac](https://github.com/reneklootwijk/node-mideahvac)** and
+  **[midea-uart](https://github.com/reneklootwijk/midea-uart)** by René Klootwijk
+  ([@reneklootwijk](https://github.com/reneklootwijk)), for the UART handshake and test frames.
 - **[MideaUART](https://github.com/dudanov/MideaUART)** and ESPHome's **`midea`** component by Sergey Dudanov
   ([@dudanov](https://github.com/dudanov)), which brought Midea air conditioners to ESPHome and define the behaviour
   `mideai` keeps.
 - The projects these build on: [NeoAcheron/midea-ac-py](https://github.com/NeoAcheron/midea-ac-py),
   [andersonshatch/midea-ac-py](https://github.com/andersonshatch/midea-ac-py),
-  [yitsushi/midea-air-condition](https://github.com/yitsushi/midea-air-condition) and
-  [reneklootwijk/midea-uart](https://github.com/reneklootwijk/midea-uart).
+  [yitsushi/midea-air-condition](https://github.com/yitsushi/midea-air-condition).
 - ESPHome's **`midea_portasplit`** component by [@Fexiven](https://github.com/Fexiven), for the PortaSplit protocol.
 - Everyone who posted frames and logs from their units in the issues of
   [midea-msmart](https://github.com/mill1000/midea-msmart/issues) and

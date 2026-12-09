@@ -184,6 +184,8 @@ Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t leng
 struct GetCapabilitiesCommand {
   // The second capabilities query, sent when the first answer says there are more.
   bool additional{false};
+  // node-mideahvac: which additional page to ask for
+  uint8_t page{1};
 
   Frame to_frame(uint8_t message_id) const;
 };
@@ -246,6 +248,22 @@ struct GetStateReportCommand {
   bool long_form{false};
 
   Frame to_frame(uint8_t message_id) const;
+};
+
+// node-mideahvac: asks the unit for its electronic id (frame type 0x07, device type 0xFF). The unit's
+// answer names its device type.
+struct GetElectronicIdCommand {
+  Frame to_frame() const;
+};
+
+// node-mideahvac: the dongle's network status (frame type 0x0D), sent at start, every 2 minutes and on
+// the unit's network status query (0x63). The unit shows the Wi-Fi symbol once it has one. Wi-Fi module
+// in client mode, router connected, cloud not connected, one LAN client.
+struct NetworkStatusCommand {
+  std::array<uint8_t, 4> ip{127, 0, 0, 1};
+  uint8_t signal_strength{4};  // 0 none to 4 strong, 0xFF no Wi-Fi
+
+  Frame to_frame() const;
 };
 
 // midea-lan: asks for the appliance info (frame type 0xA0): device type and sub type.

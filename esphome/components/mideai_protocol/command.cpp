@@ -36,6 +36,10 @@ Frame SetStateCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
 Frame GetStateReportCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
+Frame GetElectronicIdCommand::to_frame() const { return {}; }
+
+Frame NetworkStatusCommand::to_frame() const { return {}; }
+
 Frame GetApplianceInfoCommand::to_frame() const { return {}; }
 
 Frame SubProtocolQueryCommand::to_frame() const { return {}; }

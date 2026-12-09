@@ -139,6 +139,7 @@ or removed on its own:
 |---|---|---|
 | `msmart-ng` (`mill1000/midea-msmart`) | `msmart_ng` | MIT |
 | `midea-lan` (`wuwentao/midea-lan`), which continues `midea-local` | `midea_lan` | MIT |
+| `node-mideahvac` (`reneklootwijk/node-mideahvac`) | `node_mideahvac` | MIT |
 | `midea-local` (`chemelli74/midea-local`) | `midea_local` | MIT |
 | `midea_ac_lan` (`wuwentao/midea_ac_lan`) | `midea_ac_lan` | MIT |
 | Logs provided to the project on GitHub | `github_logs` | per contributor, see below |
