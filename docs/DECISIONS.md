@@ -1,0 +1,100 @@
+# Decisions
+
+Each decision has a number, so that later changes can point back to it. Status is `accepted` unless stated.
+
+## D-001: Goal is upstreaming into ESPHome
+
+Everything is built so it can be submitted to `esphome/esphome` as a new component. ESPHome decides whether it
+is accepted. Until then the repository is usable on its own through `external_components`.
+
+**Consequences:** we follow ESPHome's own rules (D-003), keep the same file paths as upstream (D-002), and
+avoid anything that upstream would reject, such as extra external libraries.
+
+## D-002: Repository layout mirrors the ESPHome tree
+
+Files live at the paths they will have in `esphome/esphome`:
+
+- `esphome/components/mideai/` for the component (Python and C++)
+- `tests/components/mideai/` for C++ unit tests and YAML build tests
+
+Upstreaming is then a copy. `script/setup-dev` clones ESPHome's `dev` branch into `.esphome-dev/` (ignored by
+git), sets up a Python 3.12 environment with `uv`, and symlinks our two folders into it. This means we test,
+lint and compile with ESPHome's own scripts (`script/cpp_unit_test.py`, `prek`, `clang-tidy`,
+`script/test_build_components`) and never keep a second copy of their configuration.
+
+## D-003: Follow ESPHome coding standards, with ESPHome's text as the authority
+
+The rules are those in ESPHome's `AGENTS.md` and https://developers.esphome.io. If they disagree with this
+repository, they win. Points that shape our code:
+
+- Python formatted and linted with `ruff`; C++ with `clang-format` and `clang-tidy`, using ESPHome's configs.
+- C++ naming: `lower_snake_case` functions and variables, `UpperCamelCase` types, `UPPER_SNAKE_CASE`
+  top-level constants, trailing underscore on private and protected fields. Every `enum class` value is
+  prefixed with the enum name (for example `Mode::MODE_COOL`), never a bare `OK` or `SUCCESS`.
+- Fields are `protected` by default, `private` only where an invariant needs protecting.
+- No heap allocation after `setup()`: prefer `std::array`, `FixedVector`, `StaticVector`, `StringRef`.
+- C++ standard is gnu++20, as in ESPHome.
+- Comments are short and say why, not what. Text is plain English.
+- Unit test code is in the namespace `esphome::mideai::testing`.
+- New component rules: `CODEOWNERS` entry, YAML build tests for each supported platform, documentation PR to
+  `esphome/esphome-docs`.
+
+## D-004: Test-driven development, with two test layers
+
+1. **C++ unit tests (gtest)** in `tests/components/mideai/*.cpp`, run with `script/test`. The protocol layer
+   (D-005) is developed entirely this way: write a failing test from a known byte sequence, then the code.
+2. **YAML build tests** in `tests/components/mideai/` (`test.<platform>.yaml`, `validate.*.yaml`) once the
+   ESPHome glue exists, using the shared UART packages from `tests/test_build_components/common/`.
+
+Test inputs are real frames: from the `MideaUART` and `msmart-ng` sources and, later, from captures of real
+units. Tests that differ only in input are table-driven.
+
+## D-005: A protocol layer with no ESPHome dependencies
+
+The Midea serial protocol (frame format, checksums, commands, status parsing) is a self-contained C++ layer
+that does not include any ESPHome header. It takes bytes in and returns frames and state out. The ESPHome parts
+(climate entity, UART, scheduling, sensors) are a thin layer on top.
+
+**Why:** it is testable on a laptop with no hardware, and it keeps ESPHome code small enough to review.
+
+Protocol knowledge comes from `MideaUART` and `msmart-ng`. Their code is not copied. We use them as
+documentation of the protocol and re-implement it. License of any text taken from them is checked first.
+
+## D-006: Component name is `mideai`, built to replace `midea`
+
+The goal is that switching from `midea` to `mideai` in a user's YAML is the whole migration. Therefore:
+
+- Every option the `midea` climate platform accepts is accepted with the same meaning and defaults:
+  `period`, `timeout`, `num_attempts`, `transmitter_id`, `beeper`, `autoconf`, `display_control`,
+  `supported_modes`, `supported_swing_modes`, `supported_presets`, `custom_presets`, `custom_fan_modes`,
+  `outdoor_temperature`, `power_usage`, `humidity_setpoint`, plus the usual climate and UART options.
+- The same UART requirements apply (9600 baud, RX and TX).
+- Behaviour matches: same entity states, presets, custom modes (`SILENT`, `TURBO`, `FREEZE_PROTECTION`),
+  and the same automation actions (`follow_me`, `display_toggle`, `swing_step`, `beeper_on`, `beeper_off`,
+  `power_on`, `power_off`, `power_toggle`).
+- No feature of `midea` is dropped. New features are allowed only as additions that do not change existing
+  behaviour.
+
+**Parity is a tested claim:** a test file will list every option and action of `midea` and check that `mideai`
+accepts it. It is checked against the `midea` component in the pinned ESPHome checkout.
+
+**Open question:** `midea` names its actions `midea_ac.*`. ESPHome has one global action registry, so `mideai`
+needs its own names (likely `mideai.*`). Whether to also accept the old names is undecided. Raised in D-009.
+
+## D-007: Stretch goal: Midea PortaSplit
+
+ESPHome has a separate `midea_portasplit` component with a different protocol. We support it later, behind the
+same protocol-layer design (D-005) so the shared parts are reused. It must not affect the main scope.
+
+## D-008: No external library; the protocol is part of the component
+
+`midea` pulls in the unmaintained `MideaUART` via `cg.add_library`. `mideai` has no such dependency. All
+protocol code lives in `esphome/components/mideai/`. This is the main reason for the project.
+
+## D-009: Open questions
+
+- Action names and how to ease migration of `midea_ac.*` (see D-006).
+- Whether `midea_ir` (infrared, used for `display_control` and follow-me) is reused as is or reimplemented.
+  Reusing the existing `remote_base` midea protocol is the likely answer.
+- Supported platforms. `midea` supports ESP32 (Arduino and ESP-IDF) and ESP8266; we aim for the same.
+- Protocol captures from real units to confirm behaviour beyond what the two reference libraries document.

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Prepare a local ESPHome checkout so this repository's files are built, linted and tested with
+# ESPHome's own tooling. Re-run any time to update. See docs/DECISIONS.md (D-002).
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+dev="$root/.esphome-dev"
+ref="${ESPHOME_REF:-dev}"
+
+if [ ! -d "$dev/.git" ]; then
+  git clone --depth 1 --branch "$ref" https://github.com/esphome/esphome.git "$dev"
+else
+  git -C "$dev" fetch --depth 1 origin "$ref"
+  git -C "$dev" checkout -q FETCH_HEAD
+fi
+
+if [ ! -d "$dev/venv" ]; then
+  uv venv --python 3.12 "$dev/venv"
+fi
+uv pip install --python "$dev/venv/bin/python" -r "$dev/requirements.txt" -r "$dev/requirements_dev.txt" \
+  -r "$dev/requirements_test.txt" -e "$dev"
+
+# Link our component and tests into the checkout at the paths they will have upstream.
+ln -sfn "$root/esphome/components/mideai" "$dev/esphome/components/mideai"
+ln -sfn "$root/tests/components/mideai" "$dev/tests/components/mideai"
+echo "Ready. Run script/test to run the unit tests."

@@ -1,0 +1,2 @@
+CODEOWNERS = ["@maiksprenger"]
+DOMAIN = "mideai"

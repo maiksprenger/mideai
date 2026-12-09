@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run the mideai C++ unit tests with ESPHome's runner. Extra arguments are passed through.
+set -euo pipefail
+dev="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.esphome-dev"
+[ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
+cd "$dev"
+source venv/bin/activate
+exec ./script/cpp_unit_test.py mideai "$@"
