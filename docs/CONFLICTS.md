@@ -193,15 +193,17 @@ query, C-11).
 
 ### C-16
 
-**Frame header: protocol version** (byte 8). node-mideahvac sends 0 for get state and 3 for its other
-commands; the MideaUART trace has 8. midea-lan's and msmart-ng's captured responses have 2, 3 or 8.
+**Frame header: protocol version** (byte 8). msmart-ng and midea-uart send 0 in every command.
+node-mideahvac sends 3 by default and 0 for get state; the MideaUART trace has 8. midea-lan's and msmart-ng's
+captured responses have 2, 3 or 8, which is what the unit sends, not what it needs. Decided for now: the value
+is one global setting, `frame_settings().protocol_version`, default 0 (D-016). To be checked on a live unit.
 
 - Tests: `NodeMideahvacCommandTest.GetState`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
 
 ### C-17
 
 **Frame header: byte 3.** MideaUART sends the frame length XOR the device type (`0x19 ^ 0xAC = 0xB5`);
-msmart-ng, midea-lan and node-mideahvac send 0. Units accept both.
+msmart-ng, midea-lan and node-mideahvac send 0. Units accept both. Decided for now: one global setting, `frame_settings().byte3_mode`, default 0 (D-016).
 
 - Tests: `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
 

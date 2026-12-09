@@ -208,3 +208,17 @@ upstream as it is.
 **Consequences:** the protocol's C++ namespace is `esphome::mideai_protocol`, as ESPHome names namespaces after
 components. Both components need a `CODEOWNERS` entry upstream. If the protocol code is ever wanted outside
 ESPHome, it can be lifted out as it is, since it already includes nothing from ESPHome.
+
+## D-016: Frame building and validation
+
+- `validate_frame` checks, in order: too short (fewer than 11 bytes, or fewer than the length byte says),
+  too long (more than the length byte says, its own error), checksum, device type. It does not check the start
+  byte; the frame reader finds frames by it (D-014).
+- `build_frame` returns an empty frame (size 0) when the payload does not fit. Every command payload is
+  bounded, so this should not happen; the device layer treats size 0 as "not sent".
+- The header bytes that sources disagree on, protocol version (C-16) and byte 3 (C-17), are one global
+  setting, `frame_settings()`, used by every frame that is built. Defaults are 0 and 0, as msmart-ng and
+  midea-uart send them. This is for now: it lets the maintainer try both forms on a real unit and decide.
+
+**Consequence:** the protocol layer has this one piece of state, against its "no state between calls" rule.
+It is set once at start. If the real unit tests show one form is always right, the setting is removed.
