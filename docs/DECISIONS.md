@@ -140,9 +140,9 @@ Rules:
   required by a source's license are kept in the repository's `THIRD_PARTY_NOTICES.md`.
 - **What is taken:** frame byte sequences and the values they should decode to or be built from, as table-driven
   C++ tests. Test code is rewritten in C++ and not translated line by line.
-- **Logs from GitHub:** accepted only when the contributor agrees that the log may be used and published in this
-  repository. The issue or comment it came from is recorded in the folder's `README.md`. Personal data in logs
-  (for example Wi-Fi details or serial numbers) is removed first.
+- **Logs from GitHub:** the issue or comment each log came from is recorded in the folder's `README.md`, and a
+  log is removed if its author asks. Personal data in logs (for example Wi-Fi details, MAC addresses or serial
+  numbers) is removed first. Logs are raw device bytes, so no separate agreement is required.
 - **Disagreements:** where sources disagree on a frame, the test says so, and real captures decide.
 - **Licenses:** nothing is copied from code without a compatible license. Projects with no license, or with a
   license not compatible with this repository, are read for behaviour only and never copied. This applies to
