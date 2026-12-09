@@ -1,0 +1,215 @@
+#pragma once
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+#include "frame.h"
+
+// Air conditioner commands and the ids they use. The catalogue follows msmart-ng
+// (https://github.com/mill1000/midea-msmart, MIT), see THIRD_PARTY_NOTICES.md.
+//
+// A command payload is: body, message id, CRC-8 of body and message id. The frame checksum follows.
+
+namespace esphome::mideai {
+
+// First payload byte of a response.
+enum class ResponseId : uint8_t {
+  RESPONSE_ID_PROPERTIES_ACK = 0xB0,  // answer to SetPropertiesCommand
+  RESPONSE_ID_PROPERTIES = 0xB1,
+  RESPONSE_ID_CAPABILITIES = 0xB5,
+  RESPONSE_ID_STATE = 0xC0,
+  RESPONSE_ID_GROUP_DATA = 0xC1,
+};
+
+// Ids in a capabilities response. Names in comments are other names used for the same id.
+enum class CapabilityId : uint16_t {
+  CAPABILITY_ID_SWING_UD_ANGLE = 0x0009,
+  CAPABILITY_ID_SWING_LR_ANGLE = 0x000A,
+  CAPABILITY_ID_SLEEP_CURVE_3D = 0x0011,  // 3D power saving
+  CAPABILITY_ID_BREEZELESS = 0x0018,      // no wind sense
+  CAPABILITY_ID_SMART_EYE = 0x0030,
+  CAPABILITY_ID_WIND_ON_ME = 0x0032,      // wind straight
+  CAPABILITY_ID_WIND_OFF_ME = 0x0033,     // wind avoid
+  CAPABILITY_ID_SELF_CLEAN = 0x0039,      // active clean
+  CAPABILITY_ID_UNKNOWN_0040 = 0x0040,    // seen in many logs, meaning unknown
+  CAPABILITY_ID_BREEZE_AWAY = 0x0042,     // prevent straight wind
+  CAPABILITY_ID_BREEZE_CONTROL = 0x0043,  // FA no wind sense
+  CAPABILITY_ID_RATE_SELECT = 0x0048,
+  CAPABILITY_ID_FSU_SMART_COOL = 0x0049,  // floor-standing unit, prevent super cool
+  CAPABILITY_ID_FRESH_AIR = 0x004B,
+  CAPABILITY_ID_PARENT_CONTROL = 0x0051,
+  CAPABILITY_ID_BREEZE_AWAY_DIRECTION = 0x0058,  // prevent straight wind select
+  CAPABILITY_ID_CASCADE = 0x0059,                // wind around
+  CAPABILITY_ID_FSU_STERILIZE = 0x005A,          // floor-standing unit, shares its id with ambient light
+  CAPABILITY_ID_FLASH = 0x0067,                  // jet cool
+  CAPABILITY_ID_CONTROL_HUMIDITY = 0x007C,
+  CAPABILITY_ID_GENTLE_WIND_SENSE = 0x0086,
+  CAPABILITY_ID_FSU_COOL_POWER_SAVING = 0x0089,
+  CAPABILITY_ID_CONTINUOUS_WIND = 0x008C,
+  CAPABILITY_ID_ICHECK = 0x0091,
+  CAPABILITY_ID_AUX_FAN_SPEED_CONTROL = 0x0093,       // emergent heat wind
+  CAPABILITY_ID_AUX_HEAT_FAN_SPEED_CONTROL = 0x0094,  // heat PTC wind
+  CAPABILITY_ID_CVP = 0x0098,
+  CAPABILITY_ID_NEW_WIND_SENSE = 0x00AA,
+  CAPABILITY_ID_PWHP_COMFORT = 0x00AD,
+  CAPABILITY_ID_TURBO_PLUS = 0x00B3,  // quick cool heat
+  CAPABILITY_ID_SLEEP_CURVE_3D_OSD = 0x00C0,
+  CAPABILITY_ID_MEETING_MODE = 0x00C1,
+  CAPABILITY_ID_BREEZE_AWAY_SPEED = 0x00CB,
+  CAPABILITY_ID_OUT_SILENT = 0x00CD,  // PortaSplit outdoor silent mode
+  CAPABILITY_ID_FAN_MODE_SPEED_CONTROL = 0x00CE,
+  CAPABILITY_ID_SMART_COOL_2 = 0x00D2,
+  CAPABILITY_ID_IMAX_WIND = 0x00D3,
+  CAPABILITY_ID_PRESET_IECO = 0x00E3,
+  CAPABILITY_ID_EZ_INSTA_COOL = 0x00F6,
+  CAPABILITY_ID_EZ_REAL_TIME_POWER_DISPLAY = 0x00F7,
+  CAPABILITY_ID_FAN_SPEED_CONTROL = 0x0210,
+  CAPABILITY_ID_PRESET_ECO = 0x0212,
+  CAPABILITY_ID_PRESET_FREEZE_PROTECTION = 0x0213,
+  CAPABILITY_ID_MODES = 0x0214,
+  CAPABILITY_ID_SWING_MODES = 0x0215,
+  CAPABILITY_ID_ENERGY = 0x0216,
+  CAPABILITY_ID_FILTER_REMIND = 0x0217,
+  CAPABILITY_ID_AUX_ELECTRIC_HEAT = 0x0219,  // PTC
+  CAPABILITY_ID_PRESET_TURBO = 0x021A,
+  CAPABILITY_ID_ANION = 0x021E,
+  CAPABILITY_ID_HUMIDITY = 0x021F,
+  CAPABILITY_ID_FILTER_CHECK = 0x0221,
+  CAPABILITY_ID_FAHRENHEIT = 0x0222,
+  CAPABILITY_ID_DISPLAY_CONTROL = 0x0224,
+  CAPABILITY_ID_TEMPERATURES = 0x0225,
+  CAPABILITY_ID_SOUND = 0x022C,
+  CAPABILITY_ID_MAIN_HORIZONTAL_GUIDE_STRIP = 0x0230,
+  CAPABILITY_ID_SUP_HORIZONTAL_GUIDE_STRIP = 0x0231,
+  CAPABILITY_ID_TWINS_MACHINE = 0x0232,
+  CAPABILITY_ID_GUIDE_STRIP_TYPE = 0x0233,
+  CAPABILITY_ID_BODY_CHECK = 0x0234,
+};
+
+// Ids read with GetPropertiesCommand and written with SetPropertiesCommand.
+enum class PropertyId : uint16_t {
+  PROPERTY_ID_SWING_UD_ANGLE = 0x0009,
+  PROPERTY_ID_SWING_LR_ANGLE = 0x000A,
+  PROPERTY_ID_INDOOR_HUMIDITY = 0x0015,
+  PROPERTY_ID_BREEZELESS = 0x0018,
+  PROPERTY_ID_BUZZER = 0x001A,
+  PROPERTY_ID_SELF_CLEAN = 0x0039,
+  PROPERTY_ID_BREEZE_AWAY = 0x0042,
+  PROPERTY_ID_BREEZE_CONTROL = 0x0043,
+  PROPERTY_ID_RATE_SELECT = 0x0048,
+  PROPERTY_ID_FRESH_AIR = 0x004B,
+  PROPERTY_ID_BREEZE_AWAY_DIRECTION = 0x0058,
+  PROPERTY_ID_CASCADE = 0x0059,
+  PROPERTY_ID_FLASH = 0x0067,
+  PROPERTY_ID_OUT_SILENT = 0x00CD,
+  PROPERTY_ID_IECO = 0x00E3,
+  PROPERTY_ID_ANION = 0x021E,
+  PROPERTY_ID_SOUND = 0x022C,
+};
+
+enum class TemperatureType : uint8_t {
+  TEMPERATURE_TYPE_UNKNOWN = 0x00,
+  TEMPERATURE_TYPE_INDOOR = 0x02,
+  TEMPERATURE_TYPE_OUTDOOR = 0x03,
+};
+
+// One property value to write. ieco_number is only used by PROPERTY_ID_IECO.
+struct PropertySetting {
+  PropertyId id;
+  uint8_t value{0};
+  uint8_t ieco_number{0};
+};
+
+static constexpr size_t MAX_PROPERTY_LENGTH = 13;
+
+// Writes the raw form of a property value. Returns the number of bytes written, or 0 if the
+// property cannot be encoded.
+size_t encode_property(const PropertySetting &setting, uint8_t *out, size_t capacity);
+
+// Reads a raw property value. Flags decode to 0 or 1. Empty for properties that are not decoded.
+std::optional<uint8_t> decode_property(PropertyId id, const uint8_t *data, size_t length);
+
+// Builds an air conditioner frame from a command body: appends the message id and the CRC-8.
+Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t length, uint8_t message_id);
+
+struct GetCapabilitiesCommand {
+  // The second capabilities query, sent when the first answer says there are more.
+  bool additional{false};
+
+  Frame to_frame(uint8_t message_id) const;
+};
+
+struct GetStateCommand {
+  TemperatureType temperature_type{TemperatureType::TEMPERATURE_TYPE_INDOOR};
+
+  Frame to_frame(uint8_t message_id) const;
+};
+
+struct SetFollowMeTemperatureCommand {
+  float temperature{NAN};  // NAN sends "no temperature"
+  bool beep_on{true};
+
+  Frame to_frame(uint8_t message_id) const;
+
+  // T * 2 + 50, rounded to the nearest half degree. 0xFF for NAN.
+  static uint8_t encode_temperature(float temperature);
+};
+
+struct GetGroupDataCommand {
+  uint8_t group{0};
+
+  Frame to_frame(uint8_t message_id) const;
+};
+
+struct SetStateCommand {
+  float target_temperature{25.0f};
+  uint8_t operational_mode{0};
+  uint8_t fan_speed{0};
+  uint8_t swing_mode{0};
+  uint8_t target_humidity{40};
+  bool beep_on{true};
+  bool power_on{false};
+  bool eco{true};
+  bool turbo{false};
+  bool fahrenheit{true};
+  bool sleep{false};
+  bool freeze_protection{false};
+  bool follow_me{false};
+  bool purifier{false};
+  bool aux_heat{false};
+  bool force_aux_heat{false};
+  bool independent_aux_heat{false};
+
+  Frame to_frame(uint8_t message_id) const;
+};
+
+struct ToggleDisplayCommand {
+  bool beep_on{true};
+
+  Frame to_frame(uint8_t message_id) const;
+};
+
+static constexpr size_t MAX_PROPERTIES = 16;
+
+struct GetPropertiesCommand {
+  std::array<PropertyId, MAX_PROPERTIES> properties{};
+  uint8_t count{0};
+
+  // False when the command is full.
+  bool add(PropertyId id);
+  Frame to_frame(uint8_t message_id) const;
+};
+
+struct SetPropertiesCommand {
+  std::array<PropertySetting, MAX_PROPERTIES> properties{};
+  uint8_t count{0};
+
+  // False when the command is full.
+  bool add(const PropertySetting &setting);
+  Frame to_frame(uint8_t message_id) const;
+};
+
+}  // namespace esphome::mideai

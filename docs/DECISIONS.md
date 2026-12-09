@@ -148,6 +148,8 @@ Rules:
   license not compatible with this repository, are read for behaviour only and never copied. This applies to
   `pirsasha/esp32-midea-ac`, `SaschaKP/esphome-midea-direct`, `uncle-yura/esphome-midea-ac` and `MideaUART`
   (which has no tests of its own).
-- **Runner check:** when the first source folder is added, we confirm that ESPHome's `script/cpp_unit_test.py`
-  finds tests in sub-folders. If it does not, files are named `<source>_*.cpp` in the component's test folder
-  instead.
+- **Runner check (done):** ESPHome's runner reads every sub-folder of `tests/components/mideai/` as a platform
+  domain (`get_platform_components` in `script/build_helpers.py`) and fails the build for any other name. So
+  sources do not get folders: test files are named `<source>_*.cpp` in `tests/components/mideai/`, the
+  namespace is still per source (`esphome::mideai::testing::msmart_ng`), and the attribution that the table
+  above puts in a folder's `README.md` is in `tests/components/mideai/<source>.md` instead.
