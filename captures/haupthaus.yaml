@@ -1,0 +1,93 @@
+# Capture firmware for the Haupthaus aircon, on an SMLIGHT SLWF-01 Pro dongle.
+#
+# It runs ESPHome's stock `midea` component and logs every byte on the unit's UART as hex, in both directions.
+# The log is the trace to put in tests/components/mideai_protocol/ (see docs/APPROACH.md). Read it with
+#   esphome logs captures/haupthaus.yaml
+# or from the dashboard. The serial logger is off (the dongle has no spare UART), so the log goes over Wi-Fi.
+#
+# Based on SMLIGHT's config: https://github.com/smlight-tech/slwf-01pro-esphome
+# Copy secrets.example.yaml to secrets.yaml (ignored by git) and fill it in first.
+
+substitutions:
+  name: haupthaus-ac
+  friendly_name: "Haupthaus AC"
+  # SLWF-01 Pro v2.1 (has a Type-C port): tx 12, rx 14. v1.1 and v1.2 (USB-A only): tx 1, rx 3.
+  uart_tx_pin: "12"
+  uart_rx_pin: "14"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: esp12e
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${name}
+    password: !secret ap_password
+
+captive_portal:
+
+logger:
+  baud_rate: 0
+  level: DEBUG
+
+api:
+  actions:
+    # Call from Home Assistant to send a follow me temperature (see TODO.md).
+    - service: follow_me
+      variables:
+        temperature: float
+        use_fahrenheit: bool
+      then:
+        midea_ac.follow_me:
+          temperature: !lambda "return temperature;"
+          use_fahrenheit: !lambda "return use_fahrenheit;"
+          beeper: false
+
+ota:
+  - platform: esphome
+
+uart:
+  tx_pin: ${uart_tx_pin}
+  rx_pin: ${uart_rx_pin}
+  baud_rate: 9600
+  debug:
+    direction: BOTH
+    # The midea component reads the same bytes, so do not swallow them.
+    dummy_receiver: false
+    # One log line per burst of bytes: a frame ends when the line has been quiet for 20 ms.
+    after:
+      bytes: 255
+      timeout: 20ms
+    sequence:
+      - lambda: UARTDebug::log_hex(direction, bytes, ' ');
+
+climate:
+  - platform: midea
+    name: ${friendly_name}
+    id: midea_climate
+    autoconf: true
+    beeper: false
+    period: 1s
+    timeout: 2s
+    num_attempts: 3
+    outdoor_temperature:
+      name: ${friendly_name} Outdoor Temperature
+    power_usage:
+      name: ${friendly_name} Power Usage
+    humidity_setpoint:
+      name: ${friendly_name} Indoor Humidity
+
+button:
+  - platform: template
+    name: ${friendly_name} Display Toggle
+    on_press:
+      midea_ac.display_toggle:
+  - platform: template
+    name: ${friendly_name} Swing Step
+    on_press:
+      midea_ac.swing_step:
