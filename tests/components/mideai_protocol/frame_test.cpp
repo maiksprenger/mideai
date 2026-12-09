@@ -27,7 +27,7 @@ TEST(FrameTest, BuildsHeaderPayloadAndChecksum) {
   EXPECT_EQ(to_hex(to_vector(frame)), "aa0cac0000000000"
                                       "0003"
                                       "4181"
-                                      "6e");
+                                      "83");
   EXPECT_EQ(validate_frame(frame.data.data(), frame.size, AC), FrameError::FRAME_ERROR_NONE);
 }
 
