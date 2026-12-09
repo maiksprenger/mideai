@@ -142,7 +142,7 @@ or removed on its own:
 | `node-mideahvac` (`reneklootwijk/node-mideahvac`) | `node_mideahvac` | MIT |
 | `midea-local` (`chemelli74/midea-local`) | `midea_local` | MIT |
 | `midea_ac_lan` (`wuwentao/midea_ac_lan`) | `midea_ac_lan` | MIT |
-| Logs provided to the project on GitHub | `github_logs` | per contributor, see below |
+| Traces shared by the community: in issues and pull requests, or in their own analyses | `community_traces` | per trace, see below |
 | Logs captured by the maintainer | `own_captures` | same as this repository |
 
 Rules:
@@ -152,9 +152,11 @@ Rules:
   required by a source's license are kept in the repository's `THIRD_PARTY_NOTICES.md`.
 - **What is taken:** frame byte sequences and the values they should decode to or be built from, as table-driven
   C++ tests. Test code is rewritten in C++ and not translated line by line.
-- **Logs from GitHub:** the issue or comment each log came from is recorded in the folder's `README.md`, and a
-  log is removed if its author asks. Personal data in logs (for example Wi-Fi details, MAC addresses or serial
-  numbers) is removed first. Logs are raw device bytes, so no separate agreement is required.
+- **Community traces:** each trace is listed in `community_traces.md` with where it came from: the issue or
+  comment, or the project and commit. A trace is removed if its author asks. Personal data in traces (for
+  example Wi-Fi details, MAC addresses or serial numbers) is removed first. Traces are raw device bytes, so
+  no separate agreement is required; a trace from a project with a license keeps that license's notice.
+  One file per trace or set of traces, so each can be removed on its own.
 - **Disagreements:** where sources disagree on a frame, the test says so, and real captures decide.
 - **Licenses:** nothing is copied from code without a compatible license. Projects with no license, or with a
   license not compatible with this repository, are read for behaviour only and never copied. This applies to

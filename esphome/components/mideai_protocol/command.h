@@ -199,6 +199,9 @@ struct GetStateCommand {
 struct SetFollowMeTemperatureCommand {
   float temperature{NAN};  // NAN sends "no temperature"
   bool beep_on{true};
+  // blaueis-hvacshark: the wall controller's bus adapter sends the temperature in the plain status query
+  // (41 81 00 ff 01 T) instead of 41 21 (see community_traces.md)
+  bool status_query{false};
 
   Frame to_frame(uint8_t message_id) const;
 

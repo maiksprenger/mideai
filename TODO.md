@@ -9,7 +9,7 @@ Open work that is not a failing test.
 
 ## Tests
 
-- Resolve the conflicts between the test sources, listed in `midea_lan.md` and `node_mideahvac.md` in
+- Resolve the conflicts between the test sources, listed in `midea_lan.md`, `node_mideahvac.md` and `community_traces.md` in
   `tests/components/mideai_protocol/` and marked `CONFLICT:` in the tests. Real captures decide (D-013).
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
   reset, and some short-frame cases.
@@ -23,3 +23,5 @@ Open work that is not a failing test.
 ## Research
 
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
+- Ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state responses before
+  and during follow me, and the capabilities responses.
