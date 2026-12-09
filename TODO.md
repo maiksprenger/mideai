@@ -20,6 +20,13 @@ Open work that is not a failing test.
   network status in frame type 0x63. The electronic id query and the network status (0x0D) come from
   node-mideahvac.
 
+## Features
+
+- Add and test follow me support: the command that sends the room temperature to the unit, how often it has to be
+  resent, and what the unit's state response shows while it is active. Frames so far are in
+  `community_traces_mideauart_pr60.cpp` and `community_traces_hvacshark_follow_me.cpp`; they disagree, so a capture
+  from our own units is needed.
+
 ## Research
 
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
