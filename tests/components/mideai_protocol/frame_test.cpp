@@ -81,6 +81,20 @@ TEST(FrameValidateTest, ShorterThanLengthByte) {
   EXPECT_EQ(validate_frame(frame.data.data(), frame.size - 1, AC), FrameError::FRAME_ERROR_TOO_SHORT);
 }
 
+TEST(FrameValidateTest, WrongStartByte) {
+  std::vector<uint8_t> bytes = to_vector(build_frame(AC, FrameType::FRAME_TYPE_QUERY, nullptr, 0));
+  bytes[0] = 0x55;
+  EXPECT_EQ(validate_frame(bytes.data(), bytes.size(), AC), FrameError::FRAME_ERROR_START);
+}
+
+// A wrong start byte makes the length byte meaningless, so it is reported first.
+TEST(FrameValidateTest, WrongStartByteBeatsTooLong) {
+  std::vector<uint8_t> bytes = to_vector(build_frame(AC, FrameType::FRAME_TYPE_QUERY, nullptr, 0));
+  bytes[0] = 0x55;
+  bytes.push_back(0x00);
+  EXPECT_EQ(validate_frame(bytes.data(), bytes.size(), AC), FrameError::FRAME_ERROR_START);
+}
+
 TEST(FrameValidateTest, LongerThanLengthByte) {
   std::vector<uint8_t> bytes = to_vector(build_frame(AC, FrameType::FRAME_TYPE_QUERY, nullptr, 0));
   bytes.push_back(0x00);

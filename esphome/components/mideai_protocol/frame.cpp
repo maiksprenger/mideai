@@ -51,6 +51,8 @@ Frame build_frame(DeviceType device_type, FrameType frame_type, const uint8_t *p
 FrameError validate_frame(const uint8_t *frame, size_t length, DeviceType expected_device_type) {
   if (length < FRAME_HEADER_LENGTH + 1 || length < static_cast<size_t>(frame[1]) + 1)
     return FrameError::FRAME_ERROR_TOO_SHORT;
+  if (frame[0] != FRAME_START)
+    return FrameError::FRAME_ERROR_START;
   if (length > static_cast<size_t>(frame[1]) + 1)
     return FrameError::FRAME_ERROR_TOO_LONG;
   if (frame_checksum(frame + 1, length - 2) != frame[length - 1])

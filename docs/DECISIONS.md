@@ -212,8 +212,9 @@ ESPHome, it can be lifted out as it is, since it already includes nothing from E
 ## D-016: Frame building and validation
 
 - `validate_frame` checks, in order: too short (fewer than 11 bytes, or fewer than the length byte says),
-  too long (more than the length byte says, its own error), checksum, device type. It does not check the start
-  byte; the frame reader finds frames by it (D-014).
+  start byte (`FRAME_ERROR_START`), too long (more than the length byte says, its own error), checksum,
+  device type. The frame reader already finds frames by the start byte (D-014); the check is defence in depth
+  and keeps the contract simple: `FRAME_ERROR_NONE` means a well-formed frame for this device type.
 - `build_frame` returns an empty frame (size 0) when the payload does not fit. Every command payload is
   bounded, so this should not happen; the device layer treats size 0 as "not sent".
 - The header bytes that sources disagree on, protocol version (C-16) and byte 3 (C-17), are one global

@@ -48,6 +48,8 @@ enum class FrameType : uint8_t {
 
 enum class FrameError : uint8_t {
   FRAME_ERROR_NONE = 0,
+  // The first byte is not FRAME_START.
+  FRAME_ERROR_START,
   // Fewer than FRAME_HEADER_LENGTH + 1 bytes, or fewer than the length byte
   // says.
   FRAME_ERROR_TOO_SHORT,
