@@ -17,7 +17,7 @@
 //
 // Air conditioner payloads end with a message id and a CRC-8 (see command.h).
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 static constexpr uint8_t FRAME_START = 0xAA;
 static constexpr size_t FRAME_HEADER_LENGTH = 10;
@@ -63,4 +63,4 @@ Frame build_frame(DeviceType device_type, FrameType frame_type, const uint8_t *p
 // Checks length, checksum and device type. Does not check the payload CRC.
 FrameError validate_frame(const uint8_t *frame, size_t length, DeviceType expected_device_type);
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

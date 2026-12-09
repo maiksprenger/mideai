@@ -1,6 +1,6 @@
 #include "command.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // Not implemented yet: written test first (see docs/DECISIONS.md, D-004).
 
@@ -35,4 +35,4 @@ bool SetPropertiesCommand::add(const PropertySetting & /*setting*/) { return fal
 
 Frame SetPropertiesCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

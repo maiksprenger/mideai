@@ -13,7 +13,7 @@
 //
 // A command payload is: body, message id, CRC-8 of body and message id. The frame checksum follows.
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // First payload byte of a response.
 enum class ResponseId : uint8_t {
@@ -212,4 +212,4 @@ struct SetPropertiesCommand {
   Frame to_frame(uint8_t message_id) const;
 };
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

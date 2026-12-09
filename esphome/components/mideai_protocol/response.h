@@ -7,7 +7,7 @@
 #include "frame.h"
 #include "state.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 enum class ResponseType : uint8_t {
   RESPONSE_TYPE_NONE = 0,  // the frame was rejected
@@ -41,4 +41,4 @@ void parse_properties(const uint8_t *payload, size_t length, State &state);
 // Returns the group that was decoded, or RESPONSE_TYPE_OTHER for a group that is not decoded.
 ResponseType parse_group_data(const uint8_t *payload, size_t length, State &state);
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // What the unit says it supports, filled from one or more capabilities responses (0xB5). A response
 // only writes the fields for the ids it carries, so parsing the additional response into the same
@@ -96,4 +96,4 @@ struct Capabilities {
   uint8_t rate_select_levels() const;
 };
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

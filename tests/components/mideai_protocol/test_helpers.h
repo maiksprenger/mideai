@@ -4,9 +4,9 @@
 #include <string_view>
 #include <vector>
 
-#include "esphome/components/mideai/frame.h"
+#include "esphome/components/mideai_protocol/frame.h"
 
-namespace esphome::mideai::testing {
+namespace esphome::mideai_protocol::testing {
 
 // Bytes from a hex string such as "aa1eac00". Test data only, so it does not check its input.
 inline std::vector<uint8_t> from_hex(std::string_view hex) {
@@ -37,4 +37,4 @@ inline std::vector<uint8_t> slice(const Frame &frame, int begin, int end) {
   return {frame.data.begin() + begin, frame.data.begin() + end};
 }
 
-}  // namespace esphome::mideai::testing
+}  // namespace esphome::mideai_protocol::testing

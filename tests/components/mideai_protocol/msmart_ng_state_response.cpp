@@ -9,10 +9,10 @@
 #include <string_view>
 #include <vector>
 
-#include "esphome/components/mideai/response.h"
+#include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
-namespace esphome::mideai::testing::msmart_ng {
+namespace esphome::mideai_protocol::testing::msmart_ng {
 
 // Temperatures are reported in steps of 0.1 or 0.5 degrees.
 static constexpr float TEMPERATURE_TOLERANCE = 0.001f;
@@ -135,4 +135,4 @@ INSTANTIATE_TEST_SUITE_P(
                       TargetCase{"Midea U-shaped", "c00040660000003c00000062680400000000000000000004", 16.0f},
                       TargetCase{"Midea U-shaped", "c00050660000003c00000062670400000000000000000004", 16.5f}));
 
-}  // namespace esphome::mideai::testing::msmart_ng
+}  // namespace esphome::mideai_protocol::testing::msmart_ng

@@ -6,11 +6,11 @@
 #include <ostream>
 #include <vector>
 
-#include "esphome/components/mideai/command.h"
-#include "esphome/components/mideai/frame.h"
+#include "esphome/components/mideai_protocol/command.h"
+#include "esphome/components/mideai_protocol/frame.h"
 #include "test_helpers.h"
 
-namespace esphome::mideai::testing::msmart_ng {
+namespace esphome::mideai_protocol::testing::msmart_ng {
 
 static constexpr uint8_t AIR_CONDITIONER = static_cast<uint8_t>(DeviceType::DEVICE_TYPE_AIR_CONDITIONER);
 static constexpr uint8_t QUERY = static_cast<uint8_t>(FrameType::FRAME_TYPE_QUERY);
@@ -175,4 +175,4 @@ TEST(MsmartNgCommandTest, GroupDataPayload) {
   }
 }
 
-}  // namespace esphome::mideai::testing::msmart_ng
+}  // namespace esphome::mideai_protocol::testing::msmart_ng

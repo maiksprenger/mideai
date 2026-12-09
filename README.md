@@ -3,7 +3,8 @@
 AI-first feature-complete native esphome component to drive Midea-built aircons
 
 A drop-in replacement for ESPHome's `midea` component that does not depend on the unmaintained `MideaUART`
-library. The aim is to propose it to ESPHome. Design decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
+library. The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+and why in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Development
 
@@ -14,6 +15,34 @@ script/setup-dev   # clone ESPHome into .esphome-dev/ and link this repository's
 script/test        # build and run the C++ unit tests with ESPHome's runner
 script/lint        # ruff and clang-format, using ESPHome's configs
 ```
+
+## Thanks
+
+> **TODO:** first draft, to be tidied and completed by hand. Check names and links, add the people who
+> shared logs, and add new sources as tests are taken from them.
+
+This component stands on years of reverse engineering by other people. Thank you to:
+
+- **[msmart-ng](https://github.com/mill1000/midea-msmart)** by Tucker Kern ([@mill1000](https://github.com/mill1000)),
+  the main reference for the protocol and the source of most of our test frames. It continues
+  [mac-zhou/midea-msmart](https://github.com/mac-zhou/midea-msmart) by Mac Zhou
+  ([@mac-zhou](https://github.com/mac-zhou)), with earlier work by Colin Kuebler ([@kueblc](https://github.com/kueblc))
+  and [NeoAcheron](https://github.com/NeoAcheron).
+- **[MideaUART](https://github.com/dudanov/MideaUART)** and ESPHome's **`midea`** component by Sergey Dudanov
+  ([@dudanov](https://github.com/dudanov)), which brought Midea air conditioners to ESPHome and define the behaviour
+  `mideai` keeps.
+- The projects these build on: [NeoAcheron/midea-ac-py](https://github.com/NeoAcheron/midea-ac-py),
+  [andersonshatch/midea-ac-py](https://github.com/andersonshatch/midea-ac-py),
+  [yitsushi/midea-air-condition](https://github.com/yitsushi/midea-air-condition) and
+  [reneklootwijk/midea-uart](https://github.com/reneklootwijk/midea-uart).
+- ESPHome's **`midea_portasplit`** component by [@Fexiven](https://github.com/Fexiven), for the PortaSplit protocol.
+- Everyone who posted frames and logs from their units in the issues of
+  [midea-msmart](https://github.com/mill1000/midea-msmart/issues) and
+  [midea-ac-py](https://github.com/mill1000/midea-ac-py/issues). Each test names the issue its frame came from.
+- **[ESPHome](https://esphome.io)** and its maintainers, for the framework and the test and lint tooling we reuse.
+
+Planned test sources, to be thanked once used: [midea-local](https://github.com/chemelli74/midea-local) and
+[midea_ac_lan](https://github.com/wuwentao/midea_ac_lan).
 
 ## License
 

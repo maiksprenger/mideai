@@ -1,6 +1,6 @@
 #include "capabilities.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // Not implemented yet: written test first (see docs/DECISIONS.md, D-004).
 
@@ -24,4 +24,4 @@ float Capabilities::max_temperature() const { return 0.0f; }
 
 uint8_t Capabilities::rate_select_levels() const { return 0; }
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

@@ -8,10 +8,10 @@
 #include <string_view>
 #include <vector>
 
-#include "esphome/components/mideai/response.h"
+#include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
-namespace esphome::mideai::testing::msmart_ng {
+namespace esphome::mideai_protocol::testing::msmart_ng {
 
 // Energy is reported in steps of 0.01 kWh and 0.1 W.
 static constexpr float ENERGY_TOLERANCE = 0.005f;
@@ -168,4 +168,4 @@ TEST(MsmartNgGroupDataTest, Group11LouverAngles) {
   EXPECT_EQ(state.vertical_louvers_angle, 240);
 }
 
-}  // namespace esphome::mideai::testing::msmart_ng
+}  // namespace esphome::mideai_protocol::testing::msmart_ng

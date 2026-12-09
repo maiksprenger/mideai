@@ -8,11 +8,11 @@
 #include <string_view>
 #include <vector>
 
-#include "esphome/components/mideai/command.h"
-#include "esphome/components/mideai/response.h"
+#include "esphome/components/mideai_protocol/command.h"
+#include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
-namespace esphome::mideai::testing::msmart_ng {
+namespace esphome::mideai_protocol::testing::msmart_ng {
 
 // The capability values msmart-ng exposes, by its names, so a whole set can be compared at once and a
 // failure names the values that differ. Flags are 0 or 1; rate_select_levels is 0 when unsupported.
@@ -533,4 +533,4 @@ TEST(MsmartNgCapabilitiesTest, IecoEcoMaster) {
   EXPECT_EQ(c.ieco_number(), 8);
 }
 
-}  // namespace esphome::mideai::testing::msmart_ng
+}  // namespace esphome::mideai_protocol::testing::msmart_ng

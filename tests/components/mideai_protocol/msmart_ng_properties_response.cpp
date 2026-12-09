@@ -7,11 +7,11 @@
 #include <optional>
 #include <vector>
 
-#include "esphome/components/mideai/command.h"
-#include "esphome/components/mideai/response.h"
+#include "esphome/components/mideai_protocol/command.h"
+#include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
-namespace esphome::mideai::testing::msmart_ng {
+namespace esphome::mideai_protocol::testing::msmart_ng {
 
 // TestPropertiesResponse.test_decode
 struct DecodeCase {
@@ -144,4 +144,4 @@ TEST(MsmartNgPropertiesTest, ExecutionFailed) {
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_PROPERTIES);
 }
 
-}  // namespace esphome::mideai::testing::msmart_ng
+}  // namespace esphome::mideai_protocol::testing::msmart_ng

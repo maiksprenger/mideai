@@ -5,7 +5,7 @@ Test data in this repository is taken from the projects below, under their licen
 
 ## msmart-ng
 
-https://github.com/mill1000/midea-msmart, used in `tests/components/mideai/msmart_ng_*.cpp`.
+https://github.com/mill1000/midea-msmart, used in `tests/components/mideai_protocol/msmart_ng_*.cpp`.
 
 ```
 MIT License

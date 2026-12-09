@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Run the mideai C++ unit tests with ESPHome's runner. Extra arguments are passed through.
+# Run the C++ unit tests with ESPHome's runner. Extra arguments are passed through.
+# Each component is built on its own, so the protocol tests fail to compile if mideai_protocol uses
+# anything from mideai (see docs/DECISIONS.md, D-015).
 set -euo pipefail
 dev="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.esphome-dev"
 [ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
 cd "$dev"
 source venv/bin/activate
-exec ./script/cpp_unit_test.py mideai "$@"
+status=0
+for component in mideai_protocol mideai; do
+  ./script/cpp_unit_test.py "$component" "$@" || status=1
+done
+exit $status

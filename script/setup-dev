@@ -20,7 +20,9 @@ fi
 uv pip install --python "$dev/venv/bin/python" -r "$dev/requirements.txt" -r "$dev/requirements_dev.txt" \
   -r "$dev/requirements_test.txt" -e "$dev"
 
-# Link our component and tests into the checkout at the paths they will have upstream.
-ln -sfn "$root/esphome/components/mideai" "$dev/esphome/components/mideai"
-ln -sfn "$root/tests/components/mideai" "$dev/tests/components/mideai"
+# Link our components and tests into the checkout at the paths they will have upstream.
+for component in mideai mideai_protocol; do
+  ln -sfn "$root/esphome/components/$component" "$dev/esphome/components/$component"
+  ln -sfn "$root/tests/components/$component" "$dev/tests/components/$component"
+done
 echo "Ready. Run script/test to run the unit tests."

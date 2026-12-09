@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // Everything the unit reports about itself, filled from state, properties and group data responses.
 // A response only writes the fields it carries. An unknown float is NAN.
@@ -91,4 +91,4 @@ struct State {
   bool sound{false};
 };
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

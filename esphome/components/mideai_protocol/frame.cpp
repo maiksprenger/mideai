@@ -1,6 +1,6 @@
 #include "frame.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // Not implemented yet: written test first (see docs/DECISIONS.md, D-004).
 
@@ -17,4 +17,4 @@ FrameError validate_frame(const uint8_t * /*frame*/, size_t /*length*/, DeviceTy
   return FrameError::FRAME_ERROR_NONE;
 }
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

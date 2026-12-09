@@ -1,6 +1,6 @@
 #include "response.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_protocol {
 
 // Not implemented yet: written test first (see docs/DECISIONS.md, D-004).
 
@@ -19,4 +19,4 @@ ResponseType parse_group_data(const uint8_t * /*payload*/, size_t /*length*/, St
   return ResponseType::RESPONSE_TYPE_NONE;
 }
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_protocol

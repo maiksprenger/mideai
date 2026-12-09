@@ -15,10 +15,11 @@ avoid anything that upstream would reject, such as extra external libraries.
 Files live at the paths they will have in `esphome/esphome`:
 
 - `esphome/components/mideai/` for the component (Python and C++)
-- `tests/components/mideai/` for C++ unit tests and YAML build tests
+- `esphome/components/mideai_protocol/` for the protocol layer (D-015)
+- `tests/components/mideai/` and `tests/components/mideai_protocol/` for C++ unit tests and YAML build tests
 
 Upstreaming is then a copy. `script/setup-dev` clones ESPHome's `dev` branch into `.esphome-dev/` (ignored by
-git), sets up a Python 3.12 environment with `uv`, and symlinks our two folders into it. This means we test,
+git), sets up a Python 3.12 environment with `uv`, and symlinks our folders into it. This means we test,
 lint and compile with ESPHome's own scripts (`script/cpp_unit_test.py`, `prek`, `clang-tidy`,
 `script/test_build_components`) and never keep a second copy of their configuration.
 
@@ -35,13 +36,14 @@ repository, they win. Points that shape our code:
 - No heap allocation after `setup()`: prefer `std::array`, `FixedVector`, `StaticVector`, `StringRef`.
 - C++ standard is gnu++20, as in ESPHome.
 - Comments are short and say why, not what. Text is plain English.
-- Unit test code is in the namespace `esphome::mideai::testing`.
+- Unit test code is in the namespace `esphome::<component>::testing`, for example
+  `esphome::mideai_protocol::testing`.
 - New component rules: `CODEOWNERS` entry, YAML build tests for each supported platform, documentation PR to
   `esphome/esphome-docs`.
 
 ## D-004: Test-driven development, with two test layers
 
-1. **C++ unit tests (gtest)** in `tests/components/mideai/*.cpp`, run with `script/test`. The protocol layer
+1. **C++ unit tests (gtest)** in `tests/components/<component>/*.cpp`, run with `script/test`. The protocol layer
    (D-005) is developed entirely this way: write a failing test from a known byte sequence, then the code.
 2. **YAML build tests** in `tests/components/mideai/` (`test.<platform>.yaml`, `validate.*.yaml`) once the
    ESPHome glue exists, using the shared UART packages from `tests/test_build_components/common/`.
@@ -52,13 +54,20 @@ units. Tests that differ only in input are table-driven.
 ## D-005: A protocol layer with no ESPHome dependencies
 
 The Midea serial protocol (frame format, checksums, commands, status parsing) is a self-contained C++ layer
-that does not include any ESPHome header. It takes bytes in and returns frames and state out. The ESPHome parts
-(climate entity, UART, scheduling, sensors) are a thin layer on top.
+that does not include any ESPHome header. It takes whole frames in and returns state out, and turns commands
+into frames. Finding frames in the UART byte stream is not part of it (D-014). It is a component of its own,
+`mideai_protocol` (D-015). The ESPHome parts (climate
+entity, UART, scheduling, sensors) are a thin layer on top. The layers are described in
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Why:** it is testable on a laptop with no hardware, and it keeps ESPHome code small enough to review.
 
 Protocol knowledge comes from `MideaUART` and `msmart-ng`. Their code is not copied. We use them as
 documentation of the protocol and re-implement it. License of any text taken from them is checked first.
+
+`msmart-ng` is the main reference, and its catalogue of commands and capabilities is followed. `MideaUART` is
+what ESPHome's `midea` uses today, so it may be consulted freely, above all to see what `midea` does when in
+doubt. Its code is not a design to follow.
 
 ## D-006: Component name is `mideai`, built to replace `midea`
 
@@ -103,7 +112,7 @@ same protocol-layer design (D-005) so the shared parts are reused. It must not a
 ## D-008: No external library; the protocol is part of the component
 
 `midea` pulls in the unmaintained `MideaUART` via `cg.add_library`. `mideai` has no such dependency. All
-protocol code lives in `esphome/components/mideai/`. This is the main reason for the project.
+protocol code lives in `esphome/components/mideai_protocol/`. This is the main reason for the project.
 
 ## D-009: Open questions
 
@@ -119,23 +128,24 @@ protocol code lives in `esphome/components/mideai/`. This is the main reason for
 development, so a failure can be reproduced by running the same command. Compile tests and `clang-tidy` are
 added when the ESPHome glue code exists.
 
-## D-013: Test sources, one folder per source, with attribution
+## D-013: Test sources, one file prefix per source, with attribution
 
-Protocol tests come from several sources. Each source has its own folder under `tests/components/mideai/` and
-its own namespace under `esphome::mideai::testing`, so it is always clear where a test came from and a source
-can be updated or removed on its own:
+Protocol tests come from several sources. They live in `tests/components/mideai_protocol/`. Each source has
+its own file prefix (`<source>_*.cpp`), its own attribution file (`<source>.md`) and its own namespace under
+`esphome::mideai_protocol::testing`, so it is always clear where a test came from and a source can be updated
+or removed on its own:
 
-| Source | Folder | License |
+| Source | Prefix | License |
 |---|---|---|
-| `msmart-ng` (`mill1000/midea-msmart`) | `msmart_ng/` | MIT |
-| `midea-local` (`chemelli74/midea-local`) | `midea_local/` | MIT |
-| `midea_ac_lan` (`wuwentao/midea_ac_lan`) | `midea_ac_lan/` | MIT |
-| Logs provided to the project on GitHub | `github_logs/` | per contributor, see below |
-| Logs captured by the maintainer | `own_captures/` | same as this repository |
+| `msmart-ng` (`mill1000/midea-msmart`) | `msmart_ng` | MIT |
+| `midea-local` (`chemelli74/midea-local`) | `midea_local` | MIT |
+| `midea_ac_lan` (`wuwentao/midea_ac_lan`) | `midea_ac_lan` | MIT |
+| Logs provided to the project on GitHub | `github_logs` | per contributor, see below |
+| Logs captured by the maintainer | `own_captures` | same as this repository |
 
 Rules:
 
-- **Attribution:** every source folder has a `README.md` naming the project, its URL, the commit the tests were
+- **Attribution:** every source has a `<source>.md` naming the project, its URL, the commit the tests were
   taken from, and its license. Every file derived from a source says so in a header comment. Copyright notices
   required by a source's license are kept in the repository's `THIRD_PARTY_NOTICES.md`.
 - **What is taken:** frame byte sequences and the values they should decode to or be built from, as table-driven
@@ -146,10 +156,47 @@ Rules:
 - **Disagreements:** where sources disagree on a frame, the test says so, and real captures decide.
 - **Licenses:** nothing is copied from code without a compatible license. Projects with no license, or with a
   license not compatible with this repository, are read for behaviour only and never copied. This applies to
-  `pirsasha/esp32-midea-ac`, `SaschaKP/esphome-midea-direct`, `uncle-yura/esphome-midea-ac` and `MideaUART`
-  (which has no tests of its own).
-- **Runner check (done):** ESPHome's runner reads every sub-folder of `tests/components/mideai/` as a platform
-  domain (`get_platform_components` in `script/build_helpers.py`) and fails the build for any other name. So
-  sources do not get folders: test files are named `<source>_*.cpp` in `tests/components/mideai/`, the
-  namespace is still per source (`esphome::mideai::testing::msmart_ng`), and the attribution that the table
-  above puts in a folder's `README.md` is in `tests/components/mideai/<source>.md` instead.
+  `pirsasha/esp32-midea-ac`, `SaschaKP/esphome-midea-direct` and `uncle-yura/esphome-midea-ac`.
+- **MideaUART:** declares MIT in its `library.json` but has no license file. It may be consulted freely (D-005).
+  It has no tests of its own (its `test/` files are empty), so it is not a test source.
+- **Why prefixes, not folders:** ESPHome's runner reads every sub-folder of a component's test folder as a
+  platform domain (`get_platform_components` in `script/build_helpers.py`) and fails the build for any other
+  name.
+
+## D-014: Frames are found in the byte stream by ESPHome's frame reader, in the device layer
+
+Bytes from the UART arrive in pieces: half a frame, two frames at once, noise before a frame. Something has to
+find the start byte, read the length, collect the rest and recover from bad input. This is done in the device
+layer with ESPHome's frame reader (`esphome/core/frame_reader.h`), not in the protocol layer. The protocol
+layer only ever sees whole frames.
+
+**Why:** ESPHome's rules ask components to use the shared bus helpers instead of their own loops, so upstream
+reviewers are likely to ask for it. The protocol layer keeps its rule of no ESPHome headers (D-005), and we do
+not keep a second frame reader.
+
+**Consequences:** finding frames is tested with the device layer, not with the protocol tests. The Midea length
+byte counts every byte after the start byte, which none of the reader's ready-made length rules matches
+exactly. Whether a small custom length rule is enough is settled when the device layer is written.
+
+## D-015: The protocol layer is its own component, `mideai_protocol`
+
+The protocol layer (D-005) lives in `esphome/components/mideai_protocol/`. It has no YAML of its own; `mideai`
+loads it with `AUTO_LOAD`. Its tests are in `tests/components/mideai_protocol/`.
+
+**Why:** the protocol code has nothing to do with ESPHome, and we would rather keep it outside the `esphome/`
+tree. That is not possible without giving up something we decided: ESPHome only builds C++ from `esphome/core/`
+and from component folders, and a plain sub-folder of a component is not compiled. A folder outside `esphome/`
+would have to become an external library (against D-008) or be copied in by a script (against D-002, and
+`external_components` users would not get it). A separate component is the closest we can get, and it lands
+upstream as it is.
+
+**How the separation is enforced:**
+
+- `script/test` builds each component's tests on their own. The protocol tests build without `mideai`, so a
+  protocol file that includes anything from `mideai` does not compile.
+- `script/check-layers`, run by `script/lint`, fails if a protocol file includes an ESPHome header, and if the
+  device layer in `mideai/` includes one of its entity platforms.
+
+**Consequences:** the protocol's C++ namespace is `esphome::mideai_protocol`, as ESPHome names namespaces after
+components. Both components need a `CODEOWNERS` entry upstream. If the protocol code is ever wanted outside
+ESPHome, it can be lifted out as it is, since it already includes nothing from ESPHome.

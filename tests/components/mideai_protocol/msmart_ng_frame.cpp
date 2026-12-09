@@ -6,10 +6,10 @@
 #include <string_view>
 #include <vector>
 
-#include "esphome/components/mideai/response.h"
+#include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
-namespace esphome::mideai::testing::msmart_ng {
+namespace esphome::mideai_protocol::testing::msmart_ng {
 
 static ParseResult parse(std::string_view hex) {
   std::vector<uint8_t> frame = from_hex(hex);
@@ -57,4 +57,4 @@ TEST(MsmartNgFrameTest, RejectsOtherDeviceType) {
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_NONE);
 }
 
-}  // namespace esphome::mideai::testing::msmart_ng
+}  // namespace esphome::mideai_protocol::testing::msmart_ng

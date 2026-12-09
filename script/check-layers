@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Check that each layer only includes what it may (see docs/ARCHITECTURE.md).
+#  - mideai_protocol includes no ESPHome header except its own.
+#  - The device layer (files directly in mideai/) includes nothing from the entity platforms below it.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+status=0
+include='^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"]'
+
+if grep -nE "${include}esphome/" esphome/components/mideai_protocol/*.h esphome/components/mideai_protocol/*.cpp |
+  grep -vE "${include}esphome/components/mideai_protocol/"; then
+  echo "mideai_protocol must not include ESPHome headers (D-005)." >&2
+  status=1
+fi
+
+shopt -s nullglob
+device=(esphome/components/mideai/*.h esphome/components/mideai/*.cpp)
+if ((${#device[@]})) && grep -nE "${include}esphome/components/mideai/[a-z_]+/" "${device[@]}"; then
+  echo "The mideai device layer must not include its entity platforms." >&2
+  status=1
+fi
+exit $status
