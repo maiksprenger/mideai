@@ -1,5 +1,3 @@
 # Local ESPHome checkout used for linting and tests (see script/setup-dev)
 /.esphome-dev/
 .DS_Store
-/captures/secrets.yaml
-/captures/.esphome/
