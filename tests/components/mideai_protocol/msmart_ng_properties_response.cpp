@@ -71,7 +71,7 @@ INSTANTIATE_TEST_SUITE_P(Properties, MsmartNgDecodePropertyTest,
                              DecodeCase{PropertyId::PROPERTY_ID_BUZZER, {0x01}, std::nullopt}));
 
 // Values no response here sends, so a test can tell a written field from an untouched one.
-static State marked_state() {
+static State unset_angles() {
   State state;
   state.swing_horizontal_angle = 0xFF;
   state.swing_vertical_angle = 0xFF;
@@ -87,7 +87,7 @@ static ParseResult parse(const std::vector<uint8_t> &frame, State &state) {
 // test_properties_parsing. Includes INDOOR_HUMIDITY, which is not decoded.
 // https://github.com/mill1000/midea-ac-py/issues/60#issuecomment-1936976587
 TEST(MsmartNgPropertiesTest, Parses) {
-  State state = marked_state();
+  State state = unset_angles();
   ParseResult result = parse(from_hex("aa21ac00000000000303b10409000001000a00000100150000012b1e020000005fa3"), state);
 
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
@@ -100,7 +100,7 @@ TEST(MsmartNgPropertiesTest, Parses) {
 // (result 0x11); msmart-ng still stores the value it sent back.
 // https://github.com/mill1000/midea-msmart/issues/97#issuecomment-1949495900
 TEST(MsmartNgPropertiesTest, Acknowledgement) {
-  State state = marked_state();
+  State state = unset_angles();
   ParseResult result = parse(from_hex("aa18ac00000000000302b0020a0000013209001101000089a4"), state);
 
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);

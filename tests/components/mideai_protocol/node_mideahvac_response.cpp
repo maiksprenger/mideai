@@ -18,9 +18,6 @@
 namespace esphome::mideai_protocol::testing::node_mideahvac {
 
 static constexpr FrameType QUERY = FrameType::FRAME_TYPE_QUERY;
-static constexpr uint8_t MARK_U8 = 0xAB;
-static constexpr float MARK_FLOAT = -99.0f;
-
 // The fixture without its zeroed 10-byte header.
 static std::vector<uint8_t> after_header(const char *hex) {
   std::vector<uint8_t> fixture = from_hex(hex);

@@ -16,12 +16,6 @@ namespace esphome::mideai_protocol::testing::msmart_ng {
 // Energy is reported in steps of 0.01 kWh and 0.1 W.
 static constexpr float ENERGY_TOLERANCE = 0.005f;
 
-static ParseResult parse(std::string_view hex, State &state) {
-  std::vector<uint8_t> frame = from_hex(hex);
-  Capabilities capabilities;
-  return parse_frame(frame.data(), frame.size(), state, capabilities);
-}
-
 static void expect_value(float actual, float expected, std::string_view source) {
   if (std::isnan(expected)) {
     EXPECT_TRUE(std::isnan(actual)) << source << ": " << actual;
@@ -46,7 +40,7 @@ class MsmartNgEnergyBcdTest : public ::testing::TestWithParam<EnergyCase> {};
 TEST_P(MsmartNgEnergyBcdTest, Decodes) {
   const EnergyCase &c = GetParam();
   State state;
-  ParseResult result = parse(c.hex, state);
+  ParseResult result = parse_hex(c.hex, state);
 
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE) << c.source;
   ASSERT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_4) << c.source;
@@ -71,7 +65,7 @@ class MsmartNgEnergyBinaryTest : public ::testing::TestWithParam<EnergyCase> {};
 TEST_P(MsmartNgEnergyBinaryTest, Decodes) {
   const EnergyCase &c = GetParam();
   State state;
-  ParseResult result = parse(c.hex, state);
+  ParseResult result = parse_hex(c.hex, state);
 
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE) << c.source;
   ASSERT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_4) << c.source;
@@ -93,14 +87,14 @@ TEST(MsmartNgGroupDataTest, Humidity) {
   // Unit with a humidity sensor
   // https://github.com/mill1000/midea-msmart/pull/116#issuecomment-2218019069
   State state;
-  ParseResult result = parse("aa20ac00000000000303c12101453f546c005d0a000000de1f0000ba9a0004af9c", state);
+  ParseResult result = parse_hex("aa20ac00000000000303c12101453f546c005d0a000000de1f0000ba9a0004af9c", state);
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_5);
   EXPECT_EQ(state.indoor_humidity, 63);
 
   // Unit without one
   // https://github.com/mill1000/midea-msmart/pull/116#issuecomment-2192724566
   state.indoor_humidity = 50;
-  result = parse("aa1fac00000000000303c1210145000000000000000000000000000000001aed", state);
+  result = parse_hex("aa1fac00000000000303c1210145000000000000000000000000000000001aed", state);
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_5);
   EXPECT_EQ(state.indoor_humidity, 0);
 }

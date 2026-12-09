@@ -17,8 +17,10 @@ namespace esphome::mideai_protocol::testing::midea_lan {
 static constexpr FrameType QUERY = FrameType::FRAME_TYPE_QUERY;
 static constexpr float TOLERANCE = 0.001f;
 
+// One byte longer than midea-lan's 24, so the payload is long enough for freeze protection and comfort
+// mode once the CRC is counted (midea-lan's own body is too short for both and it only checks they exist).
 static std::vector<uint8_t> c0_body() {
-  return body_of(24, {{0, 0xC0},
+  return body_of(25, {{0, 0xC0},
                       {1, 0b00000001},     // power on
                       {2, 0b10101110},     // mode 5, target 14 + 16
                       {3, 0b01111111},     // fan speed
@@ -106,19 +108,18 @@ TEST(MideaLanStateTest, FollowMe) {
   }
 }
 
-// test_message_query_c0_short_body: midea-lan needs 18 bytes, its CRC slot included
+// test_message_query_c0_short_body: midea-lan needs 18 bytes counting the CRC, a payload of 17
 TEST(MideaLanStateTest, ShortBody) {
   State state = marked_state();
   state.power_on = true;
-  parse_body(QUERY, body_of(18, {{0, 0xC0}}), state);
+  parse_body(QUERY, body_of(17, {{0, 0xC0}}), state);
   EXPECT_TRUE(state.power_on);
   EXPECT_EQ(state.fan_speed, MARK_U8);
 }
 
 // test_message_query_c0_tail_field_boundaries: optional fields at the end and the shortest payload that
-// has them, in midea-lan's lengths (CRC slot included).
-// CONFLICT: msmart-ng reads freeze protection once its payload (CRC excluded) has 22 bytes, which is 23
-// in midea-lan's lengths; midea-lan needs 24.
+// has them. midea-lan's limits count the CRC, so each is one less here (24, 22 and 25 in midea-lan).
+// CONFLICT: msmart-ng reads freeze protection once its payload has 22 bytes; midea-lan needs 23.
 struct TailCase {
   const char *name;
   size_t minimum;
@@ -145,9 +146,9 @@ TEST_P(MideaLanStateTailTest, NeedsMinimumLength) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Fields, MideaLanStateTailTest,
-                         ::testing::Values(TailCase{"freeze protection", 24, 21, 0x80, &State::freeze_protection},
-                                           TailCase{"smart dry", 22, 19, 0x01, &State::smart_dry},
-                                           TailCase{"comfort mode", 25, 22, 0x01, &State::comfort_mode}));
+                         ::testing::Values(TailCase{"freeze protection", 23, 21, 0x80, &State::freeze_protection},
+                                           TailCase{"smart dry", 21, 19, 0x01, &State::smart_dry},
+                                           TailCase{"comfort mode", 24, 22, 0x01, &State::comfort_mode}));
 
 // test_message_query_c0_fresh_filter
 TEST(MideaLanStateTest, FreshFilter) {

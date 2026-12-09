@@ -25,7 +25,7 @@ static std::vector<uint8_t> body(const Frame &frame) { return slice(frame, 10, -
 // 41 81 00 ff 03 ff 00 02 00.. 03, 21 bytes, with the temperature type in byte 7. midea-lan sends
 // 41 81 00 ff and 16 zero bytes. To be settled by captures of the original Wi-Fi module.
 TEST(MideaLanCommandTest, GetState) {
-  EXPECT_EQ(to_string(body(GetStateCommand{}.to_frame(1))), "418100ff00000000000000000000000000000000");
+  EXPECT_EQ(to_hex(body(GetStateCommand{}.to_frame(1))), "418100ff00000000000000000000000000000000");
 }
 
 // TestCapabilitiesQuery
@@ -66,13 +66,13 @@ INSTANTIATE_TEST_SUITE_P(Groups, MideaLanGroupQueryTest, ::testing::Values(0, 1,
 // TestGroupOneQuery.test_query_body: the whole body with its CRC-8.
 // CONFLICT: as MideaLanGroupQueryTest.
 TEST(MideaLanCommandTest, GetGroupOneExact) {
-  EXPECT_EQ(to_string(slice(GetGroupDataCommand{1}.to_frame(1), 10, -1)), "4121014100013c");
+  EXPECT_EQ(to_hex(slice(GetGroupDataCommand{1}.to_frame(1), 10, -1)), "4121014100013c");
 }
 
 // TestToggleDisplay.test_toggle_disply_body. midea-lan's default is no beep.
 TEST(MideaLanCommandTest, ToggleDisplay) {
-  EXPECT_EQ(to_string(body(ToggleDisplayCommand{false}.to_frame(1))), "410200ff02000200000000000000000000000000");
-  EXPECT_EQ(to_string(body(ToggleDisplayCommand{true}.to_frame(1))), "414200ff02000200000000000000000000000000");
+  EXPECT_EQ(to_hex(body(ToggleDisplayCommand{false}.to_frame(1))), "410200ff02000200000000000000000000000000");
+  EXPECT_EQ(to_hex(body(ToggleDisplayCommand{true}.to_frame(1))), "414200ff02000200000000000000000000000000");
 }
 
 // TestNewProtocolQuery
@@ -86,10 +86,10 @@ static std::vector<uint8_t> get_properties(std::initializer_list<PropertyId> ids
 
 // test_new_protocol_default_query_body: midea-lan's 8 default properties, in its order
 TEST(MideaLanCommandTest, GetDefaultProperties) {
-  EXPECT_EQ(to_string(get_properties({PropertyId::PROPERTY_ID_BREEZE_AWAY, PropertyId::PROPERTY_ID_BREEZELESS,
-                                      PropertyId::PROPERTY_ID_INDOOR_HUMIDITY, PropertyId::PROPERTY_ID_SCREEN_DISPLAY,
-                                      PropertyId::PROPERTY_ID_FRESH_AIR_ALT, PropertyId::PROPERTY_ID_FRESH_AIR,
-                                      PropertyId::PROPERTY_ID_SWING_LR_ANGLE, PropertyId::PROPERTY_ID_SWING_UD_ANGLE})),
+  EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_BREEZE_AWAY, PropertyId::PROPERTY_ID_BREEZELESS,
+                                   PropertyId::PROPERTY_ID_INDOOR_HUMIDITY, PropertyId::PROPERTY_ID_SCREEN_DISPLAY,
+                                   PropertyId::PROPERTY_ID_FRESH_AIR_ALT, PropertyId::PROPERTY_ID_FRESH_AIR,
+                                   PropertyId::PROPERTY_ID_SWING_LR_ANGLE, PropertyId::PROPERTY_ID_SWING_UD_ANGLE})),
             "b108420018001500170033024b000a000900");
 }
 
@@ -97,15 +97,15 @@ TEST(MideaLanCommandTest, GetDefaultProperties) {
 // sorts by id), test_new_protocol_caps_query2_independent_properties, test_new_protocol_caps_query_empty_subset,
 // and TestCapabilityBodyParsing.test_b5_sound_presence_yields_true_capability (count 1)
 TEST(MideaLanCommandTest, GetProperties) {
-  EXPECT_EQ(to_string(get_properties({PropertyId::PROPERTY_ID_RATE_SELECT})), "b1014800");
-  EXPECT_EQ(to_string(get_properties({PropertyId::PROPERTY_ID_SELF_CLEAN})), "b1013900");
-  EXPECT_EQ(to_string(get_properties({PropertyId::PROPERTY_ID_SELF_CLEAN, PropertyId::PROPERTY_ID_RATE_SELECT,
-                                      PropertyId::PROPERTY_ID_SOUND})),
+  EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_RATE_SELECT})), "b1014800");
+  EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_SELF_CLEAN})), "b1013900");
+  EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_SELF_CLEAN, PropertyId::PROPERTY_ID_RATE_SELECT,
+                                   PropertyId::PROPERTY_ID_SOUND})),
             "b10339004800"
             "2c02");
-  EXPECT_EQ(to_string(get_properties({PropertyId::PROPERTY_ID_OUT_SILENT})), "b101cd00");
-  EXPECT_EQ(to_string(get_properties({})), "b100");
-  EXPECT_EQ(to_string(get_properties({PropertyId::PROPERTY_ID_SOUND})), "b1012c02");
+  EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_OUT_SILENT})), "b101cd00");
+  EXPECT_EQ(to_hex(get_properties({})), "b100");
+  EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_SOUND})), "b1012c02");
 }
 
 // TestNewProtocolSet*, TestCountdownTimers.test_properties_set_timer: SetPropertiesCommand bodies
@@ -125,7 +125,7 @@ TEST_P(MideaLanSetPropertiesTest, Encodes) {
   SetPropertiesCommand command;
   for (const PropertySetting &setting : c.settings)
     ASSERT_TRUE(command.add(setting));
-  EXPECT_EQ(to_string(body(command.to_frame(1))), c.expected) << c.name;
+  EXPECT_EQ(to_hex(body(command.to_frame(1))), c.expected) << c.name;
 }
 
 static PropertySetting timer(PropertyId id, uint16_t minutes) {
@@ -238,7 +238,7 @@ static std::vector<uint8_t> set_state_body(const SetStateCommand &command) {
 // and 5 are 0x00 where msmart-ng sends 0x7F 0x7F (no timer). midea-lan sends 0x7F only when a timer
 // is set (see SetStateTimers).
 TEST(MideaLanSetStateTest, Defaults) {
-  EXPECT_EQ(to_string(set_state_body(midea_lan_set_state())), "4040046600000030000000000000000000000000000000");
+  EXPECT_EQ(to_hex(set_state_body(midea_lan_set_state())), "4040046600000030000000000000000000000000000000");
 }
 
 // test_general_set_body, every field.
@@ -275,7 +275,7 @@ TEST(MideaLanSetStateTest, AllFields) {
   expected[17] = 0x40;
   expected[21] = 0x80;
   expected[22] = 0x01 | 0x08;
-  EXPECT_EQ(to_string(set_state_body(command)), to_string(expected));
+  EXPECT_EQ(to_hex(set_state_body(command)), to_hex(expected));
 }
 
 // test_low_temperature_extension: below 17 C, byte 18 carries the target minus 12
@@ -321,7 +321,7 @@ TEST(MideaLanSetStateTest, Timers) {
     command.power_on_timer = on;
     command.power_off_timer = off;
     std::vector<uint8_t> payload = set_state_body(command);
-    return payload.size() > 6 ? to_string({payload.begin() + 3, payload.begin() + 7}) : std::string();
+    return payload.size() > 6 ? to_hex({payload.begin() + 3, payload.begin() + 7}) : std::string();
   };
 
   EXPECT_EQ(timer_bytes(-1, -1), "66000000");   // test_state_set_without_timers_keeps_zero_bytes
@@ -333,7 +333,7 @@ TEST(MideaLanSetStateTest, Timers) {
 // TestMessageSubProtocol: the sub-protocol body without its CRC-8 and checksum
 
 TEST(MideaLanSubProtocolCommandTest, Query) {
-  EXPECT_EQ(to_string(body(SubProtocolQueryCommand{0xCC}.to_frame())), "aa0800ffffcc");
+  EXPECT_EQ(to_hex(body(SubProtocolQueryCommand{0xCC}.to_frame())), "aa0800ffffcc");
 }
 
 TEST(MideaLanSubProtocolCommandTest, QueryTypes) {
@@ -345,7 +345,7 @@ TEST(MideaLanSubProtocolCommandTest, QueryTypes) {
 
 // TestMessageSubProtocolSet.test_sub_protocol_set_body
 TEST(MideaLanSubProtocolCommandTest, SetDefaults) {
-  EXPECT_EQ(to_string(body(SubProtocolSetCommand{}.to_frame())),
+  EXPECT_EQ(to_hex(body(SubProtocolSetCommand{}.to_frame())),
             "aa2d00ffff2002800000000046663200000000000001010001580046326600000000000000000000000008");
 }
 
@@ -376,7 +376,7 @@ TEST(MideaLanSubProtocolCommandTest, SetAllFields) {
   expected[26] = 0x01;
   expected[27] = 24 * 2 + 30;
   expected[31] = 0x40 | 0x04;
-  EXPECT_EQ(to_string(body(command.to_frame())), to_string(expected));
+  EXPECT_EQ(to_hex(body(command.to_frame())), to_hex(expected));
 }
 
 // test_sub_protocol_set_preserves_follow_me_flag
@@ -404,8 +404,7 @@ class MideaLanFreshAirSetTest : public ::testing::TestWithParam<FreshAirCase> {}
 
 TEST_P(MideaLanFreshAirSetTest, Encodes) {
   const FreshAirCase &c = GetParam();
-  EXPECT_EQ(to_string(slice(SubProtocolFreshAirSetCommand{c.power, c.speed, c.exhaust}.to_frame(), 10, -1)),
-            c.expected);
+  EXPECT_EQ(to_hex(slice(SubProtocolFreshAirSetCommand{c.power, c.speed, c.exhaust}.to_frame(), 10, -1)), c.expected);
 }
 
 INSTANTIATE_TEST_SUITE_P(

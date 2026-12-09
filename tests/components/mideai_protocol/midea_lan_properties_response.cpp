@@ -456,7 +456,7 @@ TEST(MideaLanStatusPayloadTest, Guards) {
   refresh_checksum(frame);
   State state = marked_state();
   state.power_on = true;
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_FALSE(state.power_on);  // bit 0 of 0xFE
   EXPECT_EQ(state.operational_mode, 2);
   EXPECT_EQ(state.fan_speed, 102);
@@ -469,7 +469,7 @@ TEST(MideaLanStatusPayloadTest, Guards) {
   frame[STATUS_PAYLOAD_START + 40] = 0xFF;
   refresh_checksum(frame);
   state = marked_state();
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_FLOAT_EQ(state.target_temperature, 26.0f);
   EXPECT_EQ(state.indoor_temperature, MARK_FLOAT);
 }
@@ -485,14 +485,14 @@ TEST(MideaLanStatusPayloadTest, AngleGuard) {
   frame[louver] = 0x21;  // horizontal 2, vertical 1
   refresh_checksum(frame);
   State state = marked_state();
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_EQ(state.swing_horizontal_angle, MARK_U8);
   EXPECT_EQ(state.swing_vertical_angle, 1);
 
   frame[louver] = 0x12;  // horizontal 1, vertical 2
   refresh_checksum(frame);
   state = marked_state();
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_EQ(state.swing_horizontal_angle, 1);
   EXPECT_EQ(state.swing_vertical_angle, MARK_U8);
 }

@@ -1,0 +1,220 @@
+# Conflicts
+
+Where the test sources disagree on a frame, both sides keep their tests, and the test says so in a comment
+starting with `CONFLICT:` (D-013). This is the one list of those disagreements. Each has an id that stays
+the same once given, what each source says, the tests involved and the evidence so far.
+
+A conflict is settled by a capture from a real unit, or by a decision made here. The decision is written
+under the conflict; a conflict is never deleted, so its id stays valid. The non-conflicting tests come
+first: the code is written to pass them, then these are gone through one by one.
+
+Sources: msmart-ng, midea-lan and node-mideahvac (ported tests), and the community traces
+(`community_traces.md`). MideaUART and midea-uart are named where they help, but they are not test
+sources.
+
+Status: **open** (undecided), **decided** (a decision, a default or an option, is written down), or
+**settled** (a capture has decided it).
+
+## Index
+
+| Id | What | Status |
+|---|---|---|
+| [C-01](#c-01) | State response: temperature tenths in Fahrenheit | open |
+| [C-02](#c-02) | State response: low target temperature extension | open |
+| [C-03](#c-03) | State response: payload length for freeze protection | open |
+| [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
+| [C-05](#c-05) | Capability sound: by presence or by value | open |
+| [C-06](#c-06) | Capability and property out silent: which values are on | open |
+| [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | open |
+| [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
+| [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | open |
+| [C-10](#c-10) | Get state command: data bytes | open |
+| [C-11](#c-11) | Group data query: length and message id | open |
+| [C-12](#c-12) | Set state byte 1: control source bit 0x02 | open |
+| [C-13](#c-13) | Set state bytes 4 to 6 without timers | open |
+| [C-14](#c-14) | iECO set without a number | open |
+| [C-15](#c-15) | Queries: message id or not | open |
+| [C-16](#c-16) | Frame header: protocol version | open |
+| [C-17](#c-17) | Frame header: byte 3 | open |
+| [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | open |
+| [C-19](#c-19) | Set state byte 22 | open |
+| [C-20](#c-20) | Electronic id query: header | open |
+| [C-21](#c-21) | Network status: CRC-8 or not | open |
+| [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | open, to be tested on a live unit |
+| [C-23](#c-23) | State response byte 9 bit 7 during follow me | open, not decoded |
+
+## Responses
+
+### C-01
+
+**State response: temperature tenths in Fahrenheit.** midea-lan adds the tenths (byte 15) to the indoor
+and outdoor temperatures whatever the unit. msmart-ng adds them only in Celsius; in Fahrenheit it rounds to
+the half degree when the tenths are 5 or more.
+
+- Tests: `MideaLanStateTest.Temperatures`.
+
+### C-02
+
+**State response: low target temperature extension.** Byte 13's low 5 bits are an alternative target,
+minus 12. midea-lan uses it only when the standard target is 17 or 17.5; msmart-ng whenever it is not 0.
+
+- Tests: `MideaLanLowTemperatureTest` (the 18.0 case).
+
+### C-03
+
+**State response: payload length for freeze protection** (byte 21 bit 7). msmart-ng reads it once the
+payload has 22 bytes, midea-lan once it has 23 (24 counting the CRC-8, as midea-lan does).
+
+- Tests: `MideaLanStateTailTest`.
+
+### C-04
+
+**Capability `0x0216`.** midea-lan reads it as a count of rate select levels; msmart-ng as energy
+monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
+
+- Tests: `MideaLanElectricityTest`.
+
+### C-05
+
+**Capability sound.** midea-lan supports it when the entry is there; msmart-ng only for the value 1.
+
+- Tests: `MideaLanCapabilitiesTest.SoundByPresence`.
+
+### C-06
+
+**Capability and property out silent.** midea-lan keeps the raw value and reads anything but 0 as on;
+msmart-ng takes only 3 as on.
+
+- Tests: `MideaLanOutSilentTest`, `MideaLanOutSilentValueTest`.
+
+### C-07
+
+**Property `0x15`, indoor humidity.** midea-lan decodes it; msmart-ng does not.
+
+- Tests: `MideaLanPropertiesTest.Notification`, `MsmartNgPropertiesTest.Parses`.
+
+### C-08
+
+**Property `0x0233`.** Fresh air in midea-lan, guide strip type in msmart-ng.
+
+- Tests: `MideaLanPropertiesTest.Notification` (the fresh air entry). No test comment yet.
+
+### C-09
+
+**Group 5 byte 8.** msmart-ng reads it as the outdoor fan speed in every group 5 layout. midea-lan uses the
+diagnostic fields only in one layout: header `c1 21 01 45`, a 21-byte payload (22 with its CRC-8, as
+midea-lan counts) and a valid CRC-8.
+
+- Tests: `MideaLanDiagnosticLayoutTest`, `MsmartNgGroupDataTest.Defrost`.
+
+### C-23
+
+**State response byte 9 bit 7 during follow me.** The Bosch Climate 7000i set it together with byte 8
+bit 7 while follow me was active; the XtremeSave Blue in the hvacshark captures kept it at 0. No source
+decodes it.
+
+- Tests: `CommunityTracesMideaUartPr60Test.FollowMeState` (set, not checked).
+
+## Commands
+
+### C-10
+
+**Get state command: data bytes.** msmart-ng and node-mideahvac send `41 81 00 ff 03 ff 00 02`, zeros
+and `03`; midea-lan sends `41 81 00 ff` and zeros.
+
+- Tests: `MsmartNgCommandTest.FramesGetStateCommand`, `MideaLanCommandTest.GetState`,
+  `NodeMideahvacCommandTest.GetState`.
+
+### C-11
+
+**Group data query: length and message id.** midea-lan and node-mideahvac send `41 21 01 4g 00 01` and
+the CRC-8, with no message id. msmart-ng sends 20 bytes, a message id and the CRC-8.
+
+- Tests: `MsmartNgCommandTest.GroupDataPayload`, `MideaLanGroupQueryTest`,
+  `MideaLanCommandTest.GetGroupOneExact`, `NodeMideahvacCommandTest.GetPowerUsage`.
+
+### C-12
+
+**Set state byte 1: control source bit 0x02.** msmart-ng and node-mideahvac set it; midea-lan does not,
+and neither does the wall controller's bus adapter in the hvacshark captures.
+
+- Tests: `MideaLanSetStateTest.Defaults`, `MideaLanSetStateTest.AllFields`, `NodeMideahvacSetStateTest`,
+  `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`.
+
+### C-13
+
+**Set state bytes 4 to 6 without timers.** msmart-ng sends `7f 7f 00`; midea-lan, node-mideahvac and the
+hvacshark bus adapter send `00 00 00`.
+
+- Tests: `MideaLanSetStateTest.Timers`, `MideaLanSetStateTest.Defaults`, `NodeMideahvacSetStateTest`,
+  `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`.
+
+### C-14
+
+**iECO set without a number.** midea-lan sends gear 1; msmart-ng sends the number as given (0).
+
+- Tests: `MideaLanSetPropertiesTest`.
+
+### C-18
+
+**Capabilities query.** node-mideahvac sends `b5 01 11`; msmart-ng and midea-lan send `b5 01 00`.
+
+- Tests: `NodeMideahvacCommandTest.GetCapabilities`, `MideaLanCommandTest.GetCapabilities`.
+
+### C-19
+
+**Set state byte 22.** node-mideahvac always sets 0x80; msmart-ng and midea-lan send 0.
+
+- Tests: `NodeMideahvacSetStateTest`.
+
+### C-22
+
+**Follow me command.** Three forms, each with byte 4 = 1 and byte 5 = temperature × 2 + 50:
+
+| Source | Bytes | Accepted by a unit |
+|---|---|---|
+| msmart-ng | `41 23 00 ff 01 T` (control source bit) | not shown |
+| MideaUART at maiksprenger/MideaUART@7e58943 | `41 21 00 ff 01 T` | Bosch Climate 7000i, on its UART |
+| hvacshark: wall controller bus adapter, blaueis-libmidea | `41 81 00 ff 01 T` | XtremeSave Blue, on the R/T bus and the UART |
+
+- Tests: `MsmartNgCommandTest.FollowMePayloadLayout`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`,
+  `CommunityTracesHvacsharkFollowMeQueryTest`.
+- To be decided by testing on a live unit (`TODO.md`).
+
+## Framing
+
+### C-15
+
+**Queries: message id or not.** node-mideahvac's queries have no message id: the CRC-8 follows the data
+(its set state has one). msmart-ng sends one in every command; midea-lan in most (not in the group data
+query, C-11).
+
+- Tests: the `NodeMideahvacCommandTest` queries.
+
+### C-16
+
+**Frame header: protocol version** (byte 8). node-mideahvac sends 0 for get state and 3 for its other
+commands; the MideaUART trace has 8. midea-lan's and msmart-ng's captured responses have 2, 3 or 8.
+
+- Tests: `NodeMideahvacCommandTest.GetState`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
+
+### C-17
+
+**Frame header: byte 3.** MideaUART sends the frame length XOR the device type (`0x19 ^ 0xAC = 0xB5`);
+msmart-ng, midea-lan and node-mideahvac send 0. Units accept both.
+
+- Tests: `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
+
+### C-20
+
+**Electronic id query: header.** node-mideahvac sends `aa 0b ff 00 00 00 00 00 03 07 00 ec`; midea-uart
+sends `aa 0b ff f4 00 00 01 00 00 07 00 00`.
+
+- Tests: `NodeMideahvacCommandTest.GetElectronicId`.
+
+### C-21
+
+**Network status: CRC-8 or not.** A node-mideahvac fixture has one; its network status command and
+midea-uart send none.
+
+- Tests: `NodeMideahvacResponseTest.NetworkStatusFrame`, `NodeMideahvacCommandTest.NetworkStatus`.

@@ -110,12 +110,12 @@ static constexpr const char *HUMIDIFY = "aa3aac00000000000805bb3000ffff110180000
 TEST(MideaLanSubProtocolTest, CapturedHumidify) {
   std::vector<uint8_t> frame = from_hex(HUMIDIFY);
   State state;
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_TRUE(state.humidify);
   EXPECT_EQ(state.target_humidity, 50);
 
   frame[20] = 0x02;  // another switch bit stays set
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_FALSE(state.humidify);
   EXPECT_EQ(state.target_humidity, 50);
 }
@@ -127,7 +127,7 @@ TEST(MideaLanSubProtocolTest, CapturedHumidifyZeroTarget) {
   frame[29] = 0x00;  // data byte 13
   State state;
   state.target_humidity = 40;
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_TRUE(state.humidify);
   EXPECT_EQ(state.target_humidity, 0);
 }
@@ -137,7 +137,7 @@ TEST(MideaLanSubProtocolTest, CapturedBasicStatusHasNoHumidify) {
   std::vector<uint8_t> frame = from_hex(HUMIDIFY);
   frame[15] = 0x20;
   State state = marked_state();
-  parse_frame_body(to_string(frame), state);
+  parse_frame_body(to_hex(frame), state);
   EXPECT_FALSE(state.humidify);
   EXPECT_EQ(state.target_humidity, MARK_U8);
 }

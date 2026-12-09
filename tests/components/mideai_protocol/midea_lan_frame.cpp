@@ -58,10 +58,10 @@ static std::vector<Entry> read_entries(const std::vector<uint8_t> &payload) {
 
 static void expect_entries(const std::vector<uint8_t> &payload, const std::vector<Entry> &expected) {
   std::vector<Entry> entries = read_entries(payload);
-  ASSERT_EQ(entries.size(), expected.size()) << to_string(payload);
+  ASSERT_EQ(entries.size(), expected.size()) << to_hex(payload);
   for (size_t i = 0; i < entries.size(); i++) {
-    EXPECT_EQ(entries[i].id, expected[i].id) << to_string(payload);
-    EXPECT_EQ(entries[i].data, expected[i].data) << to_string(payload);
+    EXPECT_EQ(entries[i].id, expected[i].id) << to_hex(payload);
+    EXPECT_EQ(entries[i].data, expected[i].data) << to_hex(payload);
   }
 }
 

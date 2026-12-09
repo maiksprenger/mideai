@@ -40,23 +40,6 @@ Not taken:
 
 ## Conflicts
 
-Each test that disagrees with another source says so in a comment starting with `CONFLICT:`. To be
-resolved, see `TODO.md`. node-mideahvac's view on the conflicts between msmart-ng and midea-lan (listed in
-`midea_lan.md`):
-
-| Conflict | node-mideahvac agrees with |
-|---|---|
-| Get state data (`41 81 00 ff 03 ff 00 02 .. 03`) | msmart-ng |
-| Group query: 6 bytes and a CRC-8, no message id | midea-lan |
-| Set state byte 1: control source bit 0x02 | msmart-ng |
-| Set state bytes 4 to 6: 0 without timers | midea-lan |
-
-New with node-mideahvac:
-
-1. Its queries have no message id: the CRC-8 follows the data. Its set state has one.
-2. Its get state is sent with protocol version 0, its other commands with 3.
-3. Its capabilities query is `b5 01 11`; msmart-ng and midea-lan send `b5 01 00`.
-4. Its set state always sets byte 22 to 0x80; msmart-ng and midea-lan send 0.
-5. Its electronic id query is `aa 0b ff 00 00 00 00 00 03 07 00 ec`; midea-uart (reneklootwijk, MIT, no
-   tests, not a test source) sends `aa 0b ff f4 00 00 01 00 00 07 00 00`.
-6. A network status fixture has a CRC-8; its network status command and midea-uart's send none.
+Where node-mideahvac disagrees with another source, the test says so in a comment starting with
+`CONFLICT:`. The conflicts are listed in `docs/CONFLICTS.md`: node-mideahvac is part of C-10 to C-13, C-15
+to C-21.

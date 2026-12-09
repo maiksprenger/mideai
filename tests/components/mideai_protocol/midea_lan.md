@@ -13,10 +13,24 @@ frame came from where midea-lan names it.
 
 ## Payloads
 
-midea-lan builds most responses as a header and a synthetic body, and strips the body's last byte as the
-frame checksum. What is left still includes the byte where a real frame has its CRC-8, and midea-lan's length
-limits count that byte. msmart-ng's payloads do not include the CRC-8. The tests pass midea-lan's payload as
-it is (`visible()` in `midea_lan_helpers.h`), so its length limits read as midea-lan wrote them.
+midea-lan reads a response's body as the frame without its header and last byte (the frame checksum), so
+on a real frame its body ends in the CRC-8, and its length limits count that byte. This holds on the LAN
+too: the LAN wraps the same frame as the UART, CRC-8 included, and midea-lan's captured frames carry
+valid ones. The payloads here, as in msmart-ng, have no CRC-8, so a midea-lan limit of n bytes is a
+payload of n - 1 bytes, and the tests that check a limit give payload lengths, with midea-lan's number in
+the comment.
+
+midea-lan's tests build a response as a header and a body and strip the body's last byte. For a captured
+payload given with its CRC-8, that byte is the CRC; for a synthetic body, it is a placeholder.
+`parse_body()` strips it the same way (`visible()` in `midea_lan_helpers.h`), so what reaches the parser
+is a payload without CRC-8.
+
+Where midea-lan reads a byte at its shortest length, that byte is the CRC on a real frame (sensor report
+humidity, group 2 water pump, group 5 defrost); the tests here do not expect a value from beyond the
+payload.
+
+Sub-protocol responses (0xBB) carry no frame CRC-8: their body ends in the sub-protocol's own CRC-8 and
+checksum, which midea-lan keeps. Their tests are unchanged.
 
 Captured frames go through `parse_frame` whole. A few captured frames do not validate as given (their length
 byte or checksum does not match); they are read as payloads, with a comment in the test.
@@ -44,27 +58,7 @@ Not taken:
   polling policy, for the device layer.
 - `device_ac_test.py` and `person_capabilities_test.py`, which test midea-lan's device layer.
 
-## Conflicts with msmart-ng
+## Conflicts
 
-Where midea-lan and msmart-ng disagree, both tests are kept and each midea-lan test says so in a comment
-starting with `CONFLICT:`. Real captures decide (D-013). To be resolved, see `TODO.md`:
-
-1. State response, Fahrenheit: midea-lan always adds the tenths to the temperatures; msmart-ng only in
-   Celsius.
-2. State response, low temperatures (byte 13): midea-lan uses the extension only when the standard target is
-   17 or 17.5; msmart-ng whenever it is not 0.
-3. State response, freeze protection: the payload length that has the byte.
-4. Capability `0x0216`: a count of rate select levels in midea-lan, energy monitoring in msmart-ng.
-5. Capability sound: supported when present in midea-lan, only for the value 1 in msmart-ng.
-6. Capability and property out silent: midea-lan keeps the raw value and reads anything but 0 as on;
-   msmart-ng takes only 3.
-7. Property `0x15` indoor humidity: decoded by midea-lan, not by msmart-ng.
-8. Property `0x0233`: fresh air in midea-lan, guide strip type in msmart-ng.
-9. Group 5 byte 8: msmart-ng reads it as the outdoor fan speed in every layout; midea-lan only uses the
-   22-byte diagnostic layout with a valid CRC-8.
-10. Get state command: midea-lan sends `41 81 00 ff` and zeros, msmart-ng `41 81 00 ff 03 ff 00 02 .. 03`.
-11. Group data query: midea-lan sends 6 bytes and a CRC-8 without message id, msmart-ng 20 bytes, a message
-    id and a CRC-8.
-12. Set state command: midea-lan has no control source bit (byte 1, 0x02) and sends 0 in the timer bytes
-    when no timer is set; msmart-ng sends 0x7F.
-13. iECO set without a number: midea-lan sends gear 1, msmart-ng the number as given.
+Where midea-lan disagrees with another source, the test says so in a comment starting with `CONFLICT:`.
+The conflicts are listed in `docs/CONFLICTS.md`: midea-lan is part of C-01 to C-15.

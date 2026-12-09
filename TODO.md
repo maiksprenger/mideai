@@ -9,8 +9,7 @@ Open work that is not a failing test.
 
 ## Tests
 
-- Resolve the conflicts between the test sources, listed in `midea_lan.md`, `node_mideahvac.md` and `community_traces.md` in
-  `tests/components/mideai_protocol/` and marked `CONFLICT:` in the tests. Real captures decide (D-013).
+- Resolve the conflicts between the test sources, listed in `docs/CONFLICTS.md`.
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
   reset, and some short-frame cases.
 - Port the real frames from midea_ac_lan (group 5 diagnostics, follow me in the state response).
@@ -32,5 +31,4 @@ Open work that is not a failing test.
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
 - Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state
   responses before and during follow me, and the capabilities responses.
-- Decide the default follow me form by testing on a live unit: `41 23` (msmart-ng), `41 21` (MideaUART,
-  accepted by a Bosch unit) or `41 81` (blaueis-hvacshark). See `community_traces.md`.
+- Decide the default follow me form by testing on a live unit (`docs/CONFLICTS.md`, C-22).

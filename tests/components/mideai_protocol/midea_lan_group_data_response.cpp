@@ -205,11 +205,11 @@ TEST(MideaLanGroupDataTest, GroupTwo) {
   EXPECT_FALSE(state.water_pump_running);
 }
 
-// test_message_query_c1_0x42_short_body
+// test_message_query_c1_0x42_short_body: midea-lan needs 9 bytes counting the CRC, a payload of 8
 TEST(MideaLanGroupDataTest, GroupTwoShort) {
   State state = marked_state();
   state.water_pump_running = true;
-  parse_body(QUERY, body_of(9, {{0, 0xC1}, {3, 0x42}}), state);
+  parse_body(QUERY, body_of(8, {{0, 0xC1}, {3, 0x42}}), state);
   EXPECT_EQ(state.indoor_fan_speed, MARK_U16);
   EXPECT_TRUE(state.water_pump_running);
 }
@@ -312,16 +312,10 @@ INSTANTIATE_TEST_SUITE_P(Frames, MideaLanDefrostTest,
                          ::testing::Values(DefrostCase{"c12101451e4f2b5e003c01000000692900cf7e0001bb38", true},
                                            DefrostCase{"c12101451e4dcf5e611f00000052ad2900cf7e0002", false}));
 
-// The 22-byte diagnostic layout of group 5: byte 10 is the defrost phase, bytes 14 and 15 the compressor's
-// cumulative hours (little endian), and the last byte a CRC-8.
+// The diagnostic layout of group 5: a 21-byte payload, 22 bytes with the CRC-8 that ends it here, as
+// midea-lan counts it. Byte 10 is the defrost phase, bytes 14 and 15 the compressor's cumulative hours
+// (little endian). parse_body() strips the CRC.
 static constexpr std::string_view DIAGNOSTIC = "c1210145004aae356400000000501a1200cc9c000182";
-
-// The visible body plus the byte midea-lan strips as the frame checksum.
-static std::vector<uint8_t> with_crc(std::vector<uint8_t> body) {
-  body.back() = reference_crc8(body.data(), body.size() - 1);
-  body.push_back(0x00);
-  return body;
-}
 
 // test_message_query_c1_0x45_diagnostic_boundaries: phases above 3 and hours 0 or 0xFFFF are unknown
 struct DiagnosticCase {
@@ -344,7 +338,7 @@ TEST_P(MideaLanDiagnosticTest, Decodes) {
   body[14] = c.hours & 0xFF;
   body[15] = c.hours >> 8;
   State state;
-  parse_body(QUERY, with_crc(body), state);
+  parse_body(QUERY, body, state);
   EXPECT_EQ(state.defrost, c.phase != 0);
   EXPECT_EQ(state.defrost_phase, c.expected_phase);
   EXPECT_EQ(state.compressor_cumulative_hours, c.expected_hours);
@@ -366,7 +360,8 @@ static void expect_no_diagnostics(const State &state) {
 }
 
 // test_message_query_c1_0x45_diagnostics_require_verified_layout: the diagnostic fields only come from a
-// 22-byte group 5 query response with header c1 21 01 45.
+// group 5 query response with header c1 21 01 45 and a 21-byte payload (22 in midea-lan, counting the CRC).
+// The lengths below are payload lengths.
 // CONFLICT: msmart-ng reads byte 8 of every group 5 response as the outdoor fan speed.
 struct LayoutCase {
   std::string_view header;
@@ -389,9 +384,7 @@ TEST_P(MideaLanDiagnosticLayoutTest, IgnoresOtherLayouts) {
   body[10] = 2;
   body[14] = 0x1A;
   body.resize(c.length);
-  if (c.length >= 22)
-    body.back() = reference_crc8(body.data(), body.size() - 1);  // so only the layout guard applies
-  body.push_back(0x00);
+  body.push_back(0x00);  // stripped by parse_body()
 
   State state = marked_state();
   state.defrost = false;
@@ -407,21 +400,26 @@ INSTANTIATE_TEST_SUITE_P(Layouts, MideaLanDiagnosticLayoutTest,
                          ::testing::Values(LayoutCase{"c1210145", 11, QUERY},     // defrost byte, no hours
                                            LayoutCase{"c1210145", 15, QUERY},     // low hours byte only
                                            LayoutCase{"c1210145", 16, QUERY},     // both hours bytes, truncated
-                                           LayoutCase{"c1210145", 23, QUERY},     // unverified longer layout
-                                           LayoutCase{"c1020145", 22, QUERY},     // C1-02 service protocol
+                                           LayoutCase{"c1210145", 22, QUERY},     // unverified longer layout
+                                           LayoutCase{"c1020145", 21, QUERY},     // C1-02 service protocol
                                            LayoutCase{"c1020145", 80, QUERY},     // long service response
-                                           LayoutCase{"c1010145", 22, QUERY},     // other C1 selector
-                                           LayoutCase{"c1210245", 22, QUERY},     // other C1 format byte
-                                           LayoutCase{"c1210144", 22, QUERY},     // other group
-                                           LayoutCase{"c1210145", 22, REPORT}));  // not a query response
+                                           LayoutCase{"c1010145", 21, QUERY},     // other C1 selector
+                                           LayoutCase{"c1210245", 21, QUERY},     // other C1 format byte
+                                           LayoutCase{"c1210144", 21, QUERY},     // other group
+                                           LayoutCase{"c1210145", 21, REPORT}));  // not a query response
 
-// test_message_query_c1_0x45_diagnostics_require_valid_crc
+// test_message_query_c1_0x45_diagnostics_require_valid_crc: midea-lan checks the CRC that ends its body,
+// which is the frame's CRC. Here the frame is checked before its payload is decoded.
 TEST(MideaLanGroupDataTest, DiagnosticsNeedValidCrc) {
+  std::vector<uint8_t> frame = from_hex("aa20ac00000000000803");
   std::vector<uint8_t> body = from_hex(DIAGNOSTIC);
   body.back() ^= 0x01;
-  body.push_back(0x00);
+  frame.insert(frame.end(), body.begin(), body.end());
+  frame.push_back(0x00);
+  refresh_checksum(frame);
   State state = marked_state();
-  parse_body(QUERY, body, state);
+  Capabilities capabilities;
+  EXPECT_EQ(parse_frame(frame.data(), frame.size(), state, capabilities).error, FrameError::FRAME_ERROR_PAYLOAD_CRC);
   expect_no_diagnostics(state);
 }
 

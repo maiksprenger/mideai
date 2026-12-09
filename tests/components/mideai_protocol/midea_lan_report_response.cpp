@@ -57,11 +57,11 @@ TEST(MideaLanStateReportTest, Fields) {
   EXPECT_TRUE(state.comfort_mode);
 }
 
-// test_message_notify2_a0_short_body: midea-lan needs 18 bytes, its CRC slot included
+// test_message_notify2_a0_short_body: midea-lan needs 18 bytes counting the CRC, a payload of 17
 TEST(MideaLanStateReportTest, ShortBody) {
   State state = marked_state();
   state.power_on = true;
-  parse_body(NOTIFY, body_of(18, {{0, 0xA0}}), state);
+  parse_body(NOTIFY, body_of(17, {{0, 0xA0}}), state);
   EXPECT_TRUE(state.power_on);
   EXPECT_EQ(state.fan_speed, MARK_U8);
 }
@@ -105,20 +105,24 @@ TEST(MideaLanSensorReportTest, ShortBody) {
   EXPECT_EQ(state.indoor_humidity, MARK_U8);
 }
 
-// test_message_notify1_a1_body_length_boundary: 17 bytes are too short, 18 are enough (CRC slot included)
+// test_message_notify1_a1_body_length_boundary: midea-lan needs 18 bytes counting the CRC, a payload of
+// 17. The humidity is byte 17, which a 17-byte payload does not have: there midea-lan reads the CRC.
 TEST(MideaLanSensorReportTest, LengthBoundary) {
   State state = marked_state();
-  parse_body(REPORT, body_of(18, {{0, 0xA1}}), state);
+  parse_body(REPORT, body_of(17, {{0, 0xA1}}), state);
   EXPECT_EQ(state.indoor_temperature, MARK_FLOAT);
 
-  parse_body(REPORT, body_of(19, {{0, 0xA1}, {13, 100}, {14, 60}, {17, 50}}), state);
+  parse_body(REPORT, body_of(18, {{0, 0xA1}, {13, 100}, {14, 60}}), state);
   EXPECT_FLOAT_EQ(state.indoor_temperature, 25.0f);
   EXPECT_FLOAT_EQ(state.outdoor_temperature, 5.0f);
+  EXPECT_EQ(state.indoor_humidity, MARK_U8);
+
+  parse_body(REPORT, body_of(19, {{0, 0xA1}, {13, 100}, {14, 60}, {17, 50}}), state);
   EXPECT_EQ(state.indoor_humidity, 50);
 }
 
-// TestMessageACResponseA5: frames from a live unit, given without their frame checksum. Protocol
-// version 2.
+// TestMessageACResponseA5: payloads from a live unit, each with its CRC-8 and without the frame checksum,
+// so parse_body() strips the CRC. Protocol version 2.
 static const std::vector<uint8_t> A5_HEAT =
     from_hex("a539003900000000da07000000000000030050004b000075231900000000006692");
 static const std::vector<uint8_t> A5_OFF =
@@ -190,7 +194,8 @@ static void expect_untouched(const State &state) {
   EXPECT_EQ(state.discharge_pipe_temperature, MARK_U8);
 }
 
-// test_a5_dispatcher_short_body_skipped, test_a5_body_short_body_guard: midea-lan needs 27 bytes
+// test_a5_dispatcher_short_body_skipped, test_a5_body_short_body_guard: midea-lan needs 27 bytes counting
+// the CRC, a payload of 26; this one has 25
 TEST(MideaLanOutdoorUnitReportTest, ShortBody) {
   std::vector<uint8_t> body = body_of(26, {{0, 0xA5}});
   State state = marked_state();

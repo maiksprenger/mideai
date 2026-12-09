@@ -41,14 +41,5 @@ a frame, the tests use only that part and say so.
 
 ## Conflicts
 
-Each test that disagrees with another source says so in a comment starting with `CONFLICT:`. To be
-resolved, see `TODO.md`.
-
-1. Follow me temperature, three forms. msmart-ng sends `41 23 00 ff 01 T` (with the control source bit);
-   MideaUART at maiksprenger/MideaUART@7e58943 sends `41 21 00 ff 01 T` and the Bosch unit accepted it; the
-   hvacshark bus adapter sends `41 81 00 ff 01 T` on the R/T bus, and blaueis-libmidea sends it on the
-   UART, accepted too.
-2. Header byte 3: MideaUART sends the length XOR the device type, msmart-ng and the others 0. Both work.
-3. Set state from the hvacshark bus adapter: no control source bit in byte 1, and 0 in bytes 4 to 6.
-4. State response byte 9 bit 7 was set while follow me was active on the Bosch unit, and was 0 throughout
-   on the XtremeSave Blue. No source decodes it.
+Where a trace disagrees with a source, the test says so in a comment starting with `CONFLICT:`. The
+conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-12, C-13, C-16, C-17, C-22 and C-23.

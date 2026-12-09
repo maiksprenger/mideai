@@ -52,6 +52,10 @@ behaves, not ported from another library.
   frames are passed to the protocol layer.
 - Sends commands, one at a time: waits for the answer, retries, and gives up after a timeout. Owns the
   message id counter.
+- Runs the handshake that the Wi-Fi dongle does, so the unit treats it as one: at start it answers the
+  unit's electronic id query (0x07) and sends the network status (0x0D), sends the network status again
+  every 2 minutes, answers the unit's network status query (0x63), and acknowledges notifications (0x05) by
+  sending them back, as midea-uart does. Which of these each unit needs is to be found out on real units.
 - Runs the start-up sequence (ask for capabilities, and for the additional capabilities if the unit says
   there are more) and then polls the state and any group data that is turned on.
 - Keeps the current `State` and `Capabilities` and tells the entity layer when they change.

@@ -119,7 +119,8 @@ protocol code lives in `esphome/components/mideai_protocol/`. This is the main r
 - What to do with the `midea` options that exist only for infrared (`transmitter_id`, `display_control: IR`).
   See D-010.
 - Supported platforms. `midea` supports ESP32 (Arduino and ESP-IDF) and ESP8266; we aim for the same.
-- Protocol captures from real units to confirm behaviour beyond what the two reference libraries document.
+- Which side of each disagreement between the test sources is right. They are listed in
+  [CONFLICTS.md](CONFLICTS.md) and settled by captures from real units or by a decision there.
 
 ## D-012: CI runs on GitHub Actions
 
@@ -140,8 +141,8 @@ or removed on its own:
 | `msmart-ng` (`mill1000/midea-msmart`) | `msmart_ng` | MIT |
 | `midea-lan` (`wuwentao/midea-lan`), which continues `midea-local` | `midea_lan` | MIT |
 | `node-mideahvac` (`reneklootwijk/node-mideahvac`) | `node_mideahvac` | MIT |
-| `midea-local` (`chemelli74/midea-local`) | `midea_local` | MIT |
-| `midea_ac_lan` (`wuwentao/midea_ac_lan`) | `midea_ac_lan` | MIT |
+| `midea-local` (`chemelli74/midea-local`), planned | `midea_local` | MIT |
+| `midea_ac_lan` (`wuwentao/midea_ac_lan`), planned | `midea_ac_lan` | MIT |
 | Traces shared by the community: in issues and pull requests, or in their own analyses | `community_traces` | per trace, see below |
 | Logs captured by the maintainer | `own_captures` | same as this repository |
 
@@ -152,12 +153,15 @@ Rules:
   required by a source's license are kept in the repository's `THIRD_PARTY_NOTICES.md`.
 - **What is taken:** frame byte sequences and the values they should decode to or be built from, as table-driven
   C++ tests. Test code is rewritten in C++ and not translated line by line.
-- **Community traces:** each trace is listed in `community_traces.md` with where it came from: the issue or
-  comment, or the project and commit. A trace is removed if its author asks. Personal data in traces (for
+- **Community traces:** traces are taken wherever they are found: issues, pull requests, forums, other
+  projects' analyses. Each is listed in `community_traces.md` with where it came from: the link, or the
+  project and commit. A trace is removed if its author asks. Personal data in traces (for
   example Wi-Fi details, MAC addresses or serial numbers) is removed first. Traces are raw device bytes, so
   no separate agreement is required; a trace from a project with a license keeps that license's notice.
   One file per trace or set of traces, so each can be removed on its own.
-- **Disagreements:** where sources disagree on a frame, the test says so, and real captures decide.
+- **Disagreements:** where sources disagree on a frame, both tests are kept, each says so in a `CONFLICT:`
+  comment, and the disagreement is listed in [CONFLICTS.md](CONFLICTS.md) with an id. Real captures or a
+  decision written there settle it.
 - **Licenses:** nothing is copied from code without a compatible license. Projects with no license, or with a
   license not compatible with this repository, are read for behaviour only and never copied. This applies to
   `pirsasha/esp32-midea-ac`, `SaschaKP/esphome-midea-direct` and `uncle-yura/esphome-midea-ac`.

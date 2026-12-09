@@ -16,20 +16,10 @@
 
 namespace esphome::mideai_protocol::testing::node_mideahvac {
 
-static std::string hex(const std::vector<uint8_t> &bytes) {
-  static const char *digits = "0123456789abcdef";
-  std::string s;
-  for (uint8_t b : bytes) {
-    s += digits[b >> 4];
-    s += digits[b & 0xF];
-  }
-  return s;
-}
-
-static std::string whole(const Frame &frame) { return hex(to_vector(frame)); }
+static std::string whole(const Frame &frame) { return to_hex(to_vector(frame)); }
 
 // The command's data: the payload without message id, CRC-8 and checksum.
-static std::string data(const Frame &frame) { return hex(slice(frame, 10, -3)); }
+static std::string data(const Frame &frame) { return to_hex(slice(frame, 10, -3)); }
 
 // test_02: check construction of getElectronicId command. One zero byte, no message id or CRC-8.
 // CONFLICT: midea-uart (reneklootwijk, not a test source) sends aa 0b ff f4 00 00 01 00 00 07 00 00: other
@@ -48,7 +38,7 @@ TEST(NodeMideahvacCommandTest, NetworkStatus) {
 // CONFLICT: as midea-lan; msmart-ng sends 20 bytes, a message id and a CRC-8.
 TEST(NodeMideahvacCommandTest, GetPowerUsage) {
   Frame frame = GetGroupDataCommand{4}.to_frame(1);
-  EXPECT_EQ(hex(slice(frame, 10, -1)), "41210144000109");
+  EXPECT_EQ(to_hex(slice(frame, 10, -1)), "41210144000109");
 }
 
 // node-mideahvac sends no message id with its queries: the CRC-8 follows the data. The tests below
@@ -114,7 +104,7 @@ TEST_P(NodeMideahvacSetStateTest, Encodes) {
   // msmart-ng and midea-lan send with 4 in byte 18; byte 18 is only compared when a case sets a target.
   if (c.command.target_temperature < 17.0f && actual.size() > 18)
     actual[18] = expected[18];
-  EXPECT_EQ(hex(actual), hex(expected)) << c.name;
+  EXPECT_EQ(to_hex(actual), to_hex(expected)) << c.name;
 }
 
 // clang-format off

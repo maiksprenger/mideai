@@ -27,18 +27,20 @@ and from real units, in this order:
    values, rewrite the test code in C++, and credit the source. Each source has its own file prefix and a
    `<source>.md` saying what was taken, from which commit, and under which license. Nothing is copied from code
    whose license does not allow it.
-2. **Community traces.** People post frames and logs from their units in GitHub issues. Where the ported tests
-   have a gap, a trace from a unit that really behaves that way fills it. Each trace names the issue or comment it
+2. **Community traces.** People share frames and logs from their units wherever they discuss them: in issues and
+   pull requests, in forums, in their own analyses. We take them wherever we find them. Where the ported tests
+   have a gap or disagree, a trace from a unit that really behaves that way fills it. Each trace names where it
    came from, has personal data (Wi-Fi details, MAC addresses, serial numbers) removed, and is dropped if its
-   author asks.
+   author asks. They are listed in `community_traces.md`.
 3. **Our own captures.** Where neither of those covers a case, we capture it from our own units, which are listed
    in [devices.md](devices.md), and add the trace.
 
 ## When sources disagree
 
-The projects do not always agree on a frame. The test says so in a `CONFLICT:` comment, and each source's
-`<source>.md` lists the disagreements it is part of. A real capture decides, and until there is one the conflict
-stays open in [TODO.md](../TODO.md).
+The projects do not always agree on a frame. Both tests are kept, the test says so in a `CONFLICT:` comment, and
+the disagreement gets an id in [CONFLICTS.md](CONFLICTS.md). A real capture or a decision written there settles
+it. The code is first written to pass the tests no conflict touches; the conflicts are then gone through one by
+one.
 
 ## Adding a test
 
