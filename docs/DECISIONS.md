@@ -118,9 +118,3 @@ protocol code lives in `esphome/components/mideai/`. This is the main reason for
 `script/lint` (ruff, clang-format) and `script/test` (C++ unit tests). CI uses the same scripts as local
 development, so a failure can be reproduced by running the same command. Compile tests and `clang-tidy` are
 added when the ESPHome glue code exists.
-
-## D-013: The repository uses the SHA-256 object format
-
-The GitHub repository was created with SHA-256 object IDs, so the local repository must match. As a result
-`actions/checkout` does not work (it creates a SHA-1 repository), and CI clones with plain `git`. If the
-repository is ever re-created, SHA-1 is the better choice, and this decision and the CI step can be dropped.

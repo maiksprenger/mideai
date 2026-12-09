@@ -13,12 +13,7 @@ jobs:
     name: Lint and C++ unit tests
     runs-on: ubuntu-latest
     steps:
-      # actions/checkout cannot clone SHA-256 repositories (D-013), so clone with git directly.
-      - name: Check out
-        run: |
-          git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
-          git fetch --depth 1 origin "$GITHUB_SHA"
-          git checkout -q "$GITHUB_SHA"
+      - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Set up ESPHome checkout
         run: script/setup-dev
