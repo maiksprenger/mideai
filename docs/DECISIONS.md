@@ -118,3 +118,36 @@ protocol code lives in `esphome/components/mideai/`. This is the main reason for
 `script/lint` (ruff, clang-format) and `script/test` (C++ unit tests). CI uses the same scripts as local
 development, so a failure can be reproduced by running the same command. Compile tests and `clang-tidy` are
 added when the ESPHome glue code exists.
+
+## D-013: Test sources, one folder per source, with attribution
+
+Protocol tests come from several sources. Each source has its own folder under `tests/components/mideai/` and
+its own namespace under `esphome::mideai::testing`, so it is always clear where a test came from and a source
+can be updated or removed on its own:
+
+| Source | Folder | License |
+|---|---|---|
+| `msmart-ng` (`mill1000/midea-msmart`) | `msmart_ng/` | MIT |
+| `midea-local` (`chemelli74/midea-local`) | `midea_local/` | MIT |
+| `midea_ac_lan` (`wuwentao/midea_ac_lan`) | `midea_ac_lan/` | MIT |
+| Logs provided to the project on GitHub | `github_logs/` | per contributor, see below |
+| Logs captured by the maintainer | `own_captures/` | same as this repository |
+
+Rules:
+
+- **Attribution:** every source folder has a `README.md` naming the project, its URL, the commit the tests were
+  taken from, and its license. Every file derived from a source says so in a header comment. Copyright notices
+  required by a source's license are kept in the repository's `THIRD_PARTY_NOTICES.md`.
+- **What is taken:** frame byte sequences and the values they should decode to or be built from, as table-driven
+  C++ tests. Test code is rewritten in C++ and not translated line by line.
+- **Logs from GitHub:** accepted only when the contributor agrees that the log may be used and published in this
+  repository. The issue or comment it came from is recorded in the folder's `README.md`. Personal data in logs
+  (for example Wi-Fi details or serial numbers) is removed first.
+- **Disagreements:** where sources disagree on a frame, the test says so, and real captures decide.
+- **Licenses:** nothing is copied from code without a compatible license. Projects with no license, or with a
+  license not compatible with this repository, are read for behaviour only and never copied. This applies to
+  `pirsasha/esp32-midea-ac`, `SaschaKP/esphome-midea-direct`, `uncle-yura/esphome-midea-ac` and `MideaUART`
+  (which has no tests of its own).
+- **Runner check:** when the first source folder is added, we confirm that ESPHome's `script/cpp_unit_test.py`
+  finds tests in sub-folders. If it does not, files are named `<source>_*.cpp` in the component's test folder
+  instead.
