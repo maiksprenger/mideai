@@ -19,3 +19,7 @@ Open work that is not a failing test.
 - Write tests for the unit's network status query (0x63) and the answer to it; midea-uart answers with a
   network status in frame type 0x63. The electronic id query and the network status (0x0D) come from
   node-mideahvac.
+
+## Research
+
+- Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
