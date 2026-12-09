@@ -30,5 +30,7 @@ Open work that is not a failing test.
 ## Research
 
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
-- Ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state responses before
-  and during follow me, and the capabilities responses.
+- Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state
+  responses before and during follow me, and the capabilities responses.
+- Decide the default follow me form by testing on a live unit: `41 23` (msmart-ng), `41 21` (MideaUART,
+  accepted by a Bosch unit) or `41 81` (blaueis-hvacshark). See `community_traces.md`.
