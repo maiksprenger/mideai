@@ -75,7 +75,7 @@ bool parse_appliance_info(const uint8_t *frame, size_t length, ApplianceInfo &in
 // the response id.
 void parse_state(const uint8_t *payload, size_t length, State &state);
 void parse_capabilities(const uint8_t *payload, size_t length, Capabilities &capabilities);
-void parse_properties(const uint8_t *payload, size_t length, State &state);
+void parse_properties(const uint8_t *payload, size_t length, State &state, const ParseOptions &options = {});
 // Returns the group that was decoded, or RESPONSE_TYPE_OTHER for a group that is not decoded.
 ResponseType parse_group_data(const uint8_t *payload, size_t length, State &state, const ParseOptions &options = {});
 // midea-lan: unrequested reports and the sub-protocol.
