@@ -2,8 +2,7 @@
 
 AI-first feature-complete native esphome component to drive Midea-built aircons
 
-A drop-in replacement for ESPHome's `midea` component that does not depend on the unmaintained `MideaUART`
-library. The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+A drop-in replacement for ESPHome's `midea` component that does not depend on external libraries. The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 and why in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Development
