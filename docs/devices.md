@@ -12,8 +12,8 @@ Status values:
 
 | Brand | Model (indoor / outdoor) | Cooling / heating | Status | Interface | Reported by | Notes |
 | ----- | ------------------------ | ----------------- | ------ | --------- | ----------- | ----- |
-| Comfee | MSAF5-09HRDN8-QE-IU / MSAF5-09HRDN8-QE-OU | 8800 / 10000 Btu/h | Untested | | [@maiksprenger](https://github.com/maiksprenger) | R32. Sold by Midea Europe GmbH. |
-| Dimstial | SMND-12-QC ECO INF Ultra / SMND-12-QC5 ECO INF Ultra | 12000 / 13000 Btu/h | Untested | | [@maiksprenger](https://github.com/maiksprenger) | R32. Imported by Simando GmbH & Co. KG, made by GD Midea Air-Conditioning Equipment. |
+| Comfee | MSAF5-09HRDN8-QE-IU / MSAF5-09HRDN8-QE-OU | 8800 / 10000 Btu/h | Untested | SMLIGHT SLWF-01 Pro (ESP32, USB port) | [@maiksprenger](https://github.com/maiksprenger) | R32. Sold by Midea Europe GmbH. |
+| Dimstial | SMND-12-QC ECO INF Ultra / SMND-12-QC5 ECO INF Ultra | 12000 / 13000 Btu/h | Untested | SMLIGHT SLWF-01 Pro (ESP32, USB port) | [@maiksprenger](https://github.com/maiksprenger) | R32. Imported by Simando GmbH & Co. KG, made by GD Midea Air-Conditioning Equipment. |
 
 Interface is the dongle or board the unit is driven through, for example the UART port with an ESP32, or a Wi-Fi
-module. Both rows above are still to be filled in.
+module.
