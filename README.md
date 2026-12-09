@@ -3,7 +3,9 @@
 AI-first feature-complete native esphome component to drive Midea-built aircons
 
 A drop-in replacement for ESPHome's `midea` component that does not depend on external libraries. The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
-and why in [docs/DECISIONS.md](docs/DECISIONS.md).
+and why in [docs/DECISIONS.md](docs/DECISIONS.md). How it is developed (tests first, protocol first, frames from other
+projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known to work are in
+[docs/devices.md](docs/devices.md).
 
 ## Development
 
@@ -38,6 +40,9 @@ This component stands on years of reverse engineering by other people. Thank you
   [andersonshatch/midea-ac-py](https://github.com/andersonshatch/midea-ac-py),
   [yitsushi/midea-air-condition](https://github.com/yitsushi/midea-air-condition).
 - ESPHome's **`midea_portasplit`** component by [@Fexiven](https://github.com/Fexiven), for the PortaSplit protocol.
+- **[blaueis-hvacshark](https://github.com/fabcoded/blaueis-hvacshark)** by Fabian Schwamborn
+  ([@fabcoded](https://github.com/fabcoded)), for logic analyzer captures and their analysis.
+- [@WookyDO](https://github.com/WookyDO), for testing follow me on a Bosch Climate 7000i.
 - Everyone who posted frames and logs from their units in the issues of
   [midea-msmart](https://github.com/mill1000/midea-msmart/issues) and
   [midea-ac-py](https://github.com/mill1000/midea-ac-py/issues). Each test names the issue its frame came from.
