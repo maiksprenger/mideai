@@ -78,8 +78,22 @@ The goal is that switching from `midea` to `mideai` in a user's YAML is the whol
 **Parity is a tested claim:** a test file will list every option and action of `midea` and check that `mideai`
 accepts it. It is checked against the `midea` component in the pinned ESPHome checkout.
 
-**Open question:** `midea` names its actions `midea_ac.*`. ESPHome has one global action registry, so `mideai`
-needs its own names (likely `mideai.*`). Whether to also accept the old names is undecided. Raised in D-009.
+**Actions are renamed:** `midea` names its actions `midea_ac.*`. ESPHome has one global action registry, so
+`mideai` uses `mideai.*` (`mideai.follow_me`, `mideai.display_toggle`, and so on). This is the one accepted
+migration step besides the platform name, and the migration notes must say so.
+
+## D-010: No infrared support
+
+`mideai` does not send infrared. In `midea`, IR is only needed for follow-me, and `mideai` sends follow-me over
+UART instead. Consequences: no `remote_transmitter` dependency and no `midea_ir` use.
+
+**To settle:** `midea` accepts `transmitter_id` and `display_control: IR`. For the migration promise (D-006),
+`mideai` should still accept `transmitter_id` and `display_control` values so existing YAML validates, and say
+clearly what they do. Decided when the Python schema is written.
+
+## D-011: Work is always pushed
+
+Every change is committed and pushed to `origin/main` when done. No work is left only on a local machine.
 
 ## D-007: Stretch goal: Midea PortaSplit
 
@@ -93,8 +107,7 @@ protocol code lives in `esphome/components/mideai/`. This is the main reason for
 
 ## D-009: Open questions
 
-- Action names and how to ease migration of `midea_ac.*` (see D-006).
-- Whether `midea_ir` (infrared, used for `display_control` and follow-me) is reused as is or reimplemented.
-  Reusing the existing `remote_base` midea protocol is the likely answer.
+- What to do with the `midea` options that exist only for infrared (`transmitter_id`, `display_control: IR`).
+  See D-010.
 - Supported platforms. `midea` supports ESP32 (Arduino and ESP-IDF) and ESP8266; we aim for the same.
 - Protocol captures from real units to confirm behaviour beyond what the two reference libraries document.
