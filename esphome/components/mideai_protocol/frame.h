@@ -33,8 +33,10 @@ enum class FrameType : uint8_t {
   FRAME_TYPE_UNKNOWN = 0x00,
   FRAME_TYPE_CONTROL = 0x02,
   FRAME_TYPE_QUERY = 0x03,
-  FRAME_TYPE_REPORT = 0x04,
+  FRAME_TYPE_REPORT = 0x04,  // unrequested, midea-lan calls it notify1
+  FRAME_TYPE_NOTIFY = 0x05,  // unrequested, midea-lan calls it notify2
   FRAME_TYPE_ABNORMAL_REPORT = 0x06,
+  FRAME_TYPE_QUERY_APPLIANCE = 0xA0,  // appliance info; its payload has no message id or CRC
 };
 
 enum class FrameError : uint8_t {

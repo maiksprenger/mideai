@@ -34,7 +34,7 @@ component sends, and decoding of every response. It knows nothing about ESPHome,
 - No logging, no timing, no state between calls. A function gets bytes and returns a result.
 - It only sees whole frames. Finding frames in the stream of bytes from the UART is the device layer's job.
 
-**Files:** `frame.h`, `command.h`, `response.h`, `state.h`, `capabilities.h` and their `.cpp` files in
+**Files:** `frame.h`, `command.h`, `response.h`, `state.h`, `capabilities.h`, `timer.h` and their `.cpp` files in
 `esphome/components/mideai_protocol/`, namespace `esphome::mideai_protocol`. It is a component of its own only
 because ESPHome compiles nothing else (D-015); it has no YAML.
 

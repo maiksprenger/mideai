@@ -5,13 +5,21 @@
 
 namespace esphome::mideai_protocol {
 
-// Everything the unit reports about itself, filled from state, properties and group data responses.
-// A response only writes the fields it carries. An unknown float is NAN.
+static constexpr uint8_t DEFROST_PHASE_INACTIVE = 0;
+static constexpr uint8_t DEFROST_PHASE_STARTING = 1;
+static constexpr uint8_t DEFROST_PHASE_ACTIVE = 2;
+static constexpr uint8_t DEFROST_PHASE_ENDING = 3;
+static constexpr uint8_t DEFROST_PHASE_UNKNOWN = 0xFF;
+
+// Everything the unit reports about itself, filled from state, properties, group data, unrequested
+// reports and the sub-protocol. A response only writes the fields it carries. An unknown float is NAN.
+// Fields marked midea-lan come from its tests (https://github.com/wuwentao/midea-lan, MIT).
 struct State {
   // State response (0xC0)
   float target_temperature{NAN};
   float indoor_temperature{NAN};
   float outdoor_temperature{NAN};
+  float pmv{NAN};  // midea-lan: predicted mean vote, -3.5 to 4.0 in steps of 0.5
 
   // Group 1: outdoor unit and refrigerant circuit
   float indoor_ambient_temperature{NAN};   // T1
@@ -32,6 +40,23 @@ struct State {
   uint16_t indoor_fan_speed{0};
   uint16_t outdoor_fan_speed{0};
   uint16_t outdoor_unit_power{0};
+
+  // midea-lan, group 3 and the diagnostic layout of group 5, in RPM. msmart-ng reads group 5 byte 8
+  // into outdoor_fan_speed for every layout; midea-lan reads it as the target, and only in that layout.
+  uint16_t outdoor_fan_target_speed{0};
+  uint16_t outdoor_fan_actual_speed{0};
+  // midea-lan, diagnostic layout of group 5: seconds since the compressor started (64 s steps), and
+  // hours it has run in total. 0 is unknown.
+  uint16_t compressor_current_runtime{0};
+  uint16_t compressor_cumulative_hours{0};
+
+  // midea-lan: countdowns in minutes, 0 when not set
+  uint16_t power_on_timer{0};
+  uint16_t power_off_timer{0};
+
+  // midea-lan: fresh air filter, in hours
+  uint16_t fresh_filter_time_total{0};
+  uint16_t fresh_filter_time_use{0};
 
   // State response
   uint8_t operational_mode{0};
@@ -62,6 +87,11 @@ struct State {
   uint8_t cascade{0};
   uint8_t fresh_air{0};  // fan speed 0 to 100, 0 is off
   uint8_t rate_select{0};
+  uint8_t ieco_number{0};
+  uint8_t fresh_air_exhaust_speed{0};  // midea-lan, sub-protocol
+
+  // midea-lan, diagnostic layout of group 5
+  uint8_t defrost_phase{DEFROST_PHASE_UNKNOWN};
 
   // State response
   bool power_on{false};
@@ -76,6 +106,14 @@ struct State {
   bool purifier{false};
   bool aux_heat{false};
   bool independent_aux_heat{false};
+  // midea-lan, state response and state report
+  bool power_saving{false};
+  bool smart_eye{false};
+  bool dry{false};
+  bool natural_wind{false};
+  bool comfort_mode{false};
+  bool smart_dry{false};
+  bool fresh_filter_timeout{false};
 
   // Group 2 and 5
   bool water_pump_running{false};
@@ -89,6 +127,19 @@ struct State {
   bool ieco{false};
   bool out_silent{false};
   bool sound{false};
+  // midea-lan
+  bool degerming{false};
+  bool light_sensitive{false};
+  bool fresh_air_power{false};
+  bool fresh_air_exhaust{false};
+
+  // midea-lan, sub-protocol
+  bool humidify{false};
+  bool sn8_flag{false};
+  bool timer{false};
+
+  // midea-lan: the status payload (0x7E) gave the temperatures, with ParseOptions::new_protocol_temperature
+  bool has_new_protocol_temperature{false};
 };
 
 }  // namespace esphome::mideai_protocol

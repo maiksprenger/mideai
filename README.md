@@ -17,9 +17,6 @@ script/lint        # ruff and clang-format, using ESPHome's configs
 
 ## Thanks
 
-> **TODO:** first draft, to be tidied and completed by hand. Check names and links, add the people who
-> shared logs, and add new sources as tests are taken from them.
-
 This component stands on years of reverse engineering by other people. Thank you to:
 
 - **[msmart-ng](https://github.com/mill1000/midea-msmart)** by Tucker Kern ([@mill1000](https://github.com/mill1000)),
@@ -27,6 +24,10 @@ This component stands on years of reverse engineering by other people. Thank you
   [mac-zhou/midea-msmart](https://github.com/mac-zhou/midea-msmart) by Mac Zhou
   ([@mac-zhou](https://github.com/mac-zhou)), with earlier work by Colin Kuebler ([@kueblc](https://github.com/kueblc))
   and [NeoAcheron](https://github.com/NeoAcheron).
+- **[midea-lan](https://github.com/wuwentao/midea-lan)** by Wentao Wu ([@wuwentao](https://github.com/wuwentao)),
+  the second source of our test frames, with many captured from real units. It continues
+  [midea-local](https://github.com/chemelli74/midea-local) and George Zhao's
+  ([@georgezhao2010](https://github.com/georgezhao2010)) original midea_ac_lan.
 - **[MideaUART](https://github.com/dudanov/MideaUART)** and ESPHome's **`midea`** component by Sergey Dudanov
   ([@dudanov](https://github.com/dudanov)), which brought Midea air conditioners to ESPHome and define the behaviour
   `mideai` keeps.
@@ -42,6 +43,8 @@ This component stands on years of reverse engineering by other people. Thank you
 
 Planned test sources, to be thanked once used: [midea-local](https://github.com/chemelli74/midea-local) and
 [midea_ac_lan](https://github.com/wuwentao/midea_ac_lan).
+
+Open work is listed in [TODO.md](TODO.md).
 
 ## License
 

@@ -17,9 +17,13 @@ namespace esphome::mideai_protocol {
 
 // First payload byte of a response.
 enum class ResponseId : uint8_t {
-  RESPONSE_ID_PROPERTIES_ACK = 0xB0,  // answer to SetPropertiesCommand
+  RESPONSE_ID_STATE_REPORT = 0xA0,         // unrequested state, a shorter form of RESPONSE_ID_STATE
+  RESPONSE_ID_SENSOR_REPORT = 0xA1,        // unrequested temperatures and humidity
+  RESPONSE_ID_OUTDOOR_UNIT_REPORT = 0xA5,  // unrequested outdoor unit power and temperatures
+  RESPONSE_ID_PROPERTIES_ACK = 0xB0,       // answer to SetPropertiesCommand
   RESPONSE_ID_PROPERTIES = 0xB1,
   RESPONSE_ID_CAPABILITIES = 0xB5,
+  RESPONSE_ID_SUB_PROTOCOL = 0xBB,  // answer to SubProtocolQueryCommand
   RESPONSE_ID_STATE = 0xC0,
   RESPONSE_ID_GROUP_DATA = 0xC1,
 };
@@ -93,21 +97,31 @@ enum class CapabilityId : uint16_t {
 enum class PropertyId : uint16_t {
   PROPERTY_ID_SWING_UD_ANGLE = 0x0009,
   PROPERTY_ID_SWING_LR_ANGLE = 0x000A,
+  PROPERTY_ID_POWER_ON_TIMER = 0x000B,   // midea-lan
+  PROPERTY_ID_POWER_OFF_TIMER = 0x000C,  // midea-lan
   PROPERTY_ID_INDOOR_HUMIDITY = 0x0015,
+  PROPERTY_ID_SCREEN_DISPLAY = 0x0017,  // midea-lan
   PROPERTY_ID_BREEZELESS = 0x0018,
-  PROPERTY_ID_BUZZER = 0x001A,
+  PROPERTY_ID_BUZZER = 0x001A,  // midea-lan calls it prompt tone
   PROPERTY_ID_SELF_CLEAN = 0x0039,
+  PROPERTY_ID_ERROR_CODE = 0x003F,  // midea-lan
   PROPERTY_ID_BREEZE_AWAY = 0x0042,
   PROPERTY_ID_BREEZE_CONTROL = 0x0043,
   PROPERTY_ID_RATE_SELECT = 0x0048,
   PROPERTY_ID_FRESH_AIR = 0x004B,
   PROPERTY_ID_BREEZE_AWAY_DIRECTION = 0x0058,
   PROPERTY_ID_CASCADE = 0x0059,
+  PROPERTY_ID_DEGERMING = 0x005A,  // midea-lan; msmart-ng names the capability with this id FSU_STERILIZE
   PROPERTY_ID_FLASH = 0x0067,
+  // midea-lan: a block of live state, in B1 responses and in B5 notifications. See parse_status_payload.
+  PROPERTY_ID_STATUS_PAYLOAD = 0x007E,
   PROPERTY_ID_OUT_SILENT = 0x00CD,
   PROPERTY_ID_IECO = 0x00E3,
+  PROPERTY_ID_LIGHT_SENSITIVE = 0x0208,  // midea-lan
   PROPERTY_ID_ANION = 0x021E,
   PROPERTY_ID_SOUND = 0x022C,
+  // midea-lan calls it fresh_air_1. msmart-ng has CAPABILITY_ID_GUIDE_STRIP_TYPE on the same id.
+  PROPERTY_ID_FRESH_AIR_ALT = 0x0233,
 };
 
 enum class TemperatureType : uint8_t {
@@ -116,11 +130,15 @@ enum class TemperatureType : uint8_t {
   TEMPERATURE_TYPE_OUTDOOR = 0x03,
 };
 
-// One property value to write. ieco_number is only used by PROPERTY_ID_IECO.
+// One property value to write. ieco_number is only used by PROPERTY_ID_IECO. on_value is the byte
+// PROPERTY_ID_OUT_SILENT sends for on, as the unit reports it in its capabilities (midea-lan); 0 sends
+// 0x03. minutes is only used by the timer properties.
 struct PropertySetting {
   PropertyId id;
   uint8_t value{0};
   uint8_t ieco_number{0};
+  uint8_t on_value{0};
+  uint16_t minutes{0};
 };
 
 static constexpr size_t MAX_PROPERTY_LENGTH = 13;
@@ -131,6 +149,34 @@ size_t encode_property(const PropertySetting &setting, uint8_t *out, size_t capa
 
 // Reads a raw property value. Flags decode to 0 or 1. Empty for properties that are not decoded.
 std::optional<uint8_t> decode_property(PropertyId id, const uint8_t *data, size_t length);
+
+// One entry of a properties or capabilities payload. Capabilities entries (0xB5) have no result byte.
+struct PropertyEntry {
+  uint16_t id{0};
+  uint8_t result{0};  // non-zero when the unit could not read or write the property
+  const uint8_t *data{nullptr};
+  uint8_t length{0};
+};
+
+// Walks the entries of a 0xB0, 0xB1 or 0xB5 payload, whose first byte is the response id and second
+// the entry count. Stops at the count or at the first entry that does not fit. Skips empty entries.
+class PropertyReader {
+ public:
+  PropertyReader(const uint8_t *payload, size_t length);
+  // False when there are no more entries.
+  bool next(PropertyEntry &entry);
+
+ protected:
+  const uint8_t *payload_;
+  size_t length_;
+  size_t offset_{2};
+  uint8_t remaining_{0};
+};
+
+// Writes one entry: id (little endian), a zero result byte if with_result, the length, the value.
+// Returns the bytes written, or 0 if it does not fit.
+size_t write_property_entry(uint16_t id, const uint8_t *value, size_t length, bool with_result, uint8_t *out,
+                            size_t capacity);
 
 // Builds an air conditioner frame from a command body: appends the message id and the CRC-8.
 Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t length, uint8_t message_id);
@@ -182,8 +228,65 @@ struct SetStateCommand {
   bool aux_heat{false};
   bool force_aux_heat{false};
   bool independent_aux_heat{false};
+  // midea-lan
+  bool power_saving{false};
+  bool smart_eye{false};
+  bool dry{false};
+  bool natural_wind{false};
+  bool comfort_mode{false};
+  // Countdowns in minutes. -1 leaves the timer as it is, 0 cancels it.
+  int16_t power_on_timer{-1};
+  int16_t power_off_timer{-1};
 
   Frame to_frame(uint8_t message_id) const;
+};
+
+// midea-lan: queries an unrequested-style state (0xA0). The long form is 19 zero bytes after the id.
+struct GetStateReportCommand {
+  bool long_form{false};
+
+  Frame to_frame(uint8_t message_id) const;
+};
+
+// midea-lan: asks for the appliance info (frame type 0xA0): device type and sub type.
+struct GetApplianceInfoCommand {
+  Frame to_frame() const;
+};
+
+// midea-lan: the BB sub-protocol. Its payload is 0xAA, length, 0x00, 0xFF, 0xFF, type, body, CRC-8 and
+// a checksum of the payload; it has no message id.
+struct SubProtocolQueryCommand {
+  uint8_t query_type{0};
+
+  Frame to_frame() const;
+};
+
+// midea-lan: sets the basic state through the BB sub-protocol (type 0x20).
+struct SubProtocolSetCommand {
+  float target_temperature{20.0f};
+  uint8_t operational_mode{0};
+  uint8_t fan_speed{102};
+  bool beep_on{false};
+  bool power_on{false};
+  bool turbo{false};
+  bool aux_heat{false};
+  bool follow_me{false};
+  bool dry{false};
+  bool eco{false};
+  bool sleep{false};
+  bool sn8_flag{false};
+  bool timer{false};
+
+  Frame to_frame() const;
+};
+
+// midea-lan: switches fresh air intake or exhaust through the BB sub-protocol (type 0xC0).
+struct SubProtocolFreshAirSetCommand {
+  bool power_on{false};
+  uint8_t speed{0};  // 1 to 100
+  bool exhaust{false};
+
+  Frame to_frame() const;
 };
 
 struct ToggleDisplayCommand {
