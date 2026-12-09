@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Check formatting and lint with ESPHome's own configs (ruff, clang-format). Run script/setup-dev first.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+dev="$root/.esphome-dev"
+[ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
+cd "$dev"
+source venv/bin/activate
+py=(esphome/components/mideai tests/components/mideai)
+ruff check --config pyproject.toml "${py[@]}"
+ruff format --config pyproject.toml --check "${py[@]}"
+find esphome/components/mideai/ tests/components/mideai/ \( -name '*.h' -o -name '*.cpp' \) -print0 |
+  xargs -0 -r clang-format --style=file --dry-run -Werror

@@ -111,3 +111,10 @@ protocol code lives in `esphome/components/mideai/`. This is the main reason for
   See D-010.
 - Supported platforms. `midea` supports ESP32 (Arduino and ESP-IDF) and ESP8266; we aim for the same.
 - Protocol captures from real units to confirm behaviour beyond what the two reference libraries document.
+
+## D-012: CI runs on GitHub Actions
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `script/setup-dev`, then
+`script/lint` (ruff, clang-format) and `script/test` (C++ unit tests). CI uses the same scripts as local
+development, so a failure can be reproduced by running the same command. Compile tests and `clang-tidy` are
+added when the ESPHome glue code exists.

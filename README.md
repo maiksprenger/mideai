@@ -12,6 +12,7 @@ Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 ```bash
 script/setup-dev   # clone ESPHome into .esphome-dev/ and link this repository's files into it
 script/test        # build and run the C++ unit tests with ESPHome's runner
+script/lint        # ruff and clang-format, using ESPHome's configs
 ```
 
 ## License
