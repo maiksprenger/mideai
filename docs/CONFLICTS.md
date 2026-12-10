@@ -108,7 +108,13 @@ msmart-ng takes only 3 as on.
 diagnostic fields only in one layout: header `c1 21 01 45`, a 21-byte payload (22 with its CRC-8, as
 midea-lan counts) and a valid CRC-8.
 
-- Tests: `MideaLanDiagnosticLayoutTest`, `MsmartNgGroupDataTest.Defrost`.
+- Tests: `MideaLanDiagnosticLayoutTest`, `MsmartNgGroupDataTest.Defrost`, `OwnCapturesHaupthausTest`,
+  `OwnCapturesHaupthausGroupThreeTest`.
+- Evidence: every real group 5 frame with data, msmart-ng's included, is in the 21-byte layout. The
+  Haupthaus unit (2026-12-10, `own_captures.md`) answers in it too. Switched to heat, its byte 8 went from 0
+  to 100 (800 RPM) in one step and stayed there for 12 minutes, while group 3 byte 10 ramped 15, 96, 99 and
+  stayed at 99: byte 8 behaves as the target, group 3 byte 10 as the actual speed. Byte 13 counted in 64 s
+  steps, as midea-lan's compressor runtime.
 
 ### C-23
 
