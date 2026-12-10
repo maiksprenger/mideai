@@ -198,12 +198,13 @@ struct GetStateCommand {
   Frame to_frame(uint8_t message_id) const;
 };
 
+// Follow me temperature (C-22): the state query (GetStateCommand) with byte 4 = 1 and byte 5 = the room
+// temperature, as Midea's wall controller sends it (blaueis-hvacshark). The unit answers with its state.
+// The official way, as Midea's own devices do it: set state with follow_me first, then this. The unit
+// shows follow me active once the temperature arrives, and drops it after about 7 minutes without one, on
+// set state without follow_me, and on a mode change. 41 21 (MideaUART) and 41 23 (msmart-ng) work too.
 struct SetFollowMeTemperatureCommand {
   float temperature{NAN};  // NAN sends "no temperature"
-  bool beep_on{true};
-  // blaueis-hvacshark: the wall controller's bus adapter sends the temperature in the plain status query
-  // (41 81 00 ff 01 T) instead of 41 21 (see community_traces.md)
-  bool status_query{false};
 
   Frame to_frame(uint8_t message_id) const;
 

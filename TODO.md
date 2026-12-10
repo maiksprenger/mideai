@@ -21,10 +21,11 @@ Open work that is not a failing test.
 
 ## Features
 
-- Add and test follow me support: the command that sends the room temperature to the unit, how often it has to be
-  resent, and what the unit's state response shows while it is active. Frames so far are in
-  `community_traces_mideauart_pr60.cpp` and `community_traces_hvacshark_follow_me.cpp`; they disagree, so a capture
-  from our own units is needed.
+- Follow me in the device layer, as decided in C-22 (`docs/CONFLICTS.md`): set state with the flag, then the
+  temperature (`SetFollowMeTemperatureCommand`), resent every 60 s; set state without the flag to switch it
+  off. Take the flag for set state from the unit's last state, so a mode change ends follow me as on the
+  stock stick, and report it as off. Wait for the reply to set state and resend it if none comes: on
+  Haupthaus, set state frames sent right after a state query were lost.
 
 - Investigate energy readings: total energy, energy of this run and real-time power (group 4, and the 0xC1
   power formats), which format each unit uses (C-04, and the BCD or binary choice), and whether `0x0216` predicts
@@ -42,4 +43,3 @@ Open work that is not a failing test.
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
 - Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state
   responses before and during follow me, and the capabilities responses.
-- Decide the default follow me form by testing on a live unit (`docs/CONFLICTS.md`, C-22).

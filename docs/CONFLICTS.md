@@ -40,7 +40,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-19](#c-19) | Set state byte 22 | open |
 | [C-20](#c-20) | Electronic id query: header | decided |
 | [C-21](#c-21) | Network status: CRC-8 or not | decided |
-| [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | open, to be tested on a live unit |
+| [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | decided: set state with the flag, then `41 81` |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | open, not decoded |
 
 ## Responses
@@ -128,10 +128,12 @@ midea-lan counts) and a valid CRC-8.
 ### C-23
 
 **State response byte 9 bit 7 during follow me.** The Bosch Climate 7000i set it together with byte 8
-bit 7 while follow me was active; the XtremeSave Blue in the hvacshark captures kept it at 0. No source
-decodes it.
+bit 7 while follow me was active; the XtremeSave Blue in the hvacshark captures kept it at 0, and so did
+Haupthaus (2026-12-10, all three follow me forms). No source decodes it. Follow me is read from byte 8 bit 7,
+which all three units set.
 
-- Tests: `CommunityTracesMideaUartPr60Test.FollowMeState` (set, not checked).
+- Tests: `CommunityTracesMideaUartPr60Test.FollowMeState` (set, not checked),
+  `OwnCapturesHaupthausTest.FollowMeActive` (0).
 
 ## Commands
 
@@ -197,13 +199,30 @@ hvacshark bus adapter send `00 00 00`.
 
 | Source | Bytes | Accepted by a unit |
 |---|---|---|
-| msmart-ng | `41 23 00 ff 01 T` (control source bit) | not shown |
-| MideaUART at maiksprenger/MideaUART@7e58943 | `41 21 00 ff 01 T` | Bosch Climate 7000i, on its UART |
-| hvacshark: wall controller bus adapter, blaueis-libmidea | `41 81 00 ff 01 T` | XtremeSave Blue, on the R/T bus and the UART |
+| msmart-ng | `41 23 00 ff 01 T` (control source bit) | Haupthaus |
+| MideaUART at maiksprenger/MideaUART@7e58943 | `41 21 00 ff 01 T` | Bosch Climate 7000i and Haupthaus, on the UART |
+| hvacshark: wall controller bus adapter, blaueis-libmidea | `41 81 00 ff 01 T` | XtremeSave Blue (R/T bus and UART), Haupthaus |
 
+- Evidence, how to switch it on and off:
+  - [dudanov/MideaUART#60](https://github.com/dudanov/MideaUART/pull/60): `41 21` alone switches follow me
+    on, without the set state flag, on Haupthaus (even after a power cycle) and on the Bosch. Without a new
+    temperature the unit goes back to its own sensor after about 7 minutes; resent every 60 s it holds.
+  - In the same thread, voidpointertonull: the official way is to set the temperature source with set state
+    (0x40) first. fabcoded, from the stock Wi-Fi stick and the wall controller: they send set state with the
+    follow me flag (byte 8 bit 7), then the temperature. The reply to set state still shows follow me off;
+    the temperature turns it on. Set state without the flag ends it within about 1 s. A set state that
+    changes the mode, flag still set, comes back with the flag cleared, and the unit uses its own sensor
+    again; the stick takes the flag for its next set state from the reply, so follow me stays off.
+  - Haupthaus, 2026-12-10 (`own_captures_haupthaus.cpp`): set state with the flag, then each of the three
+    forms. All three turned follow me on within 1.5 s. Set state without the flag ended it within about
+    1 s each time, and a mode change to auto with the flag set ended it as fabcoded describes.
 - Tests: `MsmartNgCommandTest.FollowMePayloadLayout`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`,
-  `CommunityTracesHvacsharkFollowMeQueryTest`.
-- To be decided by testing on a live unit (`TODO.md`).
+  `CommunityTracesHvacsharkFollowMeQueryTest`, `OwnCapturesHaupthausTest.FollowMe*`.
+- Decided: the official way, as Midea's own devices do it. Set state with the follow me flag, then
+  `41 81 00 ff 01 T`: the state query with the temperature, as the wall controller sends it, so the
+  temperature and the state poll are one frame. Resend it every 60 s. Set state without the flag switches it
+  off. Set state takes the flag from the unit's last state, so a mode change ends follow me as on the stick,
+  and the state shows it. All three forms work on Haupthaus, so the others are not a fallback we need.
 
 ## Framing
 

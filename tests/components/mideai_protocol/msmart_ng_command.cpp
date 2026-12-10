@@ -125,10 +125,11 @@ TEST(MsmartNgCommandTest, SetPropertiesPayload) {
 }
 
 // TestSetFollowMeTemperatureCommand.test_payload_layout
+// CONFLICT (C-22, decided): msmart-ng sends 41 23 00 ff 01 T and zero padding. We send the state query with
+// the temperature, 41 81 00 ff 01 T, as Midea's wall controller. Haupthaus accepts both.
 TEST(MsmartNgCommandTest, FollowMePayloadLayout) {
   SetFollowMeTemperatureCommand command;
   command.temperature = 23.0f;
-  command.beep_on = false;
   Frame frame = command.to_frame(0);
 
   EXPECT_EQ(frame.data[0], FRAME_START);
@@ -137,8 +138,8 @@ TEST(MsmartNgCommandTest, FollowMePayloadLayout) {
 
   // Without header, message id, CRC and checksum
   std::vector<uint8_t> payload = slice(frame, 10, -3);
-  // 23 C is 23 * 2 + 50 = 96 (0x60), followed by zero padding
-  EXPECT_EQ(payload, from_hex("412300ff01600000000000"));
+  // 23 C is 23 * 2 + 50 = 96 (0x60)
+  EXPECT_EQ(payload, from_hex("418100ff0160000200000000000000000000000003"));
 
   EXPECT_EQ(validate_frame(frame.data.data(), frame.size, DeviceType::DEVICE_TYPE_AIR_CONDITIONER),
             FrameError::FRAME_ERROR_NONE);

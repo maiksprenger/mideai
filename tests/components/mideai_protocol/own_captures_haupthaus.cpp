@@ -2,7 +2,7 @@
 //
 // Group data queries sent with the raw_query test action, replies logged by ESPHome's uart debug. The unit
 // was off, then switched to heat at 30 C with the room at 21 C and polled every 3 s for 12 minutes
-// (2026-12-10). Frames are as received, header to checksum.
+// (2026-12-10). Frames are as received, header to checksum. The follow me tests say how they were taken.
 
 #include <gtest/gtest.h>
 
@@ -152,6 +152,65 @@ TEST(OwnCapturesHaupthausTest, Capabilities) {
   EXPECT_FLOAT_EQ(c.auto_max_temperature, 30.0f);
   EXPECT_FLOAT_EQ(c.heat_min_temperature, 16.0f);
   EXPECT_FLOAT_EQ(c.heat_max_temperature, 30.0f);
+}
+
+// Follow me, sent the official way (C-22), 2026-12-10, unit in heat at 21 C with the room at 24.5 C. Set
+// state with the follow me flag (byte 8 bit 7), then the state query with the temperature. The set state
+// reply (frame type 02) still shows follow me off, as fabcoded saw from the stick and the wall controller.
+TEST(OwnCapturesHaupthausTest, FollowMeFlagAlone) {
+  State state;
+  ParseResult result = parse("aa23ac00000000000202c00185667f7f000000000063410900950000000000000000b28f", state);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_FALSE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 24.5f);
+}
+
+// The temperature as we send it: the state query with byte 4 = 1 and byte 5 = 28 C (0x6a). The unit
+// accepted it from the raw_query test action, which adds the message id and CRC.
+TEST(OwnCapturesHaupthausTest, FollowMeCommand) {
+  SetFollowMeTemperatureCommand command;
+  command.temperature = 28.0f;
+  EXPECT_EQ(slice(command.to_frame(1), 10, -3), from_hex("418100ff016a000200000000000000000000000003"));
+}
+
+// The next state reply, within 1 s: follow me active, the indoor temperature is the one sent. Byte 9 stays
+// 0 (C-23: the Bosch Climate 7000i sets its bit 7 with follow me, this unit does not). 41 21 00 ff 01 T
+// (MideaUART) and 41 23 00 ff 01 T (msmart-ng) gave the same, with 29 and 30 C.
+TEST(OwnCapturesHaupthausTest, FollowMeActive) {
+  const char *hex = "aa23ac00000000000203c00185667f7f00008000006a42090010000000000000008913a1";
+  State state;
+  ParseResult result = parse(hex, state);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_TRUE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 28.0f);
+  EXPECT_EQ(from_hex(hex)[10 + 9], 0x00);
+}
+
+// Set state without the flag ends follow me: its reply shows it off at once but still the temperature
+// sent; the next state reply, about 1 s later, the unit's own sensor.
+TEST(OwnCapturesHaupthausTest, FollowMeOff) {
+  State state;
+  parse("aa23ac00000000000202c00185667f7f00000000006a43090090000000000000000086b7", state);
+  EXPECT_FALSE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 28.0f);
+  parse("aa23ac00000000000203c00185667f7f0000000000634309009500000000000000a95144", state);
+  EXPECT_FALSE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 24.5f);
+}
+
+// A mode change ends follow me too, as fabcoded saw from the stick: follow me active at 29 C, then set state
+// switching heat to auto with the flag still set. The reply shows auto with follow me off; the next state
+// reply, 1 s later, the unit's own sensor. No temperature was sent after the change.
+TEST(OwnCapturesHaupthausTest, FollowMeModeChange) {
+  State state;
+  parse("aa23ac00000000000202c00125657f7f00000000006c4009003000000000000000000ef1", state);
+  EXPECT_EQ(state.operational_mode, 1);  // auto
+  EXPECT_FALSE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 29.0f);
+  parse("aa23ac00000000000203c00125657f7f000000000063400900380000000000000042b20b", state);
+  EXPECT_FALSE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 24.8f);  // byte 15 adds the tenths
 }
 
 // The network status ESPHome's midea component (MideaUART) sent every 2 minutes during the C-09 run: 20 data

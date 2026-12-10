@@ -111,6 +111,7 @@ INSTANTIATE_TEST_SUITE_P(Sessions, CommunityTracesHvacsharkIndoorTest,
 // §5: the bus adapter sends the wall controller's temperature in the plain status query, with byte 4 = 1
 // and byte 5 = T * 2 + 50. §5.3: 13 C in session 4, 11 and 10 C in session 5, 24 C in session 7.
 // The analysis notes that blaueis-libmidea sends this form on the Wi-Fi UART too, and the unit accepts it.
+// This is the form we send (C-22).
 struct FollowMeQueryCase {
   float temperature;
   uint8_t value;
@@ -124,7 +125,6 @@ TEST_P(CommunityTracesHvacsharkFollowMeQueryTest, Encodes) {
   const FollowMeQueryCase &c = GetParam();
   SetFollowMeTemperatureCommand command;
   command.temperature = c.temperature;
-  command.status_query = true;
   Frame frame = command.to_frame(1);
   std::vector<uint8_t> expected = from_hex("418100ff01");
   expected.push_back(c.value);

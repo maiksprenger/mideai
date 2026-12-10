@@ -21,6 +21,12 @@ private LAN address in the network status frame, kept as captured.
   `b5 01 01 00`. No iECO, no energy monitoring, no humidity.
 - 2026-12-10, from the C-09 log: the network status ESPHome's midea component sends every 2 minutes,
   with a CRC-8. The unit shows the Wi-Fi symbol with it; we send it without, as the original module (C-21).
+- 2026-12-10, for C-22 and C-23: follow me in heat at 21 C (room 24.5 C), with the `raw_frame` and
+  `raw_query` test actions. Set state with the follow me flag, then the temperature in each of the three
+  forms (`41 81`, `41 21`, `41 23 00 ff 01 T`), then set state without the flag; and once a mode change to
+  auto with the flag still set. All three forms worked. The tests hold the replies where something changed.
+  Two of the set state frames were lost when they went out right after the dongle's own state query; they
+  were resent.
 
 ### `own_captures_schlafhaus.cpp`
 

@@ -17,17 +17,17 @@ namespace esphome::mideai_protocol::testing::community_traces {
 
 // "Frame sent: AA 19 AC B5 00 00 00 00 08 03 41 21 00 FF 01 5A 00 ... (20.0 C)". The unit answered with a
 // state response and used the temperature for more than 10 minutes, resent every 60 s.
-// CONFLICT: msmart-ng sends 41 23 (control source bit 0x02 in byte 1) and a shorter frame (0x17), and 0 in
-// header byte 3. MideaUART puts the length XOR the device type there (0x19 ^ 0xAC = 0xB5) and uses
-// protocol version 8. hvacshark's bus adapter sends 41 81 (see community_traces_hvacshark_follow_me.cpp).
+// CONFLICT (C-22, decided): MideaUART sends 41 21 in a 0x19 frame, with the length XOR the device type in
+// header byte 3 (0x19 ^ 0xAC = 0xB5) and protocol version 8. We send the state query with the temperature,
+// 41 81 00 ff 01 T, as Midea's wall controller, with byte 3 and the version as the original Midea module
+// (C-17, C-16). Haupthaus accepts both forms (own_captures_haupthaus.cpp).
 TEST(CommunityTracesMideaUartPr60Test, FollowMeFrame) {
   SetFollowMeTemperatureCommand command;
   command.temperature = 20.0f;
-  command.beep_on = false;
   Frame frame = command.to_frame(1);
-  ASSERT_GE(frame.size, 17u);
-  EXPECT_EQ(slice(frame, 0, 17), from_hex("aa19acb5000000000803412100ff015a00"));
-  EXPECT_EQ(frame.size, 0x1Au);
+  ASSERT_GE(frame.size, 16u);
+  EXPECT_EQ(slice(frame, 0, 16), from_hex("aa21ac00000000000003418100ff015a"));
+  EXPECT_EQ(frame.size, 0x22u);
 }
 
 // "The indoor temperature (byte 21) changes from 0x5E to 0x5A (20.0 C) immediately, and bytes 18/19
