@@ -52,22 +52,30 @@ TEST(FrameTest, PayloadThatDoesNotFitGivesEmptyFrame) {
   EXPECT_EQ(frame.size, 0u);
 }
 
-TEST(FrameTest, SettingsChangeProtocolVersionAndByte3) {
+TEST(FrameTest, SettingsChangeProtocolVersion) {
   SettingsGuard guard;
   frame_settings().protocol_version = 3;
-  frame_settings().byte3_mode = Byte3Mode::BYTE3_MODE_LENGTH_XOR_DEVICE;
 
   const uint8_t payload[] = {0x41};
   Frame frame = build_frame(AC, FrameType::FRAME_TYPE_QUERY, payload, 1);
 
   EXPECT_EQ(frame.data[8], 3);
-  EXPECT_EQ(frame.data[3], frame.data[1] ^ 0xAC);
   EXPECT_EQ(validate_frame(frame.data.data(), frame.size, AC), FrameError::FRAME_ERROR_NONE);
 }
 
-TEST(FrameTest, DefaultSettingsAreZero) {
-  EXPECT_EQ(frame_settings().protocol_version, 0);
-  EXPECT_EQ(frame_settings().byte3_mode, Byte3Mode::BYTE3_MODE_ZERO);
+TEST(FrameTest, DefaultSettingsAreZero) { EXPECT_EQ(frame_settings().protocol_version, 0); }
+
+// C-17: byte 3 as the original Midea module sends it (blaueis-hvacshark-traces): 0 in commands and
+// queries, the length XOR the device type in the module's own frames.
+TEST(FrameTest, Byte3AsTheOriginalModule) {
+  const uint8_t payload[20] = {};
+  EXPECT_EQ(build_frame(AC, FrameType::FRAME_TYPE_CONTROL, payload, 20).data[3], 0);
+  EXPECT_EQ(build_frame(AC, FrameType::FRAME_TYPE_QUERY, payload, 20).data[3], 0);
+  // The module's network status and its answer to the unit's query: aa 1e ac b2
+  EXPECT_EQ(build_frame(AC, FrameType::FRAME_TYPE_NETWORK_STATUS, payload, 20).data[3], 0xB2);
+  EXPECT_EQ(build_frame(AC, FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY, payload, 20).data[3], 0xB2);
+  // The electronic id query: aa 0b ff f4
+  EXPECT_EQ(build_frame(DeviceType::DEVICE_TYPE_ANY, FrameType::FRAME_TYPE_ELECTRONIC_ID, payload, 1).data[3], 0xF4);
 }
 
 TEST(FrameValidateTest, TooShort) {

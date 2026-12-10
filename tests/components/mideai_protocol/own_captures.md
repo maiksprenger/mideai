@@ -20,7 +20,7 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-10, unit off: the capabilities replies to `b5 01 11`, `b5 01 00` (the same reply) and
   `b5 01 01 00`. No iECO, no energy monitoring, no humidity.
 - 2026-12-10, from the C-09 log: the network status ESPHome's midea component sends every 2 minutes,
-  with a CRC-8. The unit shows the Wi-Fi symbol with it (C-21).
+  with a CRC-8. The unit shows the Wi-Fi symbol with it; we send it without, as the original module (C-21).
 
 ### `own_captures_schlafhaus.cpp`
 

@@ -36,6 +36,9 @@ Open work that is not a failing test.
 
 ## Research
 
+- Check if the Wi-Fi light is still on when we first flash our component (C-21: we send the network status
+  without the CRC-8, as the original module; our units have so far only had MideaUART's form, with it).
+
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
 - Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state
   responses before and during follow me, and the capabilities responses.

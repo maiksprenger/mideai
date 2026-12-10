@@ -136,8 +136,8 @@ TEST(NodeMideahvacResponseTest, CapabilitiesFrame) {
 
 // A network status frame (0x0D) from the serial bridge test's fixtures, not used by its tests: the 20
 // bytes of node-mideahvac's network status for 192.168.5.4, followed by a CRC-8.
-// C-21, decided: this is the form we send, with the CRC-8 (node-mideahvac's command and midea-uart leave
-// it out). Our units accept it: see OwnCapturesHaupthausTest.NetworkStatus.
+// C-21, decided: we send it without the CRC-8, as the original Midea module does; the data bytes are the
+// same. Units take this form too: see OwnCapturesHaupthausTest.NetworkStatus.
 TEST(NodeMideahvacResponseTest, NetworkStatusFrame) {
   std::vector<uint8_t> frame = from_hex("aa1fac0000000000030d0101040405a8c0ff0001010100000000000000007b31");
   EXPECT_EQ(validate_frame(frame.data(), frame.size(), DeviceType::DEVICE_TYPE_AIR_CONDITIONER),
@@ -146,7 +146,7 @@ TEST(NodeMideahvacResponseTest, NetworkStatusFrame) {
   NetworkStatusCommand command;
   command.ip = {192, 168, 5, 4};
   Frame sent = command.to_frame();
-  EXPECT_EQ(slice(sent, 10, -1), std::vector<uint8_t>(frame.begin() + 10, frame.end() - 1));
+  EXPECT_EQ(slice(sent, 10, -1), std::vector<uint8_t>(frame.begin() + 10, frame.end() - 2));
 }
 
 }  // namespace esphome::mideai_protocol::testing::node_mideahvac

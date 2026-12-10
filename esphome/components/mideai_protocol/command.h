@@ -282,10 +282,11 @@ struct GetElectronicIdCommand {
 // - The values of node-mideahvac and midea-uart: they describe a local LAN bridge truthfully (on the router, no
 //   cloud, one local client). MideaUART sends 00 00 00 in bytes 9 to 11 (cloud connected, no client), and
 //   both of our units show the Wi-Fi symbol with that too, so the symbol does not follow bytes 9 to 11.
-// - A CRC-8 after the data, as MideaUART does and as every other command has. Both of our units get
-//   MideaUART's frame and show the Wi-Fi symbol (own_captures_haupthaus.cpp). Whether a unit also takes
-//   the frame without CRC-8, as node-mideahvac's command and midea-uart send it, is not known.
-// - No message id: no source sends one here.
+// - No CRC-8 and no message id, as the original Midea Wi-Fi module sends it (blaueis-hvacshark-traces,
+//   see docs/CONFLICTS.md, C-21), and node-mideahvac and midea-uart. MideaUART appends a CRC-8; units
+//   take that too.
+// - The original module, being on the cloud, sends cloud connected and no local client, and 01 00 09 00 03
+//   in bytes 12 to 16 (meaning unknown).
 struct NetworkStatusCommand {
   std::array<uint8_t, 4> ip{127, 0, 0, 1};
   uint8_t signal_strength{4};  // 0 none to 4 strong, 0xFF no Wi-Fi

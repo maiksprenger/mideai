@@ -66,20 +66,16 @@ struct Frame {
   size_t size{0};
 };
 
-// How byte 3 of a sent frame is filled. Units accept both (C-17).
-enum class Byte3Mode : uint8_t {
-  BYTE3_MODE_ZERO,               // msmart-ng, midea-lan, node-mideahvac, midea-uart
-  BYTE3_MODE_LENGTH_XOR_DEVICE,  // MideaUART: the length byte XOR the device
-                                 // type
-};
-
-// Header bytes that sources disagree on (C-16, C-17). One setting for every
-// frame that is built, so a device can be switched to the other form to find
-// out which one a unit needs. Defaults are what msmart-ng and midea-uart send.
+// The protocol version sources disagree on (C-16). One setting for every frame that is built; default 0,
+// as msmart-ng sends it.
 struct FrameSettings {
   uint8_t protocol_version{0};
-  Byte3Mode byte3_mode{Byte3Mode::BYTE3_MODE_ZERO};
 };
+
+// Byte 3 of a sent frame, as the original Midea Wi-Fi module fills it (C-17): the length byte XOR the
+// device type in the module's own frames (electronic id, network status and its answer to the unit's
+// network status query), 0 in commands and queries. Units ignore it: they answer either form.
+uint8_t header_byte3(FrameType frame_type, uint8_t length, uint8_t device_type);
 
 // The settings build_frame uses. Not thread safe; set it once at start.
 FrameSettings &frame_settings();

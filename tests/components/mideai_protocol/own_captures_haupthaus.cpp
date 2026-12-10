@@ -155,8 +155,9 @@ TEST(OwnCapturesHaupthausTest, Capabilities) {
 }
 
 // The network status ESPHome's midea component (MideaUART) sent every 2 minutes during the C-09 run: 20 data
-// bytes, then a CRC-8 (fe). The unit does not answer it and shows the Wi-Fi symbol (C-21). Bytes 9 to 11
-// are 00 (cloud connected, no local client) where we send 01 01 01; the symbol shows either way.
+// bytes, then a CRC-8 (fe). The unit does not answer it and shows the Wi-Fi symbol. We send it without the
+// CRC-8, as the original Midea module does (C-21). Bytes 9 to 11 are 00 (cloud connected, no local client)
+// where we send 01 01 01; the symbol shows either way.
 TEST(OwnCapturesHaupthausTest, NetworkStatus) {
   std::vector<uint8_t> frame = from_hex("aa1facb300000000020d01010415b2a8c0ff000000000000000000000000fe41");
   EXPECT_EQ(validate_frame(frame.data(), frame.size(), DeviceType::DEVICE_TYPE_AIR_CONDITIONER),
@@ -167,9 +168,8 @@ TEST(OwnCapturesHaupthausTest, NetworkStatus) {
   NetworkStatusCommand command;
   command.ip = {192, 168, 178, 21};
   Frame sent = command.to_frame();
-  std::vector<uint8_t> expected(frame.begin() + 10, frame.end() - 1);
+  std::vector<uint8_t> expected(frame.begin() + 10, frame.end() - 2);
   expected[9] = expected[10] = expected[11] = 0x01;  // our cloud, LAN and connection bytes
-  expected[20] = reference_crc8(expected.data(), 20);
   EXPECT_EQ(slice(sent, 10, -1), expected);
 }
 

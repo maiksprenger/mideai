@@ -35,7 +35,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-14](#c-14) | iECO set without a number | decided |
 | [C-15](#c-15) | Queries: message id or not | open |
 | [C-16](#c-16) | Frame header: protocol version | open |
-| [C-17](#c-17) | Frame header: byte 3 | open |
+| [C-17](#c-17) | Frame header: byte 3 | decided |
 | [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | open |
 | [C-19](#c-19) | Set state byte 22 | open |
 | [C-20](#c-20) | Electronic id query: header | open |
@@ -227,7 +227,16 @@ is one global setting, `frame_settings().protocol_version`, default 0 (D-016). T
 ### C-17
 
 **Frame header: byte 3.** MideaUART sends the frame length XOR the device type (`0x19 ^ 0xAC = 0xB5`);
-msmart-ng, midea-lan and node-mideahvac send 0. Units accept both. Decided for now: one global setting, `frame_settings().byte3_mode`, default 0 (D-016).
+msmart-ng, midea-lan and node-mideahvac send 0. midea-lan and midea-local have the XOR in their code,
+commented out. midea-uart sends 0, and the XOR in its electronic id query.
+
+- Evidence: [blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer) logged an original Midea Wi-Fi module, paired with the Midea
+  app, talking to a Midea XtremeSaveBlue over UART (sessions 1, 4 and 6 to 13). The module sends 0 in every
+  command and query (0x02, 0x03) and the XOR in its own frames: the electronic id query (0x07), the network
+  status (0x0D), its answer to the unit's network status query (0x63) and 0x65. The unit always sends 0.
+  Units answer both forms: the module's 0 on that unit, msmart-ng's and midea-lan's 0 over LAN, MideaUART's
+  XOR on every ESPHome install, our two units included. So units ignore it.
+- Decided: as the original module (`header_byte3` in `frame.h`). The `byte3_mode` setting is gone.
 
 - Tests: `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
 
@@ -240,14 +249,21 @@ sends `aa 0b ff f4 00 00 01 00 00 07 00 00`.
 
 ### C-21
 
-**Network status: CRC-8 or not.** A node-mideahvac fixture has one; its network status command and
-midea-uart send none.
+**Network status: CRC-8 or not.** A node-mideahvac fixture has one, and MideaUART (ESPHome's `midea`)
+appends one; node-mideahvac's network status command and midea-uart send none.
 
-- Tests: `NodeMideahvacResponseTest.NetworkStatusFrame`, `NodeMideahvacCommandTest.NetworkStatus`.
-- Evidence: MideaUART (ESPHome's `midea`) appends a CRC-8. Both of our units run it, get that frame every 2
-  minutes (`OwnCapturesHaupthausTest.NetworkStatus`) and show the Wi-Fi symbol. MideaUART sends cloud
-  connected and no local client (bytes 9 to 11 `00 00 00`), node-mideahvac and midea-uart the opposite
-  (`01 01 01`); node-mideahvac's README says its form shows the symbol too, so those bytes do not drive it.
-- Decided: send the CRC-8, with node-mideahvac's data bytes, which describe a local LAN bridge truthfully. The
-  byte meanings are node-mideahvac's (https://github.com/reneklootwijk/node-mideahvac/blob/c6c8f800bd78a19e7834b469d7d2443d5a9d4a9a/lib/serialbridge.js#L305-L392); `NetworkStatusCommand` in
-  `command.h` documents each byte. Whether units also take the frame without CRC-8 is not known.
+- Tests: `NodeMideahvacResponseTest.NetworkStatusFrame`, `NodeMideahvacCommandTest.NetworkStatus`,
+  `OwnCapturesHaupthausTest.NetworkStatus`.
+- Evidence: the original Midea Wi-Fi module sends it **without** a CRC-8: `aa 1e ac b2 … 02 0d`, 20 data bytes,
+  then the checksum, every few minutes and in answer to the unit's query (0x63)
+  ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer), sessions 4 and 6 to 13). midea-uart and node-mideahvac's command copy
+  that form. MideaUART's form, with the CRC-8, is accepted too: both of our units get it every 2 minutes
+  and show the Wi-Fi symbol.
+- Data bytes: the module, connected to the cloud, sends `01 01 04 <ip> ff 00 00 00 00 01 00 09 00 03 00 00 00`:
+  router connected, cloud connected, no local client, and in the reserved bytes 12 to 16 `01 00 09 00 03`,
+  meaning unknown (while it is still connecting: router `02`, cloud `01`). MideaUART sends cloud connected
+  and no local client too; node-mideahvac and midea-uart send cloud not connected and one local client.
+  The byte meanings are node-mideahvac's (https://github.com/reneklootwijk/node-mideahvac/blob/c6c8f800bd78a19e7834b469d7d2443d5a9d4a9a/lib/serialbridge.js#L305-L392).
+- Decided: no CRC-8, as the original module. The data bytes are node-mideahvac's, which describe a local LAN
+  bridge truthfully; the Wi-Fi symbol does not follow the cloud and LAN bytes. `NetworkStatusCommand` in
+  `command.h` documents each byte. To check: that the Wi-Fi symbol stays on with our component (`TODO.md`).

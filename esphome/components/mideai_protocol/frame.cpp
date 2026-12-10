@@ -28,6 +28,17 @@ FrameSettings &frame_settings() {
   return settings;
 }
 
+uint8_t header_byte3(FrameType frame_type, uint8_t length, uint8_t device_type) {
+  switch (frame_type) {
+    case FrameType::FRAME_TYPE_ELECTRONIC_ID:
+    case FrameType::FRAME_TYPE_NETWORK_STATUS:
+    case FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY:
+      return length ^ device_type;
+    default:
+      return 0;
+  }
+}
+
 Frame build_frame(DeviceType device_type, FrameType frame_type, const uint8_t *payload, size_t length) {
   Frame frame;
   // Header, payload and checksum
@@ -38,8 +49,7 @@ Frame build_frame(DeviceType device_type, FrameType frame_type, const uint8_t *p
   frame.data[0] = FRAME_START;
   frame.data[1] = static_cast<uint8_t>(frame.size - 1);
   frame.data[2] = static_cast<uint8_t>(device_type);
-  if (settings.byte3_mode == Byte3Mode::BYTE3_MODE_LENGTH_XOR_DEVICE)
-    frame.data[3] = frame.data[1] ^ frame.data[2];
+  frame.data[3] = header_byte3(frame_type, frame.data[1], frame.data[2]);
   frame.data[8] = settings.protocol_version;
   frame.data[9] = static_cast<uint8_t>(frame_type);
   for (size_t i = 0; i < length; i++)
