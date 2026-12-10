@@ -38,7 +38,8 @@ This component stands on years of reverse engineering by other people. Thank you
   ([@georgezhao2010](https://github.com/georgezhao2010)) original midea_ac_lan.
 - **[node-mideahvac](https://github.com/reneklootwijk/node-mideahvac)** and
   **[midea-uart](https://github.com/reneklootwijk/midea-uart)** by René Klootwijk
-  ([@reneklootwijk](https://github.com/reneklootwijk)), for the UART handshake and test frames.
+  ([@reneklootwijk](https://github.com/reneklootwijk)), for the UART handshake, the network status byte by byte,
+  and test frames.
 - **[MideaUART](https://github.com/dudanov/MideaUART)** and ESPHome's **`midea`** component by Sergey Dudanov
   ([@dudanov](https://github.com/dudanov)), which brought Midea air conditioners to ESPHome and define the behaviour
   `mideai` keeps.
@@ -46,16 +47,21 @@ This component stands on years of reverse engineering by other people. Thank you
   [andersonshatch/midea-ac-py](https://github.com/andersonshatch/midea-ac-py),
   [yitsushi/midea-air-condition](https://github.com/yitsushi/midea-air-condition).
 - ESPHome's **`midea_portasplit`** component by [@Fexiven](https://github.com/Fexiven), for the PortaSplit protocol.
-- **[blaueis-hvacshark](https://github.com/fabcoded/blaueis-hvacshark)** by Fabian Schwamborn
-  ([@fabcoded](https://github.com/fabcoded)), for logic analyzer captures and their analysis.
-- [@WookyDO](https://github.com/WookyDO), for testing follow me on a Bosch Climate 7000i.
+- **[blaueis-hvacshark](https://github.com/fabcoded/blaueis-hvacshark)** and
+  **[blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces)** by Fabian Schwamborn
+  ([@fabcoded](https://github.com/fabcoded)), for logic analyzer captures and their analysis. Its captures of an
+  original Midea Wi-Fi module talking to its unit settled how `mideai` fills the frame header and the network
+  status, where every library disagreed.
+- [@WookyDO](https://github.com/WookyDO), for testing follow me on a Bosch Climate 7000i and sharing the frames
+  ([dudanov/MideaUART#60](https://github.com/dudanov/MideaUART/pull/60)).
 - Everyone who posted frames and logs from their units in the issues of
   [midea-msmart](https://github.com/mill1000/midea-msmart/issues) and
   [midea-ac-py](https://github.com/mill1000/midea-ac-py/issues). Each test names the issue its frame came from.
 - **[ESPHome](https://esphome.io)** and its maintainers, for the framework and the test and lint tooling we reuse.
 
-Planned test sources, to be thanked once used: [midea-local](https://github.com/chemelli74/midea-local) and
-[midea_ac_lan](https://github.com/wuwentao/midea_ac_lan).
+Planned test source, to be thanked once used: [midea_ac_lan](https://github.com/wuwentao/midea_ac_lan).
+[midea-local](https://github.com/chemelli74/midea-local), thanked above with midea-lan, was read for the frame
+header (C-17); its own tests are not ported yet.
 
 Open work is listed in [TODO.md](TODO.md).
 

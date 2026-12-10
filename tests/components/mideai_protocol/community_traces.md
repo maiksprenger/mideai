@@ -39,7 +39,19 @@ a frame, the tests use only that part and say so.
   (for example that the state reply directly after a mode change reports follow me off). They are for the
   device layer and worth reading when it is written.
 
+### Original Midea Wi-Fi module (no test file of its own)
+
+- Source: fabcoded/blaueis-hvacshark-traces, `Midea-XtremeSaveBlue-logicanalyzer/`, sessions 1, 4 and 6 to 13,
+  at commit `67a66c21686ec1319ae7fdbc31097099cbcf8a35`, CC0, https://github.com/fabcoded/blaueis-hvacshark-traces
+- Unit: Midea XtremeSave Blue, logic analyzer on the UART between the original Midea Wi-Fi module (paired with
+  the Midea app) and the display board.
+- Shows: the header bytes the module sends per frame type (byte 3, byte 6, protocol version), its network
+  status without a CRC-8, its electronic id query, and the unit's replies.
+- Used in: `FrameTest.Byte3AsTheOriginalModule`, `FrameTest.ProtocolVersionAsTheOriginalModule`,
+  `FrameTest.CapabilitiesQueryAsTheOriginalModule`, `FrameTest.ElectronicIdAsTheOriginalModule` (frame_test.cpp),
+  and as evidence for C-16, C-17, C-20 and C-21 in `docs/CONFLICTS.md`. The module's IP address is not taken.
+
 ## Conflicts
 
 Where a trace disagrees with a source, the test says so in a comment starting with `CONFLICT:`. The
-conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-12, C-13, C-16, C-17, C-22 and C-23.
+conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-12, C-13, C-16, C-17, C-20, C-21, C-22 and C-23.

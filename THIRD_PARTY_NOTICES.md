@@ -95,6 +95,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## blaueis-hvacshark-traces
+
+https://github.com/fabcoded/blaueis-hvacshark-traces, used in `tests/components/mideai_protocol/frame_test.cpp` (frames of the original Midea Wi-Fi module).
+Released under CC0 1.0 Universal: no notice is required; it is named here as its source.
+
 ## blaueis-hvacshark
 
 https://github.com/fabcoded/blaueis-hvacshark, used in
