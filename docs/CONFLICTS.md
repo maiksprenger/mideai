@@ -32,7 +32,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-11](#c-11) | Group data query: length and message id | open |
 | [C-12](#c-12) | Set state byte 1: control source bit 0x02 | open |
 | [C-13](#c-13) | Set state bytes 4 to 6 without timers | open |
-| [C-14](#c-14) | iECO set without a number | open |
+| [C-14](#c-14) | iECO set without a number | decided |
 | [C-15](#c-15) | Queries: message id or not | open |
 | [C-16](#c-16) | Frame header: protocol version | open |
 | [C-17](#c-17) | Frame header: byte 3 | open |
@@ -169,6 +169,12 @@ hvacshark bus adapter send `00 00 00`.
 **iECO set without a number.** midea-lan sends gear 1; msmart-ng sends the number as given (0).
 
 - Tests: `MideaLanSetPropertiesTest`.
+- Decided: the number is not a setting. It names the unit's iECO variant: midea-lan derives it from the
+  capability (8 for ECOMaster, 3, or 1) and the unit reports it in property `0x00E3`. A write replaces the whole
+  value, so the number is sent back as the unit gave it. The protocol layer sends 1 when it is given as 0
+  (midea-lan); the device layer fills it from the unit's last report, else `Capabilities::ieco_number()`, and
+  callers only switch iECO on or off. Neither of our units has iECO (no `0x00E3` in their capabilities), so this
+  is untested on a real unit.
 
 ### C-18
 

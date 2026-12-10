@@ -130,7 +130,9 @@ enum class TemperatureType : uint8_t {
   TEMPERATURE_TYPE_OUTDOOR = 0x03,
 };
 
-// One property value to write. ieco_number is only used by PROPERTY_ID_IECO. on_value is the byte
+// One property value to write. ieco_number is only used by PROPERTY_ID_IECO: the unit's iECO variant,
+// sent back as the unit reports it, since the write replaces the whole 13-byte value; 0 means not given
+// and sends 1 (C-14). The caller fills it from the unit's report or Capabilities::ieco_number(). on_value is the byte
 // PROPERTY_ID_OUT_SILENT sends for on, as the unit reports it in its capabilities (midea-lan); 0 sends
 // 0x03. minutes is only used by the timer properties.
 struct PropertySetting {

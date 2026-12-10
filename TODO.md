@@ -26,6 +26,9 @@ Open work that is not a failing test.
   `community_traces_mideauart_pr60.cpp` and `community_traces_hvacshark_follow_me.cpp`; they disagree, so a capture
   from our own units is needed.
 
+- iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
+  from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
+
 ## Research
 
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
