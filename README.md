@@ -11,6 +11,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 - iECO support
 - all data available that we're aware of (e.g. actual and target outside fan speed)
+- Energy readings in decimal and BCD
 
 ## Development
 
@@ -22,7 +23,7 @@ script/test        # build and run the C++ unit tests with ESPHome's runner
 script/lint        # ruff and clang-format, using ESPHome's configs
 ```
 
-## Thanks
+## Standing on the shoulders of giants
 
 This component stands on years of reverse engineering by other people. Thank you to:
 
