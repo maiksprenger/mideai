@@ -22,18 +22,19 @@ static std::string whole(const Frame &frame) { return to_hex(to_vector(frame)); 
 static std::string data(const Frame &frame) { return to_hex(slice(frame, 10, -3)); }
 
 // test_02: check construction of getElectronicId command. One zero byte, no message id or CRC-8.
-// CONFLICT: midea-uart (reneklootwijk, not a test source) sends aa 0b ff f4 00 00 01 00 00 07 00 00: other
-// header bytes and protocol version 0.
+// C-20, decided: the header as the original Midea module sends it (byte 3 f4, byte 6 01, version 0), which
+// midea-uart sends too; node-mideahvac sends aa 0b ff 00 00 00 00 00 03 07 00 ec.
 TEST(NodeMideahvacCommandTest, GetElectronicId) {
-  EXPECT_EQ(whole(GetElectronicIdCommand{}.to_frame()), "aa0bff0000000000030700ec");
+  EXPECT_EQ(whole(GetElectronicIdCommand{}.to_frame()), "aa0bfff400000100000700fa");
 }
 
 // test_02: check construction of sendNetworkStatusNotification command. Without a connection
 // node-mideahvac sends 127.0.0.1, in reverse order. No message id.
 // C-21, decided: no CRC-8, as the original Midea module sends it. C-17, decided: byte 3 is the length XOR
-// the device type (b2), as the module sends it here; node-mideahvac sends 0. Byte 8 (03) is C-16, open.
+// the device type (b2), as the module sends it here; node-mideahvac sends 0. C-16, decided: version 2, as
+// the module; node-mideahvac sends 3.
 TEST(NodeMideahvacCommandTest, NetworkStatus) {
-  EXPECT_EQ(whole(NetworkStatusCommand{}.to_frame()), "aa1eacb200000000030d0101040100007fff000101010000000000000000ec");
+  EXPECT_EQ(whole(NetworkStatusCommand{}.to_frame()), "aa1eacb200000000020d0101040100007fff000101010000000000000000ed");
 }
 
 // test_01: check construction of getPowerUsage command (group 4): 6 bytes and a CRC-8, no message id.
@@ -48,7 +49,7 @@ TEST(NodeMideahvacCommandTest, GetPowerUsage) {
 
 // test_01: check construction of getStatus command.
 // CONFLICT: the data is msmart-ng's; midea-lan sends 41 81 00 ff and zeros. node-mideahvac also sends it
-// with protocol version 0 and no message id.
+// with no message id. Its protocol version 0 is the original Midea module's too (C-16, decided).
 TEST(NodeMideahvacCommandTest, GetState) {
   EXPECT_EQ(data(GetStateCommand{}.to_frame(1)), "418100ff03ff000200000000000000000000000003");
 }

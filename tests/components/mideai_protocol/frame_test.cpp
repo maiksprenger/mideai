@@ -12,12 +12,6 @@ namespace esphome::mideai_protocol::testing {
 
 static constexpr DeviceType AC = DeviceType::DEVICE_TYPE_AIR_CONDITIONER;
 
-// Puts the settings back after a test that changes them.
-struct SettingsGuard {
-  FrameSettings saved = frame_settings();
-  ~SettingsGuard() { frame_settings() = saved; }
-};
-
 TEST(FrameTest, BuildsHeaderPayloadAndChecksum) {
   const std::vector<uint8_t> payload{0x41, 0x81};
   Frame frame = build_frame(AC, FrameType::FRAME_TYPE_QUERY, payload.data(), payload.size());
@@ -52,18 +46,34 @@ TEST(FrameTest, PayloadThatDoesNotFitGivesEmptyFrame) {
   EXPECT_EQ(frame.size, 0u);
 }
 
-TEST(FrameTest, SettingsChangeProtocolVersion) {
-  SettingsGuard guard;
-  frame_settings().protocol_version = 3;
-
-  const uint8_t payload[] = {0x41};
-  Frame frame = build_frame(AC, FrameType::FRAME_TYPE_QUERY, payload, 1);
-
-  EXPECT_EQ(frame.data[8], 3);
-  EXPECT_EQ(validate_frame(frame.data.data(), frame.size, AC), FrameError::FRAME_ERROR_NONE);
+// C-16: the protocol version as the original Midea module sends it (blaueis-hvacshark-traces).
+TEST(FrameTest, ProtocolVersionAsTheOriginalModule) {
+  auto version = [](FrameType type, std::vector<uint8_t> payload) {
+    return build_frame(AC, type, payload.data(), payload.size()).data[8];
+  };
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_CONTROL, {0x40, 0x43}), 0);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_QUERY, {0x41, 0x81}), 0);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_QUERY, {0xB1, 0x01}), 0);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_QUERY, {0xB5, 0x01, 0x00}), 3);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_CONTROL, {0xB0, 0x01}), 2);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_QUERY_APPLIANCE, {}), 3);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_NETWORK_STATUS, std::vector<uint8_t>(20, 0)), 2);
+  EXPECT_EQ(version(FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY, std::vector<uint8_t>(20, 0)), 2);
 }
 
-TEST(FrameTest, DefaultSettingsAreZero) { EXPECT_EQ(frame_settings().protocol_version, 0); }
+// The module's capabilities query, byte for byte: aa 0e ac 00 00 00 00 00 03 03 b5 01 00 4d 3d.
+TEST(FrameTest, CapabilitiesQueryAsTheOriginalModule) {
+  const std::vector<uint8_t> payload{0xB5, 0x01, 0x00, 0x4D};
+  Frame frame = build_frame(AC, FrameType::FRAME_TYPE_QUERY, payload.data(), payload.size());
+  EXPECT_EQ(to_hex(to_vector(frame)), "aa0eac00000000000303b501004d3d");
+}
+
+// C-20: the module's electronic id query, byte for byte (session 4).
+TEST(FrameTest, ElectronicIdAsTheOriginalModule) {
+  const uint8_t payload[] = {0x00};
+  Frame frame = build_frame(DeviceType::DEVICE_TYPE_ANY, FrameType::FRAME_TYPE_ELECTRONIC_ID, payload, 1);
+  EXPECT_EQ(to_hex(to_vector(frame)), "aa0bfff400000100000700fa");
+}
 
 // C-17: byte 3 as the original Midea module sends it (blaueis-hvacshark-traces): 0 in commands and
 // queries, the length XOR the device type in the module's own frames.

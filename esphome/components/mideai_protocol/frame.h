@@ -10,8 +10,9 @@
 //   [0]     start byte 0xAA
 //   [1]     length of everything after the start byte, checksum included
 //   [2]     device type
-//   [3..7]  zero
-//   [8]     protocol version
+//   [3]     0, or the length XOR the device type in the dongle's own frames (header_byte3, C-17)
+//   [4..7]  zero, except [6] = 1 in the electronic id query (C-20)
+//   [8]     protocol version, by command (header_protocol_version, C-16)
 //   [9]     frame type
 //   [10..]  payload
 //   [last]  checksum: two's complement of the sum of bytes [1..last-1]
@@ -66,19 +67,16 @@ struct Frame {
   size_t size{0};
 };
 
-// The protocol version sources disagree on (C-16). One setting for every frame that is built; default 0,
-// as msmart-ng sends it.
-struct FrameSettings {
-  uint8_t protocol_version{0};
-};
+// The protocol version (byte 8) of a sent frame, as the original Midea Wi-Fi module sends it (C-16): 0 for
+// set state (0x40), the 0x41 queries and get properties (0xB1); 3 for capabilities (0xB5) and appliance info
+// (0xA0); 2 for set properties (0xB0) and the network status; 0 for the electronic id query. Units put their
+// own version in every reply, and ours answer the same whatever version they are sent.
+uint8_t header_protocol_version(FrameType frame_type, const uint8_t *payload, size_t length);
 
 // Byte 3 of a sent frame, as the original Midea Wi-Fi module fills it (C-17): the length byte XOR the
 // device type in the module's own frames (electronic id, network status and its answer to the unit's
 // network status query), 0 in commands and queries. Units ignore it: they answer either form.
 uint8_t header_byte3(FrameType frame_type, uint8_t length, uint8_t device_type);
-
-// The settings build_frame uses. Not thread safe; set it once at start.
-FrameSettings &frame_settings();
 
 // Two's complement of the byte sum.
 uint8_t frame_checksum(const uint8_t *data, size_t length);

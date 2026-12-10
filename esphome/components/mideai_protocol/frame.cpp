@@ -23,9 +23,25 @@ uint8_t crc8(const uint8_t *data, size_t length) {
   return crc;
 }
 
-FrameSettings &frame_settings() {
-  static FrameSettings settings;
-  return settings;
+uint8_t header_protocol_version(FrameType frame_type, const uint8_t *payload, size_t length) {
+  switch (frame_type) {
+    case FrameType::FRAME_TYPE_QUERY_APPLIANCE:
+      return 3;
+    case FrameType::FRAME_TYPE_NETWORK_STATUS:
+    case FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY:
+      return 2;
+    case FrameType::FRAME_TYPE_CONTROL:
+    case FrameType::FRAME_TYPE_QUERY:
+      if (length == 0)
+        return 0;
+      if (payload[0] == 0xB5)
+        return 3;
+      if (payload[0] == 0xB0)
+        return 2;
+      return 0;
+    default:
+      return 0;
+  }
 }
 
 uint8_t header_byte3(FrameType frame_type, uint8_t length, uint8_t device_type) {
@@ -44,13 +60,15 @@ Frame build_frame(DeviceType device_type, FrameType frame_type, const uint8_t *p
   // Header, payload and checksum
   if (length > MAX_FRAME_LENGTH - FRAME_HEADER_LENGTH - 1)
     return frame;
-  const FrameSettings &settings = frame_settings();
   frame.size = FRAME_HEADER_LENGTH + length + 1;
   frame.data[0] = FRAME_START;
   frame.data[1] = static_cast<uint8_t>(frame.size - 1);
   frame.data[2] = static_cast<uint8_t>(device_type);
   frame.data[3] = header_byte3(frame_type, frame.data[1], frame.data[2]);
-  frame.data[8] = settings.protocol_version;
+  // Byte 6: 1 in the electronic id query, as the original module sends it (C-20); 0 otherwise
+  if (frame_type == FrameType::FRAME_TYPE_ELECTRONIC_ID)
+    frame.data[6] = 1;
+  frame.data[8] = header_protocol_version(frame_type, payload, length);
   frame.data[9] = static_cast<uint8_t>(frame_type);
   for (size_t i = 0; i < length; i++)
     frame.data[FRAME_HEADER_LENGTH + i] = payload[i];

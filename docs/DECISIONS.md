@@ -217,10 +217,10 @@ ESPHome, it can be lifted out as it is, since it already includes nothing from E
   and keeps the contract simple: `FRAME_ERROR_NONE` means a well-formed frame for this device type.
 - `build_frame` returns an empty frame (size 0) when the payload does not fit. Every command payload is
   bounded, so this should not happen; the device layer treats size 0 as "not sent".
-- Byte 3 is filled as the original Midea module fills it (C-17, `header_byte3`). The protocol version (C-16)
-  is, for now, one global
-  setting, `frame_settings()`, used by every frame that is built. Defaults are 0 and 0, as msmart-ng and
-  midea-uart send them. This is for now: it lets the maintainer try both forms on a real unit and decide.
+- The header bytes sources disagree on are filled as the original Midea Wi-Fi module fills them, from its
+  traces: byte 3 (C-17, `header_byte3`), the protocol version by command (C-16, `header_protocol_version`)
+  and byte 6 of the electronic id query (C-20). Units ignore them, as far as we can tell; copying the module
+  is the choice least likely to be wrong on a unit we have not seen.
 
-**Consequence:** the protocol layer has this one piece of state, against its "no state between calls" rule.
-It is set once at start. If the real unit tests show one form is always right, the setting is removed.
+**Consequence:** the protocol layer keeps no state. An earlier global setting for these bytes,
+`frame_settings()`, was removed once the module's traces and our units' tests had settled them.

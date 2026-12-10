@@ -34,11 +34,11 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-13](#c-13) | Set state bytes 4 to 6 without timers | open |
 | [C-14](#c-14) | iECO set without a number | decided |
 | [C-15](#c-15) | Queries: message id or not | open |
-| [C-16](#c-16) | Frame header: protocol version | open |
+| [C-16](#c-16) | Frame header: protocol version | decided |
 | [C-17](#c-17) | Frame header: byte 3 | decided |
 | [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | open |
 | [C-19](#c-19) | Set state byte 22 | open |
-| [C-20](#c-20) | Electronic id query: header | open |
+| [C-20](#c-20) | Electronic id query: header | decided |
 | [C-21](#c-21) | Network status: CRC-8 or not | decided |
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | open, to be tested on a live unit |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | open, not decoded |
@@ -219,8 +219,7 @@ query, C-11).
 
 **Frame header: protocol version** (byte 8). msmart-ng and midea-uart send 0 in every command.
 node-mideahvac sends 3 by default and 0 for get state; the MideaUART trace has 8. midea-lan's and msmart-ng's
-captured responses have 2, 3 or 8, which is what the unit sends, not what it needs. Decided for now: the value
-is one global setting, `frame_settings().protocol_version`, default 0 (D-016). To be checked on a live unit.
+captured responses have 2, 3 or 8, which is what the unit sends, not what it needs.
 
 - Tests: `NodeMideahvacCommandTest.GetState`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
 - Evidence, other sources: midea-lan sends 0 in its first query (0xA0) and then the version the unit put in
@@ -235,6 +234,10 @@ is one global setting, `frame_settings().protocol_version`, default 0 (D-016). T
   Schlafhaus (answers with 3) gave byte-identical replies for every version, apart from live sensor bytes;
   Schlafhaus also answered state queries with byte 3 = 0 and with the XOR. So on these units the version
   does not change the reply.
+- Decided: as the original module, by command (`header_protocol_version` in `frame.h`): 0 for 0x40, 0x41
+  and 0xB1; 3 for 0xB5 and 0xA0; 2 for 0xB0 and the network status; 0 for the electronic id query. Fixed
+  values, not the unit's: the module sends 0 and 3 to a unit with version 2, and our units do not mind.
+  The global setting `frame_settings()` is gone (D-016).
 
 ### C-17
 
@@ -255,9 +258,14 @@ commented out. midea-uart sends 0, and the XOR in its electronic id query.
 ### C-20
 
 **Electronic id query: header.** node-mideahvac sends `aa 0b ff 00 00 00 00 00 03 07 00 ec`; midea-uart
-sends `aa 0b ff f4 00 00 01 00 00 07 00 00`.
+sends `aa 0b ff f4 00 00 01 00 00 07 00 00`, its last byte a placeholder for the checksum (`fa`) it fills in
+before sending.
 
-- Tests: `NodeMideahvacCommandTest.GetElectronicId`.
+- Tests: `NodeMideahvacCommandTest.GetElectronicId`, `FrameTest.ElectronicIdAsTheOriginalModule`.
+- Evidence: the original Midea Wi-Fi module sends `aa 0b ff f4 00 00 01 00 00 07 00 fa`
+  ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer), session 4), midea-uart's frame byte for byte. Byte 3 is the length XOR
+  the device type (C-17), byte 6 is 1, the version 0 (C-16).
+- Decided: the module's frame. `build_frame` sets byte 6 for this frame type.
 
 ### C-21
 
