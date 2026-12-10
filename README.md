@@ -7,6 +7,11 @@ and why in [docs/DECISIONS.md](docs/DECISIONS.md). How it is developed (tests fi
 projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known to work are in
 [docs/devices.md](docs/devices.md).
 
+## Features
+
+- iECO support
+- all data available that we're aware of (e.g. actual and target outside fan speed)
+
 ## Development
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
