@@ -79,4 +79,20 @@ TEST(OwnCapturesSchlafhausTest, GroupThree) {
   EXPECT_EQ(state.outdoor_fan_actual_speed, 0);
 }
 
+// Group 4, energy. Total 00 25 87 14 reads as 2587.14 kWh in BCD and 245941.2 kWh in binary. The Shelly
+// metering this unit's supply read 2686.5 kWh at the time (since October 2024, standby included), so BCD is
+// the right reading here. Real-time power 0 W: the Shelly showed a flat 20 W, the indoor unit idling with the
+// compressor off. This unit reports 0x0216 = 1 in its capabilities, which msmart-ng reads as no energy
+// stats (C-04).
+TEST(OwnCapturesSchlafhausTest, GroupFourEnergy) {
+  State state;
+  Capabilities c;
+  ParseResult result = parse_into("aa1fac00000000000303c1210144002587140000000000000000000000003117", state, c);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_4);
+  EXPECT_NEAR(state.total_energy, 2587.14f, 0.01f);
+  EXPECT_NEAR(state.total_energy_binary, 245941.2f, 0.1f);
+  EXPECT_FLOAT_EQ(state.real_time_power, 0.0f);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures

@@ -73,6 +73,9 @@ payload has 22 bytes, midea-lan once it has 23 (24 counting the CRC-8, as midea-
 monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 
 - Tests: `MideaLanElectricityTest`.
+- Evidence: our Comfee unit ("Schlafhaus") reports `0x0216 = 1` and still answers group 4 with an energy
+  counter that matches the Shelly metering its supply (2587 kWh against 2687 kWh), so 1 does not mean
+  "no energy stats" there (`OwnCapturesSchlafhausTest.GroupFourEnergy`). The counter is BCD.
 
 ### C-05
 

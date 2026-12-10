@@ -23,4 +23,5 @@ Frames are kept as received. Personal data does not occur in them; the dongle's 
 
 - Unit: "Schlafhaus", the Comfee in `docs/devices.md`.
 - 2026-12-10, unit in heat with the compressor most likely idle: the capabilities reply (one page, the same
-  for all three queries), group 5 in the 20-byte all-zero layout, group 3 answered with `43`.
+  for all three queries), group 5 in the 20-byte all-zero layout, group 3 answered with `43`, and group 4 with an energy
+  counter, compared against the Shelly metering the unit's supply.
