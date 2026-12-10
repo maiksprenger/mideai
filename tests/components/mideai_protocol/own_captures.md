@@ -25,6 +25,7 @@ private LAN address in the network status frame, kept as captured.
   `raw_query` test actions. Set state with the follow me flag, then the temperature in each of the three
   forms (`41 81`, `41 21`, `41 23 00 ff 01 T`), then set state without the flag; and once a mode change to
   auto with the flag still set. All three forms worked. The tests hold the replies where something changed.
+  Then `41 21` alone, without the flag, as MideaUART sends it: follow me on, byte 9 still 0 (C-23).
   Two of the set state frames were lost when they went out right after the dongle's own state query; they
   were resent.
 

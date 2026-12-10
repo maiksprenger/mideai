@@ -187,6 +187,18 @@ TEST(OwnCapturesHaupthausTest, FollowMeActive) {
   EXPECT_EQ(from_hex(hex)[10 + 9], 0x00);
 }
 
+// 41 21 00 ff 01 T alone, without the set state flag, as MideaUART sends it: follow me active at 28 C within
+// 1 s, as on the Bosch Climate 7000i, but byte 9 stays 0 where the Bosch set its bit 7 (C-23).
+TEST(OwnCapturesHaupthausTest, FollowMeWithoutFlag) {
+  const char *hex = "aa23ac00000000000203c00185667f7f00008000006a40090000000000000000003c749f";
+  State state;
+  ParseResult result = parse(hex, state);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_TRUE(state.follow_me);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 28.0f);
+  EXPECT_EQ(from_hex(hex)[10 + 9], 0x00);
+}
+
 // Set state without the flag ends follow me: its reply shows it off at once but still the temperature
 // sent; the next state reply, about 1 s later, the unit's own sensor.
 TEST(OwnCapturesHaupthausTest, FollowMeOff) {

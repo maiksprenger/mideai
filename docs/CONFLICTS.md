@@ -41,7 +41,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-20](#c-20) | Electronic id query: header | decided |
 | [C-21](#c-21) | Network status: CRC-8 or not | decided |
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | decided: set state with the flag, then `41 81` |
-| [C-23](#c-23) | State response byte 9 bit 7 during follow me | open, not decoded |
+| [C-23](#c-23) | State response byte 9 bit 7 during follow me | decided: not decoded, meaning unknown |
 
 ## Responses
 
@@ -129,11 +129,26 @@ midea-lan counts) and a valid CRC-8.
 
 **State response byte 9 bit 7 during follow me.** The Bosch Climate 7000i set it together with byte 8
 bit 7 while follow me was active; the XtremeSave Blue in the hvacshark captures kept it at 0, and so did
-Haupthaus (2026-12-10, all three follow me forms). No source decodes it. Follow me is read from byte 8 bit 7,
-which all three units set.
+Haupthaus (2026-12-10): with the flag and each of the three forms, and with `41 21` alone, without the flag,
+as MideaUART sent it to the Bosch. Follow me is read from byte 8 bit 7, which all three units set.
+
+What the sources call it:
+- Midea's own app plugin of 2018 (in msmart-ng's `reference/0xAC/0xAC.zip`, `T0xAC/view/js/AC_MSG.js`)
+  reads it from the state response as 本机随身感, "this unit's own follow me", next to 随身感 (follow me) in
+  byte 8 bit 7. It only reads it; its set state writes byte 8 bit 7 alone. A second parser in the same
+  plugin (`T0xAC/core/hardware-driver/ACDriver.js`), marked "old protocol", has the byte 8 flags in byte 9:
+  follow me in bit 7, smart eye in bit 6, turbo in bit 5.
+- node-mideahvac and midea-uart read it as `selfFeelOwn`, meaning not given; the name is most likely from
+  that plugin. msmart-ng has it commented out as `temp_unit`; Midea's 2024 Lua plugins
+  (`reference/0xAC/T_0000_AC_*.lua`) read byte 9 bit 7 as the temperature unit only in the unit's A0
+  reports, which have another layout, and take it from byte 10 bit 2 in the state response.
+- In set state, byte 9 bit 7 is eco (msmart-ng, node-mideahvac). A set state built by copying the state
+  response's bytes, as MideaUART does, would ask the Bosch for eco while follow me is active.
 
 - Tests: `CommunityTracesMideaUartPr60Test.FollowMeState` (set, not checked),
-  `OwnCapturesHaupthausTest.FollowMeActive` (0).
+  `OwnCapturesHaupthausTest.FollowMeActive` and `OwnCapturesHaupthausTest.FollowMeWithoutFlag` (0).
+- Decided: not decoded, as its meaning is not known. If it is ever decoded, it must not feed `follow_me`
+  or be written back into set state.
 
 ## Commands
 

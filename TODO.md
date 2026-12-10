@@ -40,6 +40,11 @@ Open work that is not a failing test.
 - Check if the Wi-Fi light is still on when we first flash our component (C-21: we send the network status
   without the CRC-8, as the original module; our units have so far only had MideaUART's form, with it).
 
+- Check our parser and commands against Midea's own plugins in msmart-ng's `reference/` folder: the 2024 Lua
+  plugins (`reference/0xAC/T_0000_AC_<model>_<date>.lua`, one per model code, with model quirks) and the older
+  app bundles in the zips (the 2018 `AC_MSG.js`). Go through every byte and bit we decode or send (C0, C1, A0,
+  B5, B1, set state) and note where Midea's code names, reads or writes it differently; settle open names and
+  conflicts with it (as C-23). Midea's code has no license: read and cite it, copy nothing.
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
 - Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state
   responses before and during follow me, and the capabilities responses.
