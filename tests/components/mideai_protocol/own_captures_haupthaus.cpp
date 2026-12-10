@@ -10,6 +10,7 @@
 #include <ostream>
 #include <vector>
 
+#include "esphome/components/mideai_protocol/command.h"
 #include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
@@ -151,6 +152,25 @@ TEST(OwnCapturesHaupthausTest, Capabilities) {
   EXPECT_FLOAT_EQ(c.auto_max_temperature, 30.0f);
   EXPECT_FLOAT_EQ(c.heat_min_temperature, 16.0f);
   EXPECT_FLOAT_EQ(c.heat_max_temperature, 30.0f);
+}
+
+// The network status ESPHome's midea component (MideaUART) sent every 2 minutes during the C-09 run: 20 data
+// bytes, then a CRC-8 (fe). The unit does not answer it and shows the Wi-Fi symbol (C-21). Bytes 9 to 11
+// are 00 (cloud connected, no local client) where we send 01 01 01; the symbol shows either way.
+TEST(OwnCapturesHaupthausTest, NetworkStatus) {
+  std::vector<uint8_t> frame = from_hex("aa1facb300000000020d01010415b2a8c0ff000000000000000000000000fe41");
+  EXPECT_EQ(validate_frame(frame.data(), frame.size(), DeviceType::DEVICE_TYPE_AIR_CONDITIONER),
+            FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(frame[9], 0x0D);
+  EXPECT_EQ(reference_crc8(frame.data() + 10, 20), 0xFE);
+
+  NetworkStatusCommand command;
+  command.ip = {192, 168, 178, 21};
+  Frame sent = command.to_frame();
+  std::vector<uint8_t> expected(frame.begin() + 10, frame.end() - 1);
+  expected[9] = expected[10] = expected[11] = 0x01;  // our cloud, LAN and connection bytes
+  expected[20] = reference_crc8(expected.data(), 20);
+  EXPECT_EQ(slice(sent, 10, -1), expected);
 }
 
 }  // namespace esphome::mideai_protocol::testing::own_captures

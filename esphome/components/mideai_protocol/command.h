@@ -261,9 +261,31 @@ struct GetElectronicIdCommand {
   Frame to_frame() const;
 };
 
-// node-mideahvac: the dongle's network status (frame type 0x0D), sent at start, every 2 minutes and on
-// the unit's network status query (0x63). The unit shows the Wi-Fi symbol once it has one. Wi-Fi module
-// in client mode, router connected, cloud not connected, one LAN client.
+// The dongle's network status (frame type 0x0D), sent at start, every 2 minutes and on the unit's network
+// status query (0x63). The unit shows the Wi-Fi symbol while it gets one at least every 2 minutes
+// (node-mideahvac's README:
+// https://github.com/reneklootwijk/node-mideahvac/blob/c6c8f800bd78a19e7834b469d7d2443d5a9d4a9a/README.md#L265).
+//
+// The 20 data bytes, as node-mideahvac documents them
+// (https://github.com/reneklootwijk/node-mideahvac/blob/c6c8f800bd78a19e7834b469d7d2443d5a9d4a9a/lib/serialbridge.js#L305-L392):
+//   0     module type: 0x01 Wi-Fi module
+//   1     mode: 0x01 client (0x02 configuration, 0x03 AP)
+//   2     Wi-Fi signal: 0 none to 4 strong, 0xFF no Wi-Fi
+//   3-6   IP address, last octet first
+//   7     RF signal: 0xFF no RF
+//   8     router: 0x00 connected (0x01 not connected, 0x02 connecting, 0x03 wrong password, ...)
+//   9     cloud: 0x01 not connected (0x00 connected, 0x02 to 0x05 errors)
+//   10    LAN: 0x01 a local client is connected
+//   11    number of local TCP connections: 1
+//   12-19 reserved, 0
+// What we send and why (C-21):
+// - The values of node-mideahvac and midea-uart: they describe a local LAN bridge truthfully (on the router, no
+//   cloud, one local client). MideaUART sends 00 00 00 in bytes 9 to 11 (cloud connected, no client), and
+//   both of our units show the Wi-Fi symbol with that too, so the symbol does not follow bytes 9 to 11.
+// - A CRC-8 after the data, as MideaUART does and as every other command has. Both of our units get
+//   MideaUART's frame and show the Wi-Fi symbol (own_captures_haupthaus.cpp). Whether a unit also takes
+//   the frame without CRC-8, as node-mideahvac's command and midea-uart send it, is not known.
+// - No message id: no source sends one here.
 struct NetworkStatusCommand {
   std::array<uint8_t, 4> ip{127, 0, 0, 1};
   uint8_t signal_strength{4};  // 0 none to 4 strong, 0xFF no Wi-Fi

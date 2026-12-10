@@ -39,7 +39,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | open |
 | [C-19](#c-19) | Set state byte 22 | open |
 | [C-20](#c-20) | Electronic id query: header | open |
-| [C-21](#c-21) | Network status: CRC-8 or not | open |
+| [C-21](#c-21) | Network status: CRC-8 or not | decided |
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | open, to be tested on a live unit |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | open, not decoded |
 
@@ -244,3 +244,10 @@ sends `aa 0b ff f4 00 00 01 00 00 07 00 00`.
 midea-uart send none.
 
 - Tests: `NodeMideahvacResponseTest.NetworkStatusFrame`, `NodeMideahvacCommandTest.NetworkStatus`.
+- Evidence: MideaUART (ESPHome's `midea`) appends a CRC-8. Both of our units run it, get that frame every 2
+  minutes (`OwnCapturesHaupthausTest.NetworkStatus`) and show the Wi-Fi symbol. MideaUART sends cloud
+  connected and no local client (bytes 9 to 11 `00 00 00`), node-mideahvac and midea-uart the opposite
+  (`01 01 01`); node-mideahvac's README says its form shows the symbol too, so those bytes do not drive it.
+- Decided: send the CRC-8, with node-mideahvac's data bytes, which describe a local LAN bridge truthfully. The
+  byte meanings are node-mideahvac's (https://github.com/reneklootwijk/node-mideahvac/blob/c6c8f800bd78a19e7834b469d7d2443d5a9d4a9a/lib/serialbridge.js#L305-L392); `NetworkStatusCommand` in
+  `command.h` documents each byte. Whether units also take the frame without CRC-8 is not known.

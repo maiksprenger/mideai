@@ -4,7 +4,8 @@ The files `own_captures_*.cpp` in this folder hold frames captured from our own 
 (`docs/devices.md`), the third source of test frames in `docs/APPROACH.md`. How they are captured is in
 `docs/UART-TESTS.md`. Each file is one unit; each test says what the unit was doing.
 
-Frames are kept as received. Personal data does not occur in them; the dongle's addresses stay out.
+Frames are kept as received. Personal data does not occur in them; the dongle's addresses stay out, except the Haupthaus dongle's
+private LAN address in the network status frame, kept as captured.
 
 ## Captures
 
@@ -18,6 +19,8 @@ Frames are kept as received. Personal data does not occur in them; the dongle's 
   to just below it, byte 13 counting in 64 s steps.
 - 2026-12-10, unit off: the capabilities replies to `b5 01 11`, `b5 01 00` (the same reply) and
   `b5 01 01 00`. No iECO, no energy monitoring, no humidity.
+- 2026-12-10, from the C-09 log: the network status ESPHome's midea component sends every 2 minutes,
+  with a CRC-8. The unit shows the Wi-Fi symbol with it (C-21).
 
 ### `own_captures_schlafhaus.cpp`
 

@@ -29,9 +29,13 @@ TEST(NodeMideahvacCommandTest, GetElectronicId) {
 }
 
 // test_02: check construction of sendNetworkStatusNotification command. Without a connection
-// node-mideahvac sends 127.0.0.1, in reverse order. No message id or CRC-8, as midea-uart sends it too.
+// node-mideahvac sends 127.0.0.1, in reverse order. No message id.
+// C-21, decided: node-mideahvac and midea-uart send no CRC-8; we add one (f0), as MideaUART does and as
+// node-mideahvac's own fixture has (NodeMideahvacResponseTest.NetworkStatusFrame). Both of our units
+// accept that form.
 TEST(NodeMideahvacCommandTest, NetworkStatus) {
-  EXPECT_EQ(whole(NetworkStatusCommand{}.to_frame()), "aa1eac0000000000030d0101040100007fff0001010100000000000000009e");
+  EXPECT_EQ(whole(NetworkStatusCommand{}.to_frame()),
+            "aa1fac0000000000030d0101040100007fff000101010000000000000000f0ad");
 }
 
 // test_01: check construction of getPowerUsage command (group 4): 6 bytes and a CRC-8, no message id.
