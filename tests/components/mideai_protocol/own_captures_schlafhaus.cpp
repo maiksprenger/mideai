@@ -1,0 +1,82 @@
+// Captures from our own "Schlafhaus" unit, see own_captures.md and docs/UART-TESTS.md.
+//
+// Asked for with the raw_query test action, replies logged by ESPHome's uart debug, 2026-12-10. The unit
+// was in heat at 17 C with the room at 16.5 C; group 4 reported 0 W, so the compressor was most likely idle.
+// Frames are as received, header to checksum. This unit sends protocol version 3 in its headers.
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <vector>
+
+#include "esphome/components/mideai_protocol/response.h"
+#include "test_helpers.h"
+
+namespace esphome::mideai_protocol::testing::own_captures {
+
+static ParseResult parse_into(const char *hex, State &state, Capabilities &capabilities) {
+  std::vector<uint8_t> frame = from_hex(hex);
+  return parse_frame(frame.data(), frame.size(), state, capabilities);
+}
+
+// One page of 7 entries, with no byte after them: no more to come. The unit sent the same page for
+// b5 01 11, b5 01 00 and b5 01 01 00, so it has no second page (C-18).
+TEST(OwnCapturesSchlafhausTest, Capabilities) {
+  State state;
+  Capabilities c;
+  ParseResult result =
+      parse_into("aa29ac00000000000303b5071202010113020101140201011502010116020101170201001a020101dedb", state, c);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_CAPABILITIES);
+  EXPECT_FALSE(c.additional_capabilities);
+
+  // 0x0214 = 1, 0x0215 = 1, 0x0212, 0x0213, 0x021A
+  EXPECT_TRUE(c.cool_mode);
+  EXPECT_TRUE(c.heat_mode);
+  EXPECT_TRUE(c.dry_mode);
+  EXPECT_TRUE(c.auto_mode);
+  EXPECT_TRUE(c.swing_vertical);
+  EXPECT_TRUE(c.swing_horizontal);
+  EXPECT_TRUE(c.eco);
+  EXPECT_TRUE(c.freeze_protection);
+  EXPECT_TRUE(c.turbo_cool);
+  EXPECT_TRUE(c.turbo_heat);
+  EXPECT_FALSE(c.filter_notice);  // 0x0217 = 0
+  // 0x0216 = 1. CONFLICT C-04: midea-lan reads it as 2 rate select levels, msmart-ng as no energy stats
+  // (those start at 2). The unit does answer group 4 with an energy counter.
+  EXPECT_EQ(c.electricity, 1);
+  // No iECO (no 0x00E3), no fan speed entry (0x0210), no temperature ranges (0x0225): the defaults stay
+  EXPECT_FALSE(c.ieco_cool());
+  EXPECT_FALSE(c.ieco_heat());
+  EXPECT_FALSE(c.fan_custom);
+  EXPECT_FLOAT_EQ(c.heat_min_temperature, 16.0f);
+  EXPECT_FLOAT_EQ(c.heat_max_temperature, 30.0f);
+}
+
+// Group 5 answered with 20 bytes, all 0: byte for byte the frame msmart-ng has from a unit without a
+// humidity sensor (MsmartNgGroupDataTest.Humidity). Not the 21-byte layout, so the outdoor fan target
+// and the compressor fields are not written (C-09).
+TEST(OwnCapturesSchlafhausTest, GroupFiveShortLayout) {
+  State state = marked_state();
+  Capabilities c;
+  ParseResult result = parse_into("aa1fac00000000000303c1210145000000000000000000000000000000001aed", state, c);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_5);
+  EXPECT_EQ(state.indoor_humidity, 0);
+  EXPECT_FALSE(state.defrost);
+  EXPECT_EQ(state.outdoor_fan_target_speed, MARK_U16);
+  EXPECT_EQ(state.compressor_current_runtime, MARK_U16);
+  EXPECT_EQ(state.compressor_cumulative_hours, MARK_U16);
+}
+
+// Group 3 answered with 43 as its group byte (the Haupthaus unit answers with a plain 03), all 0.
+TEST(OwnCapturesSchlafhausTest, GroupThree) {
+  State state = marked_state();
+  Capabilities c;
+  ParseResult result = parse_into("aa1fac00000000000303c121014300000000000000000000000000000000f811", state, c);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_3);
+  EXPECT_EQ(state.outdoor_fan_actual_speed, 0);
+}
+
+}  // namespace esphome::mideai_protocol::testing::own_captures
