@@ -51,7 +51,12 @@ This component stands on years of reverse engineering by other people. Thank you
   **[blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces)** by Fabian Schwamborn
   ([@fabcoded](https://github.com/fabcoded)), for logic analyzer captures and their analysis. Its captures of an
   original Midea Wi-Fi module talking to its unit settled how `mideai` fills the frame header and the network
-  status, where every library disagreed.
+  status, where every library disagreed. His analysis of follow me in
+  [dudanov/MideaUART#60](https://github.com/dudanov/MideaUART/pull/60), from the stock Wi-Fi stick and the wall
+  controller, shapes how `mideai` switches follow me on and off.
+- [@voidpointertonull](https://github.com/voidpointertonull), for pointing out in
+  [dudanov/MideaUART#60](https://github.com/dudanov/MideaUART/pull/60) that the official way to start follow me is to
+  set the temperature source with the 0x40 command first.
 - [@WookyDO](https://github.com/WookyDO), for testing follow me on a Bosch Climate 7000i and sharing the frames
   ([dudanov/MideaUART#60](https://github.com/dudanov/MideaUART/pull/60)).
 - Everyone who posted frames and logs from their units in the issues of
