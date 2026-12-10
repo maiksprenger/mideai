@@ -14,6 +14,10 @@ two test additions. The firmware config lives in the maintainer's Home Assistant
 - **API action `raw_query`** (a string `data`) sends any `0x41` query. `data` is the payload in hex, spaces
   allowed, **without** the message id and CRC-8: the firmware appends both, builds the frame header and queues
   it behind the component's own requests, so it never collides with them. Any reply is accepted and logged.
+- **API action `raw_frame`** (a string `frame`) writes a whole frame exactly as given, header to checksum, for
+  tests of the header bytes. It bypasses the request queue, so it can collide with the component's own
+  polling: some replies are lost or garbled. Send each frame a few times, with a message id of its own so
+  the reply can be told apart, and keep only replies whose checksum is right.
 
 The component keeps polling on its own: get state every second, and the group 4 power query now and then.
 Those frames are in the log too.

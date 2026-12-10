@@ -223,6 +223,18 @@ captured responses have 2, 3 or 8, which is what the unit sends, not what it nee
 is one global setting, `frame_settings().protocol_version`, default 0 (D-016). To be checked on a live unit.
 
 - Tests: `NodeMideahvacCommandTest.GetState`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`.
+- Evidence, other sources: midea-lan sends 0 in its first query (0xA0) and then the version the unit put in
+  its reply; MideaUART sends 0 until the unit has sent a frame, then the unit's version. midea-uart sends 0
+  or 3 depending on the command.
+- Evidence, the original Midea module ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer)), to a unit that answers with 2:
+  0 for 0x40, 0x41 (state, group data, 0x61) and 0xB1; 3 for 0xB5 and 0xA0; 2 for 0xB0 and the network
+  status (0x0D, 0x63); 0 for 0x07 and 0x65 (device type 0xFF). The unit puts 2 in every reply, whatever it was
+  sent. Whether the 2s are fixed or the unit's version cannot be told from a unit with version 2.
+- Evidence, our units (2026-12-10, `raw_frame`, docs/UART-TESTS.md): capabilities (`b5 01 00`), its second
+  page (`b5 01 01 00`) and the state query, each sent with version 0, 2 and 3. Haupthaus (answers with 2) and
+  Schlafhaus (answers with 3) gave byte-identical replies for every version, apart from live sensor bytes;
+  Schlafhaus also answered state queries with byte 3 = 0 and with the XOR. So on these units the version
+  does not change the reply.
 
 ### C-17
 
