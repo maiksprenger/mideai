@@ -21,6 +21,6 @@ Frames are kept as received. Personal data does not occur in them; the dongle's 
 
 ### `own_captures_schlafhaus.cpp`
 
-- Unit: "Schlafhaus", through an SMLIGHT SLWF-01 Pro on the UART. Not yet in `docs/devices.md`.
+- Unit: "Schlafhaus", the Comfee in `docs/devices.md`.
 - 2026-12-10, unit in heat with the compressor most likely idle: the capabilities reply (one page, the same
   for all three queries), group 5 in the 20-byte all-zero layout, group 3 answered with `43`.
