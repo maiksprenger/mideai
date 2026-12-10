@@ -12,6 +12,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - iECO support
 - all data available that we're aware of (e.g. actual and target outside fan speed)
 - Energy readings in decimal and BCD
+- Follow me support via UART, no infrared necessary
 
 ## Development
 
