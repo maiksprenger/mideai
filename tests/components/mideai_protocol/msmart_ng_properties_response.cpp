@@ -94,6 +94,8 @@ TEST(MsmartNgPropertiesTest, Parses) {
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_PROPERTIES);
   EXPECT_EQ(state.swing_horizontal_angle, 0);
   EXPECT_EQ(state.swing_vertical_angle, 0);
+  // msmart-ng does not decode 0x0015; the frame carries 43 % (C-07)
+  EXPECT_EQ(state.indoor_humidity, 43);
 }
 
 // test_properties_ack: answer to a set properties command. The unit did not support SWING_UD_ANGLE

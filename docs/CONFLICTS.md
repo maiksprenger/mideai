@@ -25,7 +25,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
 | [C-05](#c-05) | Capability sound: by presence or by value | open |
 | [C-06](#c-06) | Capability and property out silent: which values are on | open |
-| [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | open |
+| [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | open |
 | [C-10](#c-10) | Get state command: data bytes | open |
@@ -92,6 +92,9 @@ msmart-ng takes only 3 as on.
 **Property `0x15`, indoor humidity.** midea-lan decodes it; msmart-ng does not.
 
 - Tests: `MideaLanPropertiesTest.Notification`, `MsmartNgPropertiesTest.Parses`.
+- Decided: decode it. msmart-ng's own frame in `MsmartNgPropertiesTest.Parses` carries `0x0015 = 43`, a
+  plausible humidity; msmart-ng only leaves it out, it does not read it differently. The value is stored as
+  sent, 0 included, as group 5 does: 0 means the unit has no sensor.
 
 ### C-08
 
