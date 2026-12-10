@@ -26,6 +26,11 @@ Open work that is not a failing test.
   `community_traces_mideauart_pr60.cpp` and `community_traces_hvacshark_follow_me.cpp`; they disagree, so a capture
   from our own units is needed.
 
+- Investigate energy readings: total energy, energy of this run and real-time power (group 4, and the 0xC1
+  power formats), which format each unit uses (C-04, and the BCD or binary choice), and whether `0x0216` predicts
+  it. The Shelly 1PMs metering the Haupthaus and Schlafhaus supplies give a reference: compare a run's power and
+  energy against them, as `OwnCapturesSchlafhausTest.GroupFourEnergy` did for the total.
+
 - iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
   from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
 

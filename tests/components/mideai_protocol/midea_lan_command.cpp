@@ -198,7 +198,7 @@ INSTANTIATE_TEST_SUITE_P(
                           "b001e3000d000300"
                           "00000000000000000000"},
         // test_ieco_defaults_number_to_one: midea-lan uses gear 1 when no number is set.
-        // CONFLICT: here no number is ieco_number 0, which msmart-ng passes through as is.
+        // C-14, decided: no number is ieco_number 0, and 0 sends 1 (msmart-ng would pass 0 through).
         SetPropertiesCase{"ieco no number",
                           {{PropertyId::PROPERTY_ID_IECO, 1}},
                           "b001e3000d000101"
