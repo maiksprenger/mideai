@@ -16,3 +16,5 @@ Frames are kept as received. Personal data does not occur in them; the dongle's 
   frames where something changed.
 - Shows: group 5 in the 21-byte layout, its byte 8 at its final value at once while group 3 byte 10 ramps up
   to just below it, byte 13 counting in 64 s steps.
+- 2026-12-10, unit off: the capabilities replies to `b5 01 11`, `b5 01 00` (the same reply) and
+  `b5 01 01 00`. No iECO, no energy monitoring, no humidity.

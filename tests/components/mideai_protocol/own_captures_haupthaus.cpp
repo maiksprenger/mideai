@@ -92,4 +92,65 @@ INSTANTIATE_TEST_SUITE_P(
         GroupThreeCase{"ramping, 19 s", "aa20ac00000000000203c1210103000000000008600072b2b30041000000d54ca8", 768},
         GroupThreeCase{"running, 28 s", "aa20ac00000000000203c1210103000000000008630072b1b30041000000decf1a", 792}));
 
+// Capabilities, asked for with b5 01 11 (MideaUART at boot) and b5 01 00 (msmart-ng, midea-lan), each
+// with a message id; the unit sent the same first reply to both (C-18). It ends with 01: more to come,
+// fetched with b5 01 01 00. 2026-12-10, unit off.
+static Capabilities parse_capabilities_replies() {
+  State state;
+  Capabilities capabilities;
+  for (const char *hex : {"aa3dac00000000000203b50a12020101180001001402010115020101160201001a020101100201011f020100"
+                          "250207203c203c203c00400001000100c83a",
+                          "aa2fac00000000000203b5081e0201011302010122020100190201003900010142000101090001010a00010100"
+                          "008bc8"}) {
+    std::vector<uint8_t> frame = from_hex(hex);
+    ParseResult result = parse_frame(frame.data(), frame.size(), state, capabilities);
+    EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+    EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_CAPABILITIES);
+  }
+  return capabilities;
+}
+
+TEST(OwnCapturesHaupthausTest, Capabilities) {
+  Capabilities c = parse_capabilities_replies();
+  EXPECT_FALSE(c.additional_capabilities);  // the second reply ends with 00
+
+  // 0x0214 = 1
+  EXPECT_TRUE(c.cool_mode);
+  EXPECT_TRUE(c.heat_mode);
+  EXPECT_TRUE(c.dry_mode);
+  EXPECT_TRUE(c.auto_mode);
+  EXPECT_FALSE(c.aux_electric_heat);  // 0x0219 = 0
+  // 0x0210 = 1: every fan speed, as the unit's silent and turbo fan modes show
+  EXPECT_TRUE(c.fan_custom);
+  EXPECT_TRUE(c.fan_silent);
+  // 0x0215 = 1, 0x0009 and 0x000A
+  EXPECT_TRUE(c.swing_vertical);
+  EXPECT_TRUE(c.swing_horizontal);
+  EXPECT_TRUE(c.swing_vertical_angle);
+  EXPECT_TRUE(c.swing_horizontal_angle);
+  // 0x0212, 0x021A, 0x0213
+  EXPECT_TRUE(c.eco);
+  EXPECT_TRUE(c.turbo_cool);
+  EXPECT_TRUE(c.turbo_heat);
+  EXPECT_TRUE(c.freeze_protection);
+  // 0x021E, 0x0039, 0x0042 = 1; 0x0018 = 0
+  EXPECT_TRUE(c.anion);
+  EXPECT_TRUE(c.self_clean);
+  EXPECT_TRUE(c.breeze_away);
+  EXPECT_FALSE(c.breezeless);
+  EXPECT_TRUE(c.fahrenheit);  // 0x0222 = 0: the unit can switch to Fahrenheit
+  // Not supported: no energy monitoring (0x0216 = 0), no humidity (0x021F = 0), no iECO (no 0x00E3)
+  EXPECT_FALSE(c.energy_stats);
+  EXPECT_FALSE(c.humidity());
+  EXPECT_FALSE(c.ieco_cool());
+  EXPECT_FALSE(c.ieco_heat());
+  // 0x0225: 16 to 30 C in every mode
+  EXPECT_FLOAT_EQ(c.cool_min_temperature, 16.0f);
+  EXPECT_FLOAT_EQ(c.cool_max_temperature, 30.0f);
+  EXPECT_FLOAT_EQ(c.auto_min_temperature, 16.0f);
+  EXPECT_FLOAT_EQ(c.auto_max_temperature, 30.0f);
+  EXPECT_FLOAT_EQ(c.heat_min_temperature, 16.0f);
+  EXPECT_FLOAT_EQ(c.heat_max_temperature, 30.0f);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures
