@@ -681,8 +681,8 @@ static ResponseType parse_group(FrameType frame_type, const uint8_t *payload, si
     case 2:
       if (length < 9)
         return ResponseType::RESPONSE_TYPE_OTHER;
-      state.target_indoor_fan_speed = payload[4] * 8;
-      state.indoor_fan_speed = payload[5] * 8;
+      state.indoor_fan_target_speed = payload[4] * 8;
+      state.indoor_fan_actual_speed = payload[5] * 8;
       // Could also be the float switch (tank full) that makes the pump run
       state.water_pump_running = payload[8] & 0x10;
       return ResponseType::RESPONSE_TYPE_GROUP_2;
@@ -700,13 +700,11 @@ static ResponseType parse_group(FrameType frame_type, const uint8_t *payload, si
       if (length < 5)
         return ResponseType::RESPONSE_TYPE_OTHER;
       state.indoor_humidity = payload[4];  // 0 when the unit has no sensor
-      if (length > 8) {
-        // CONFLICT C-09: midea-lan reads this as the fan target, and only in the diagnostic layout
-        state.outdoor_fan_speed = payload[8] * 8;
-      }
       if (length > 10)
         state.defrost = payload[10] != 0;
       if (frame_type == FrameType::FRAME_TYPE_QUERY && is_diagnostic_group_five(payload, length)) {
+        // C-09: byte 8 is the target (msmart-ng reads it as the speed, in every layout). The actual speed
+        // is in group 3.
         state.outdoor_fan_target_speed = payload[8] * 8;
         state.compressor_current_runtime = payload[13] * 64;  // 64 second steps
         state.defrost_phase = payload[10] <= DEFROST_PHASE_ENDING ? payload[10] : DEFROST_PHASE_UNKNOWN;

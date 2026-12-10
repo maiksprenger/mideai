@@ -27,7 +27,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-06](#c-06) | Capability and property out silent: which values are on | open |
 | [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
-| [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | open |
+| [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
 | [C-10](#c-10) | Get state command: data bytes | open |
 | [C-11](#c-11) | Group data query: length and message id | open |
 | [C-12](#c-12) | Set state byte 1: control source bit 0x02 | open |
@@ -115,6 +115,12 @@ midea-lan counts) and a valid CRC-8.
   to 100 (800 RPM) in one step and stayed there for 12 minutes, while group 3 byte 10 ramped 15, 96, 99 and
   stayed at 99: byte 8 behaves as the target, group 3 byte 10 as the actual speed. Byte 13 counted in 64 s
   steps, as midea-lan's compressor runtime.
+- Settled by the capture: midea-lan's model. Byte 8 is `outdoor_fan_target_speed`, read only in the 21-byte
+  layout; the actual speed is `outdoor_fan_actual_speed` from group 3. msmart-ng's `outdoor_fan_speed` is
+  gone, so no byte feeds two fields. The indoor fan fields follow the same names
+  (`indoor_fan_target_speed`, `indoor_fan_actual_speed`). `MsmartNgGroupDataTest.Defrost` checks the target
+  in msmart-ng's frames: 0 while defrosting, 776 RPM otherwise. Open: bytes 4 to 14 of this unit's group 5
+  reply equal its group 4 reply, so the compressor hours (bytes 14 and 15) are not verified.
 
 ### C-23
 

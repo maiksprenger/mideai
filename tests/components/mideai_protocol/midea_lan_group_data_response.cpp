@@ -196,12 +196,12 @@ TEST(MideaLanGroupDataTest, GroupTwo) {
   State state;
   EXPECT_EQ(parse_body(QUERY, body_of(20, {{0, 0xC1}, {3, 0x42}, {4, 52}, {5, 53}, {8, 0x10}}), state),
             ResponseType::RESPONSE_TYPE_GROUP_2);
-  EXPECT_EQ(state.target_indoor_fan_speed, 416);
-  EXPECT_EQ(state.indoor_fan_speed, 424);
+  EXPECT_EQ(state.indoor_fan_target_speed, 416);
+  EXPECT_EQ(state.indoor_fan_actual_speed, 424);
   EXPECT_TRUE(state.water_pump_running);
 
   parse_body(QUERY, body_of(20, {{0, 0xC1}, {3, 0x42}}), state);
-  EXPECT_EQ(state.indoor_fan_speed, 0);
+  EXPECT_EQ(state.indoor_fan_actual_speed, 0);
   EXPECT_FALSE(state.water_pump_running);
 }
 
@@ -211,7 +211,7 @@ TEST(MideaLanGroupDataTest, GroupTwoShort) {
   State state = marked_state();
   state.water_pump_running = true;
   parse_body(QUERY, body_of(8, {{0, 0xC1}, {3, 0x42}}), state);
-  EXPECT_EQ(state.indoor_fan_speed, MARK_U16);
+  EXPECT_EQ(state.indoor_fan_actual_speed, MARK_U16);
   EXPECT_TRUE(state.water_pump_running);
 }
 

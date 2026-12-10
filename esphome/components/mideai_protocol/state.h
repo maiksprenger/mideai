@@ -35,16 +35,15 @@ struct State {
   float current_energy_binary{NAN};
   float real_time_power_binary{NAN};
 
-  // Group 2: indoor fan, Group 5: outdoor fan, in RPM. Group 7: outdoor unit power in W.
-  uint16_t target_indoor_fan_speed{0};
-  uint16_t indoor_fan_speed{0};
-  uint16_t outdoor_fan_speed{0};
-  uint16_t outdoor_unit_power{0};
-
-  // midea-lan, group 3 and the diagnostic layout of group 5, in RPM. msmart-ng reads group 5 byte 8
-  // into outdoor_fan_speed for every layout; midea-lan reads it as the target, and only in that layout.
+  // Fan speeds in RPM. Target is the speed the unit asks for, actual the speed the fan runs at; while the
+  // fan spins up, actual lags behind target. Indoor: group 2. Outdoor: target from group 5 (only in its
+  // 21-byte layout), actual from group 3 (C-09).
+  uint16_t indoor_fan_target_speed{0};
+  uint16_t indoor_fan_actual_speed{0};
   uint16_t outdoor_fan_target_speed{0};
   uint16_t outdoor_fan_actual_speed{0};
+  // Group 7: outdoor unit power in W.
+  uint16_t outdoor_unit_power{0};
   // midea-lan, diagnostic layout of group 5: seconds since the compressor started (64 s steps), and
   // hours it has run in total. 0 is unknown.
   uint16_t compressor_current_runtime{0};

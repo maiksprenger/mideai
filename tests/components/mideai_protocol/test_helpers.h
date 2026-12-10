@@ -84,8 +84,8 @@ inline State marked_state() {
         &state.outdoor_ambient_temperature, &state.total_energy, &state.current_energy, &state.real_time_power,
         &state.total_energy_binary, &state.current_energy_binary, &state.real_time_power_binary})
     *f = MARK_FLOAT;
-  for (uint16_t *u : {&state.target_indoor_fan_speed, &state.indoor_fan_speed, &state.outdoor_fan_speed,
-                      &state.outdoor_unit_power, &state.outdoor_fan_target_speed, &state.outdoor_fan_actual_speed,
+  for (uint16_t *u : {&state.indoor_fan_target_speed, &state.indoor_fan_actual_speed, &state.outdoor_unit_power,
+                      &state.outdoor_fan_target_speed, &state.outdoor_fan_actual_speed,
                       &state.compressor_current_runtime, &state.compressor_cumulative_hours, &state.power_on_timer,
                       &state.power_off_timer, &state.fresh_filter_time_total, &state.fresh_filter_time_use})
     *u = MARK_U16;

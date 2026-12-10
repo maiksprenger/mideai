@@ -107,12 +107,17 @@ TEST(MsmartNgGroupDataTest, Defrost) {
   State state;
   EXPECT_EQ(parse_group_data(defrosting.data(), defrosting.size(), state), ResponseType::RESPONSE_TYPE_GROUP_5);
   EXPECT_TRUE(state.defrost);
+  // C-09: byte 8 is the outdoor fan target, read only from the 21-byte layout. This string carries the
+  // CRC-8 and the checksum after it (23 bytes), so the first 21 bytes are the payload.
+  EXPECT_EQ(parse_group_data(defrosting.data(), 21, state), ResponseType::RESPONSE_TYPE_GROUP_5);
+  EXPECT_EQ(state.outdoor_fan_target_speed, 0);  // the outdoor fan stops while defrosting
 
   // Not defrosting
   // https://github.com/mill1000/midea-msmart/issues/248#issuecomment-3982072261
   std::vector<uint8_t> not_defrosting = from_hex("c12101451e4dcf5e611f00000052ad2900cf7e0002");
   EXPECT_EQ(parse_group_data(not_defrosting.data(), not_defrosting.size(), state), ResponseType::RESPONSE_TYPE_GROUP_5);
   EXPECT_FALSE(state.defrost);
+  EXPECT_EQ(state.outdoor_fan_target_speed, 776);  // 0x61 * 8
 }
 
 // test_group1_response, made-up payload
@@ -138,8 +143,8 @@ TEST(MsmartNgGroupDataTest, Group2IndoorFan) {
   State state;
 
   EXPECT_EQ(parse_group_data(payload.data(), payload.size(), state), ResponseType::RESPONSE_TYPE_GROUP_2);
-  EXPECT_EQ(state.target_indoor_fan_speed, 416);
-  EXPECT_EQ(state.indoor_fan_speed, 424);
+  EXPECT_EQ(state.indoor_fan_target_speed, 416);
+  EXPECT_EQ(state.indoor_fan_actual_speed, 424);
   EXPECT_TRUE(state.water_pump_running);
 }
 
