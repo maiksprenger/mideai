@@ -238,11 +238,16 @@ INSTANTIATE_TEST_SUITE_P(Values, MideaLanOutSilentValueTest, ::testing::Values(0
 
 // TestCapabilityBodyParsing.test_b5_sound_presence_yields_true_capability: the entry being there is
 // enough.
-// CONFLICT: msmart-ng supports sound only for the value 1.
+// CONFLICT (C-05, decided for Midea's app): msmart-ng and Midea's app plugins support sound only for the
+// value 1, so the value 0 here is not supported.
 TEST(MideaLanCapabilitiesTest, SoundByPresence) {
   const std::vector<uint8_t> payload{0xB5, 0x01, 0x2C, 0x02, 0x01, 0x00};
   Capabilities c;
   parse_capabilities(payload.data(), payload.size(), c);
+  EXPECT_FALSE(c.sound);
+
+  const std::vector<uint8_t> supported{0xB5, 0x01, 0x2C, 0x02, 0x01, 0x01};
+  parse_capabilities(supported.data(), supported.size(), c);
   EXPECT_TRUE(c.sound);
 }
 

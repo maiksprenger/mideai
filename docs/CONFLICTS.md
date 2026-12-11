@@ -23,7 +23,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-02](#c-02) | State response: low target temperature extension | decided: byte 13 whenever set, as Midea's Lua |
 | [C-03](#c-03) | State response: payload length for freeze protection | decided: 23, as midea-lan and Midea's Lua |
 | [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
-| [C-05](#c-05) | Capability sound: by presence or by value | open |
+| [C-05](#c-05) | Capability sound: by presence or by value | decided: value 1 only, as Midea's app |
 | [C-06](#c-06) | Capability and property out silent: which values are on | open |
 | [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
@@ -112,6 +112,12 @@ monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 **Capability sound.** midea-lan supports it when the entry is there; msmart-ng only for the value 1.
 
 - Tests: `MideaLanCapabilitiesTest.SoundByPresence`.
+- Midea's 2024 Lua plugin passes the value on as `b5_sound`. Midea's app plugins (msmart-ng
+  `reference/0xAC`, T0xAC 2.1.240126 Q14 and 3.5.260526 Q11) decide `isHaveB5Sound = value == 1`; they read
+  display control as 1, 2 or 100, as we do.
+- Four capability frames in our tests have the entry, all with the value 1. Haupthaus and Schlafhaus do not
+  report it.
+- Decided: the value 1 only, as Midea's app and msmart-ng.
 
 ### C-06
 

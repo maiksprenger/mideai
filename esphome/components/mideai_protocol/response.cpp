@@ -251,7 +251,7 @@ static void read_capability(uint16_t id, const uint8_t *data, uint8_t size, Capa
       c.cascade = v == 1;
       break;
     case CapabilityId::CAPABILITY_ID_SOUND:
-      // CONFLICT C-05: midea-lan supports sound whenever the entry is there
+      // As Midea's app plugins (isHaveB5Sound = value == 1); midea-lan takes any value (C-05)
       c.sound = v == 1;
       break;
     case CapabilityId::CAPABILITY_ID_DISPLAY_CONTROL:
