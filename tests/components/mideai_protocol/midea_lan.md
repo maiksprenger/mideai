@@ -59,6 +59,7 @@ Not taken:
   `TestCollectCapabilityProperties`, `TestPropertiesQueryExposesTags` and the batch constants). That is
   polling policy, for the device layer.
 - `device_ac_test.py` and `person_capabilities_test.py`, which test midea-lan's device layer.
+- `TestMessageA0Query` (C-25): its 0x03 queries are not what Midea sends; the appliance info query is.
 - Writing timers (C-13): the `TestCountdownTimers` tests of set state, of the timer properties and of the
   encoder. The timer decoder tests are kept.
 

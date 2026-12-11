@@ -241,8 +241,6 @@ Frame SetStateCommand::to_frame(uint8_t message_id) const {
   return build_command_frame(FrameType::FRAME_TYPE_CONTROL, body.data(), body.size(), message_id);
 }
 
-Frame GetStateReportCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
-
 // One zero byte, no message id or CRC-8. The header (byte 3, byte 6, version) as the original module, C-20.
 Frame GetElectronicIdCommand::to_frame() const {
   const uint8_t payload[] = {0x00};
@@ -269,7 +267,11 @@ Frame NetworkStatusCommand::to_frame() const {
                      payload.size());
 }
 
-Frame GetApplianceInfoCommand::to_frame() const { return {}; }
+Frame GetApplianceInfoCommand::to_frame() const {
+  const std::array<uint8_t, 20> payload{};
+  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, FrameType::FRAME_TYPE_QUERY_APPLIANCE, payload.data(),
+                     this->long_form ? payload.size() : 0);
+}
 
 // midea-lan's BB sub-protocol: 0xAA, the length (8 + body), 0x00, 0xFF, 0xFF, the type, the body, a CRC-8
 // of all of it and a checksum of all of it with the CRC-8. No message id.

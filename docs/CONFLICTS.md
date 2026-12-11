@@ -43,6 +43,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | decided: set state with the flag, then `41 81` |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | decided: not decoded, meaning unknown |
 | [C-24](#c-24) | Set state byte 19: target humidity bit 7 | open |
+| [C-25](#c-25) | A0 queries: frame type 0xA0 or a 0x03 query | decided: frame type 0xA0, short and long |
 
 ## Responses
 
@@ -289,6 +290,26 @@ leaves the byte 0. Midea's own Wi-Fi module sends `9e` in all 71 of its set stat
 
 - Tests: none yet. We send msmart-ng's form.
 - Open: what bit 7 means, and whether 30 is that unit's target or a default.
+
+### C-25
+
+**A0 queries.** midea-lan has two kinds: an appliance info query, frame type 0xA0 with 19 zero bytes, and a
+"state report" query, frame type 0x03 with the payload `a0 a7` (short) or `a0` and 19 zeros (long), each with
+a message id and CRC-8.
+
+- Tests: `MideaLanApplianceInfoTest.Query`, `FrameTest.ApplianceInfoAsTheOriginalModule`,
+  `OwnCapturesHaupthausTest.ApplianceInfo`. midea-lan's `TestMessageA0Query` is not kept.
+- Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`) has `a0_query`, the whole
+  frame `aa 0a ac 00 00 00 00 00 03 a0 a7`: frame type 0xA0, no payload, `a7` the frame checksum; and
+  `a0_query_long`, frame type 0xA0 with 20 zero bytes. midea-lan's "state report" query reads the Lua's last
+  two bytes as a payload.
+- Midea's own Wi-Fi module sends exactly the Lua's two frames, as a pair ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer),
+  sessions 1, 11 and 12). Its unit answered neither in those sessions.
+- Haupthaus, 2026-12-11: the long frame and midea-lan's 19-zero frame get the appliance info (device type
+  0xAC, sub type 8); the short frame gets no answer. midea-lan's 0x03 queries get a short frame of type 0x00
+  with no state. Schlafhaus answers none of them.
+- Decided: Midea's two frames, short and long (the default, which Haupthaus answers), as
+  `GetApplianceInfoCommand`. midea-lan's 0x03 queries are dropped.
 
 ## Framing
 

@@ -300,4 +300,16 @@ TEST(OwnCapturesHaupthausTest, QueriesModuleForm) {
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_4);
 }
 
+// C-25: the reply to the long appliance info query (frame type 0xA0, 20 zero bytes), 2026-12-11: device type
+// 0xAC, sub type 0x0008. The short query (no payload) got no answer. midea-lan's 0x03 "state report" queries
+// got a short frame of type 0x00, with no state.
+TEST(OwnCapturesHaupthausTest, ApplianceInfo) {
+  std::vector<uint8_t> frame =
+      from_hex("aa27ac000000000002a000ac08001600000000000000000000000000000000000000000000fde3e1");
+  ApplianceInfo info;
+  ASSERT_TRUE(parse_appliance_info(frame.data(), frame.size(), info));
+  EXPECT_EQ(info.device_type, 0xAC);
+  EXPECT_EQ(info.subtype, 0x0008);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures

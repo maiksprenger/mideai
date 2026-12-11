@@ -107,13 +107,14 @@ TEST(MideaLanPropertyEntryTest, ZeroLengthValueSkipped) { expect_entries({0xB1, 
 TEST(MideaLanPropertyEntryTest, NoCount) { expect_entries({0xB1}, {}); }
 
 // message_test.py: TestMessageQueryAppliance.test_body
+// CONFLICT (C-25, decided): midea-lan sends 19 zero bytes. We send 20, as Midea's Lua and Wi-Fi module.
 TEST(MideaLanApplianceInfoTest, Query) {
   Frame frame = GetApplianceInfoCommand{}.to_frame();
 
   ASSERT_GT(frame.size, 11u);
   EXPECT_EQ(frame.data[2], static_cast<uint8_t>(DeviceType::DEVICE_TYPE_AIR_CONDITIONER));
   EXPECT_EQ(frame.data[9], static_cast<uint8_t>(FrameType::FRAME_TYPE_QUERY_APPLIANCE));
-  EXPECT_EQ(slice(frame, 10, -1), std::vector<uint8_t>(19, 0));
+  EXPECT_EQ(slice(frame, 10, -1), std::vector<uint8_t>(20, 0));
 }
 
 // message_test.py: TestMessageResponse. The frames end in 0x00, which midea-lan strips as the checksum

@@ -40,6 +40,8 @@ private LAN address in the network status frame, kept as captured.
   group queries. All capabilities queries were answered. Of 16 group queries, 12 were answered with our
   message id. One answer was garbled when the dongle polled in the middle of it, and three queries went out
   back to back with the dongle's own state poll and got no answer, nor did the poll.
+- 2026-12-11, for C-25: the A0 frames of Midea's Lua (frame type 0xA0, no payload and 20 zeros), midea-lan's
+  (frame type 0xA0 with 19 zeros) and midea-lan's 0x03 "state report" queries, twice each with `raw_frame`.
 
 ### `own_captures_schlafhaus.cpp`
 
@@ -50,3 +52,4 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-11, for C-10: the same test as on Haupthaus, with the same result.
 - 2026-12-11, for C-11, C-15 and C-18: the same capabilities and group queries as on Haupthaus. All were
   answered.
+- 2026-12-11, for C-25: the same A0 frames as on Haupthaus. None was answered.

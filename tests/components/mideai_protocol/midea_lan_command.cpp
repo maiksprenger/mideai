@@ -36,20 +36,6 @@ TEST(MideaLanCommandTest, GetCapabilities) {
   EXPECT_EQ(slice(GetCapabilitiesCommand{true}.to_frame(), 10, -2), from_hex("b5010101"));
 }
 
-// TestMessageA0Query.test_a0_query_body: id, query, message id, CRC-8
-TEST(MideaLanCommandTest, GetStateReport) {
-  Frame frame = GetStateReportCommand{false}.to_frame(1);
-  EXPECT_EQ(slice(frame, 10, 12), from_hex("a0a7"));
-  EXPECT_EQ(slice(frame, 10, -1).size(), 4u);
-}
-
-// TestMessageA0Query.test_a0_long_query_body
-TEST(MideaLanCommandTest, GetStateReportLong) {
-  std::vector<uint8_t> expected(20, 0);
-  expected[0] = 0xA0;
-  EXPECT_EQ(body(GetStateReportCommand{true}.to_frame(1)), expected);
-}
-
 // TestGroupDataQuery.test_group_query_body, TestGroupZeroQuery, TestHumidityQuery, TestPowerQuery:
 // midea-lan compares the body without its CRC-8 (`body[:-1]`).
 // CONFLICT (C-11, decided): midea-lan sends 41 21 01 4g 00 01 and the CRC-8, with no message id. We send

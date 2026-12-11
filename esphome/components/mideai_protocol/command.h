@@ -247,13 +247,6 @@ struct SetStateCommand {
   Frame to_frame(uint8_t message_id) const;
 };
 
-// midea-lan: queries an unrequested-style state (0xA0). The long form is 19 zero bytes after the id.
-struct GetStateReportCommand {
-  bool long_form{false};
-
-  Frame to_frame(uint8_t message_id) const;
-};
-
 // node-mideahvac: asks the unit for its electronic id (frame type 0x07, device type 0xFF). The unit's
 // answer names its device type.
 struct GetElectronicIdCommand {
@@ -293,8 +286,12 @@ struct NetworkStatusCommand {
   Frame to_frame() const;
 };
 
-// midea-lan: asks for the appliance info (frame type 0xA0): device type and sub type.
+// Asks for the appliance info (frame type 0xA0): device type and sub type. As Midea's 2024 Lua plugin
+// (a0_query, a0_query_long) and its Wi-Fi module send it (C-25): no payload, or 20 zero bytes; no message
+// id or CRC-8. Haupthaus answers only the long form.
 struct GetApplianceInfoCommand {
+  bool long_form{true};
+
   Frame to_frame() const;
 };
 

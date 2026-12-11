@@ -88,6 +88,14 @@ TEST(FrameTest, QueriesAsTheOriginalModule) {
   EXPECT_EQ(to_hex(to_vector(properties.to_frame(0x27))), "aa16ac00000000000003b104480009000a00420027bf03");
 }
 
+// C-25: the module's two appliance info queries, byte for byte (session 1 at 35.55 s and 38.12 s), as
+// Midea's 2024 Lua plugin has them (a0_query, a0_query_long).
+TEST(FrameTest, ApplianceInfoAsTheOriginalModule) {
+  EXPECT_EQ(to_hex(to_vector(GetApplianceInfoCommand{false}.to_frame())), "aa0aac000000000003a0a7");
+  EXPECT_EQ(to_hex(to_vector(GetApplianceInfoCommand{true}.to_frame())),
+            "aa1eac000000000003a0000000000000000000000000000000000000000093");
+}
+
 // C-20: the module's electronic id query, byte for byte (session 4).
 TEST(FrameTest, ElectronicIdAsTheOriginalModule) {
   const uint8_t payload[] = {0x00};
