@@ -29,14 +29,14 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
 | [C-10](#c-10) | Get state command: data bytes | decided: `41 81 00 ff` and zeros |
-| [C-11](#c-11) | Group data query: length and message id | open |
+| [C-11](#c-11) | Group data query: length and message id | decided: 20 bytes and a message id |
 | [C-12](#c-12) | Set state byte 1: control source bit 0x02 | decided: set |
 | [C-13](#c-13) | Set state bytes 4 to 6 without timers | decided: flag clear, `7f 7f 00` |
 | [C-14](#c-14) | iECO set without a number | decided |
-| [C-15](#c-15) | Queries: message id or not | open |
+| [C-15](#c-15) | Queries: message id or not | decided: by command, none for B5 |
 | [C-16](#c-16) | Frame header: protocol version | decided |
 | [C-17](#c-17) | Frame header: byte 3 | decided |
-| [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | open |
+| [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | decided: `b5 01 00` |
 | [C-19](#c-19) | Set state byte 22 | decided: 0 |
 | [C-20](#c-20) | Electronic id query: header | decided |
 | [C-21](#c-21) | Network status: CRC-8 or not | decided |
@@ -179,7 +179,13 @@ and `03`; midea-lan sends `41 81 00 ff` and zeros.
 the CRC-8, with no message id. msmart-ng sends 20 bytes, a message id and the CRC-8.
 
 - Tests: `MsmartNgCommandTest.GroupDataPayload`, `MideaLanGroupQueryTest`,
-  `MideaLanCommandTest.GetGroupOneExact`, `NodeMideahvacCommandTest.GetPowerUsage`.
+  `MideaLanCommandTest.GetGroupOneExact`, `NodeMideahvacCommandTest.GetPowerUsage`,
+  `OwnCapturesHaupthausTest.QueriesModuleForm`.
+- Midea's own Wi-Fi module sends `41 21 01 44` and `41 21 01 45`, 16 zeros, a message id that changes and
+  the CRC-8, in all 162 of its group queries ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer)). Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`) builds
+  the same for groups 4 and 5, with a random message id.
+- Both of our units answer that form, echoing the message id (2026-12-11).
+- Decided: 20 bytes, a message id and the CRC-8, as the module.
 
 ### C-12
 
@@ -228,7 +234,14 @@ hvacshark bus adapter send `00 00 00`.
 
 **Capabilities query.** node-mideahvac sends `b5 01 11`; msmart-ng and midea-lan send `b5 01 00`.
 
-- Tests: `NodeMideahvacCommandTest.GetCapabilities`, `MideaLanCommandTest.GetCapabilities`.
+- Tests: `NodeMideahvacCommandTest.GetCapabilities`, `MideaLanCommandTest.GetCapabilities`,
+  `OwnCapturesHaupthausTest.QueriesModuleForm`.
+- Midea's own Wi-Fi module sends `b5 01 00`, and `b5 01 01 01` for the second page, with no message id
+  (C-15). Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`) has both as fixed frames, `aa 0e ac … 03 03 b5 01 00 4d 3d`
+  and `aa 0f ac … 03 03 b5 01 01 01 21 66`.
+- Schlafhaus answered `b5 01 11`, `b5 01 00` and `b5 01 01 00` with the same page (2026-12-10). Haupthaus and
+  Schlafhaus answered the module's frames (2026-12-11).
+- Decided: `b5 01 00` and `b5 01 01 01`, as the module.
 
 ### C-19
 
@@ -285,7 +298,13 @@ leaves the byte 0. Midea's own Wi-Fi module sends `9e` in all 71 of its set stat
 (its set state has one). msmart-ng sends one in every command; midea-lan in most (not in the group data
 query, C-11).
 
-- Tests: the `NodeMideahvacCommandTest` queries.
+- Tests: the `NodeMideahvacCommandTest` queries, `MideaLanCommandTest.GetCapabilities`,
+  `OwnCapturesHaupthausTest.QueriesModuleForm`.
+- Midea's own Wi-Fi module and its 2024 Lua plugin put a message id in the `41` queries (state, group data)
+  and in the B1 properties query, but none in the B5 capabilities queries: they are fixed frames, the
+  CRC-8 right after the data. Both of our units answer the B5 queries without one (2026-12-11).
+- Decided: by command, as the module. A message id in the `41` and B1 queries; none in B5. The electronic
+  id query and the network status have neither a message id nor a CRC-8 (C-20, C-21).
 
 ### C-16
 

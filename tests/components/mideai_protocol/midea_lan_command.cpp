@@ -29,9 +29,11 @@ TEST(MideaLanCommandTest, GetState) {
 }
 
 // TestCapabilitiesQuery
+// CONFLICT (C-15, decided): midea-lan sends a message id after the data. We send none, as Midea's own Wi-Fi
+// module: the CRC-8 follows the data, so the body is the payload without CRC-8 and checksum.
 TEST(MideaLanCommandTest, GetCapabilities) {
-  EXPECT_EQ(body(GetCapabilitiesCommand{false}.to_frame(1)), from_hex("b50100"));
-  EXPECT_EQ(body(GetCapabilitiesCommand{true}.to_frame(1)), from_hex("b5010101"));
+  EXPECT_EQ(slice(GetCapabilitiesCommand{false}.to_frame(), 10, -2), from_hex("b50100"));
+  EXPECT_EQ(slice(GetCapabilitiesCommand{true}.to_frame(), 10, -2), from_hex("b5010101"));
 }
 
 // TestMessageA0Query.test_a0_query_body: id, query, message id, CRC-8
@@ -50,23 +52,24 @@ TEST(MideaLanCommandTest, GetStateReportLong) {
 
 // TestGroupDataQuery.test_group_query_body, TestGroupZeroQuery, TestHumidityQuery, TestPowerQuery:
 // midea-lan compares the body without its CRC-8 (`body[:-1]`).
-// CONFLICT: midea-lan sends 41 21 01 4g 00 01 and the CRC-8, with no message id. msmart-ng sends 20
-// bytes (41 21 01 4g and zeros), then a message id and the CRC-8 (msmart_ng_command.cpp).
+// CONFLICT (C-11, decided): midea-lan sends 41 21 01 4g 00 01 and the CRC-8, with no message id. We send
+// what Midea's own Wi-Fi module sends, as msmart-ng: 41 21 01 4g, 16 zeros, a message id and the CRC-8.
 class MideaLanGroupQueryTest : public ::testing::TestWithParam<uint8_t> {};
 
 TEST_P(MideaLanGroupQueryTest, Encodes) {
   const uint8_t group = GetParam();
   Frame frame = GetGroupDataCommand{group}.to_frame(1);
-  EXPECT_EQ(slice(frame, 10, -2),
-            (std::vector<uint8_t>{0x41, 0x21, 0x01, static_cast<uint8_t>(0x40 | group), 0x00, 0x01}));
+  std::vector<uint8_t> expected{0x41, 0x21, 0x01, static_cast<uint8_t>(0x40 | group)};
+  expected.resize(20);
+  EXPECT_EQ(body(frame), expected);
 }
 
 INSTANTIATE_TEST_SUITE_P(Groups, MideaLanGroupQueryTest, ::testing::Values(0, 1, 2, 3, 4, 5, 7));
 
 // TestGroupOneQuery.test_query_body: the whole body with its CRC-8.
-// CONFLICT: as MideaLanGroupQueryTest.
+// CONFLICT (C-11, decided): as MideaLanGroupQueryTest; midea-lan sends 41 21 01 41 00 01 3c.
 TEST(MideaLanCommandTest, GetGroupOneExact) {
-  EXPECT_EQ(to_hex(slice(GetGroupDataCommand{1}.to_frame(1), 10, -1)), "4121014100013c");
+  EXPECT_EQ(to_hex(slice(GetGroupDataCommand{1}.to_frame(1), 10, -1)), "412101410000000000000000000000000000000001c5");
 }
 
 // TestToggleDisplay.test_toggle_disply_body. midea-lan's default is no beep.

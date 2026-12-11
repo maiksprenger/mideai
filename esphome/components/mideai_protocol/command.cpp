@@ -102,7 +102,17 @@ Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t leng
   return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, frame_type, payload.data(), length + 2);
 }
 
-Frame GetCapabilitiesCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+Frame GetCapabilitiesCommand::to_frame() const {
+  std::array<uint8_t, 5> payload{0xB5, 0x01, 0x00};
+  size_t length = 3;
+  if (this->additional) {
+    payload[2] = 0x01;
+    payload[3] = this->page;
+    length = 4;
+  }
+  payload[length] = crc8(payload.data(), length);
+  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, FrameType::FRAME_TYPE_QUERY, payload.data(), length + 1);
+}
 
 // C-10: 41 81 00 ff and 16 zeros, as Midea's own Wi-Fi module sends it.
 Frame GetStateCommand::to_frame(uint8_t message_id) const {
@@ -114,7 +124,10 @@ Frame SetFollowMeTemperatureCommand::to_frame(uint8_t /*message_id*/) const { re
 
 uint8_t SetFollowMeTemperatureCommand::encode_temperature(float /*temperature*/) { return 0; }
 
-Frame GetGroupDataCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+Frame GetGroupDataCommand::to_frame(uint8_t message_id) const {
+  std::array<uint8_t, 20> body{0x41, 0x21, 0x01, static_cast<uint8_t>(0x40 | this->group)};
+  return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), body.size(), message_id);
+}
 
 Frame SetStateCommand::to_frame(uint8_t message_id) const {
   std::array<uint8_t, 24> body{};

@@ -282,4 +282,22 @@ TEST(OwnCapturesHaupthausTest, TimerSurvivesSetState) {
   EXPECT_EQ(state.power_off_timer, 0);
 }
 
+// C-11, C-15 and C-18: the queries as Midea's own Wi-Fi module and its 2024 plugin send them, header to
+// checksum (2026-12-11, sent with raw_frame). The capabilities queries have no message id. Both units
+// answered them as they answer the other forms (Haupthaus with its two pages, Schlafhaus with its one), and
+// answered the group queries, echoing the message id. Haupthaus answered 10 of 12 more group queries; the
+// other two collided with the dongle's own state poll on the UART.
+TEST(OwnCapturesHaupthausTest, QueriesModuleForm) {
+  EXPECT_EQ(to_hex(to_vector(GetCapabilitiesCommand{}.to_frame())), "aa0eac00000000000303b501004d3d");
+  EXPECT_EQ(to_hex(to_vector(GetCapabilitiesCommand{true}.to_frame())), "aa0fac00000000000303b50101012166");
+  EXPECT_EQ(to_hex(to_vector(GetGroupDataCommand{4}.to_frame(0x5A))),
+            "aa20ac0000000000000341210144000000000000000000000000000000005acd63");
+
+  // The reply to group 4 with message id 12
+  State state;
+  ParseResult result = parse("aa20ac00000000000203c121014400460d306400000000125b000000000012bbe7", state);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_4);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures

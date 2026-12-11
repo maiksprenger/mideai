@@ -37,11 +37,12 @@ TEST(NodeMideahvacCommandTest, NetworkStatus) {
   EXPECT_EQ(whole(NetworkStatusCommand{}.to_frame()), "aa1eacb200000000020d0101040100007fff000101010000000000000000ed");
 }
 
-// test_01: check construction of getPowerUsage command (group 4): 6 bytes and a CRC-8, no message id.
-// CONFLICT: as midea-lan; msmart-ng sends 20 bytes, a message id and a CRC-8.
+// test_01: check construction of getPowerUsage command (group 4).
+// CONFLICT (C-11, decided): node-mideahvac sends 41 21 01 44 00 01 and a CRC-8, no message id. We send what
+// Midea's own Wi-Fi module sends, as msmart-ng: 41 21 01 44, 16 zeros, a message id and the CRC-8.
 TEST(NodeMideahvacCommandTest, GetPowerUsage) {
   Frame frame = GetGroupDataCommand{4}.to_frame(1);
-  EXPECT_EQ(to_hex(slice(frame, 10, -1)), "41210144000109");
+  EXPECT_EQ(to_hex(slice(frame, 10, -1)), "41210144000000000000000000000000000000000136");
 }
 
 // node-mideahvac sends no message id with its queries: the CRC-8 follows the data. The tests below
@@ -55,14 +56,21 @@ TEST(NodeMideahvacCommandTest, GetState) {
   EXPECT_EQ(data(GetStateCommand{}.to_frame(1)), "418100ff00000000000000000000000000000000");
 }
 
+// The capabilities queries have no message id (C-15, decided), as node-mideahvac sends them: the data is the
+// payload without CRC-8 and checksum.
+static std::string data_without_id(const Frame &frame) { return to_hex(slice(frame, 10, -2)); }
+
 // test_01: check construction of getCapabilities command.
-// CONFLICT: msmart-ng and midea-lan send b5 01 00.
-TEST(NodeMideahvacCommandTest, GetCapabilities) { EXPECT_EQ(data(GetCapabilitiesCommand{}.to_frame(1)), "b50111"); }
+// CONFLICT (C-18, decided): node-mideahvac sends b5 01 11. We send b5 01 00, as Midea's own Wi-Fi module,
+// msmart-ng and midea-lan. Our units answer both the same way.
+TEST(NodeMideahvacCommandTest, GetCapabilities) {
+  EXPECT_EQ(data_without_id(GetCapabilitiesCommand{}.to_frame()), "b50100");
+}
 
 // test_01: check construction of _getMoreCapabilities command, without and with num=2
 TEST(NodeMideahvacCommandTest, GetMoreCapabilities) {
-  EXPECT_EQ(data(GetCapabilitiesCommand{true}.to_frame(1)), "b5010101");
-  EXPECT_EQ(data(GetCapabilitiesCommand{true, 2}.to_frame(1)), "b5010102");
+  EXPECT_EQ(data_without_id(GetCapabilitiesCommand{true}.to_frame()), "b5010101");
+  EXPECT_EQ(data_without_id(GetCapabilitiesCommand{true, 2}.to_frame()), "b5010102");
 }
 
 // test_01: check construction of setStatus command. Each case starts from the same state: beep on, power

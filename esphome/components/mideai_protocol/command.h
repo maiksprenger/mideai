@@ -176,13 +176,15 @@ size_t write_property_entry(uint16_t id, const uint8_t *value, size_t length, bo
 // Builds an air conditioner frame from a command body: appends the message id and the CRC-8.
 Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t length, uint8_t message_id);
 
+// The capabilities query (C-18): b5 01 00, or b5 01 01 01 for the second page. No message id: the CRC-8
+// follows the data, as Midea's own Wi-Fi module and its 2024 plugin send it (C-15).
 struct GetCapabilitiesCommand {
   // The second capabilities query, sent when the first answer says there are more.
   bool additional{false};
   // node-mideahvac: which additional page to ask for
   uint8_t page{1};
 
-  Frame to_frame(uint8_t message_id) const;
+  Frame to_frame() const;
 };
 
 // The state query (C-10): 41 81 00 ff and 16 zeros, as Midea's own Wi-Fi module and its 2024 plugin send it.
@@ -206,6 +208,8 @@ struct SetFollowMeTemperatureCommand {
   static uint8_t encode_temperature(float temperature);
 };
 
+// A group data query (C-11): 41 21 01, 0x40 + the group, 16 zeros, then the message id and CRC-8, as Midea's
+// own Wi-Fi module and its 2024 plugin send it.
 struct GetGroupDataCommand {
   uint8_t group{0};
 

@@ -35,6 +35,11 @@ private LAN address in the network status frame, kept as captured.
   bytes 4 to 6 as `7f 7f 00` and as `00 00 00`, each moving the target by half a degree, then the timer
   cancelled. The unit kept the timer through both. One reply came in garbled (bad checksum); the test
   uses the next state instead.
+- 2026-12-11, for C-11, C-15 and C-18: the capabilities queries without a message id (`b5 01 00`,
+  `b5 01 01 01`) and the group 4 and 5 queries in the module's form, twice each with `raw_frame`, then 12 more
+  group queries. All capabilities queries were answered. Of 16 group queries, 13 were answered with our
+  message id. One answer was garbled when the dongle polled in the middle of it, and two queries went out
+  back to back with the dongle's own state poll and got no answer, nor did the poll.
 
 ### `own_captures_schlafhaus.cpp`
 
@@ -43,3 +48,5 @@ private LAN address in the network status frame, kept as captured.
   for all three queries), group 5 in the 20-byte all-zero layout, group 3 answered with `43`, and group 4 with an energy
   counter, compared against the Shelly metering the unit's supply.
 - 2026-12-11, for C-10: the same test as on Haupthaus, with the same result.
+- 2026-12-11, for C-11, C-15 and C-18: the same capabilities and group queries as on Haupthaus. All were
+  answered.
