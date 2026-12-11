@@ -47,6 +47,9 @@ private LAN address in the network status frame, kept as captured.
   silently and on with a beep. Frames not kept as tests: the beep is only heard.
 - 2026-12-11, for C-01: set state with the Fahrenheit bit, a minute of state frames, then back to Celsius.
   `TemperaturesInFahrenheit` keeps one frame from each.
+- 2026-12-11, for C-02 and C-03: state frames logged while frost protection was switched on with the remote
+  (by lowering the target below 16 C) and off again (target 20 C). Nothing was sent. `FrostProtection` keeps
+  one frame from each.
 
 ### `own_captures_schlafhaus.cpp`
 

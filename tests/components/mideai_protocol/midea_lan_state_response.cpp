@@ -164,7 +164,7 @@ TEST(MideaLanStateTest, FreshFilter) {
 }
 
 // test_message_query_c0_low_temperature: byte 13's low 5 bits are an alternative target, minus 12.
-// midea-lan uses it only when the standard target is 17 or 17.5.
+// midea-lan uses it only when the standard target is 17 or 17.5; we whenever it is set (C-02).
 struct LowTemperatureCase {
   float standard;
   uint8_t extension;
@@ -192,9 +192,18 @@ INSTANTIATE_TEST_SUITE_P(Cases, MideaLanLowTemperatureTest,
                                            LowTemperatureCase{17.5f, 0x04, 16.5f},
                                            LowTemperatureCase{17.0f, 0x05, 17.0f},
                                            LowTemperatureCase{17.5f, 0x05, 17.5f},
-                                           // CONFLICT: msmart-ng uses the extension whenever it is not 0,
-                                           // which gives 16.0 here.
-                                           LowTemperatureCase{18.0f, 0x04, 18.0f}));
+                                           // CONFLICT (C-02, decided for Midea's Lua): midea-lan gives 18.0
+                                           // here. No unit was seen to send byte 2 and 13 disagreeing.
+                                           LowTemperatureCase{18.0f, 0x04, 16.0f}));
+
+// C-02: Midea's 2024 Lua plugin reads byte 13's values 26 to 31 as 7 to 12 C.
+TEST(MideaLanLowTemperatureTest, LuaRangeBelowThirteen) {
+  State state;
+  parse_body(QUERY, body_of(24, {{0, 0xC0}, {2, 0x01}, {13, 27}}), state);
+  EXPECT_FLOAT_EQ(state.target_temperature, 8.0f);
+  parse_body(QUERY, body_of(24, {{0, 0xC0}, {2, 0x01}, {13, 25}}), state);
+  EXPECT_FLOAT_EQ(state.target_temperature, 37.0f);
+}
 
 // test_message_query_c0_low_temperature_preserves_status_bits: 0x64 is 16 C, full dust and filter timeout
 TEST(MideaLanStateTest, LowTemperatureKeepsStatusBits) {

@@ -325,4 +325,20 @@ TEST(OwnCapturesHaupthausTest, TemperaturesInFahrenheit) {
   }
 }
 
+// C-02, C-03: frost protection (8 C heating) switched on with the remote below 16 C, then off and 20 C,
+// 2026-12-11. It is byte 21 bit 0x80; the target bytes keep the 16 C it came from (byte 2 says 17, byte 13
+// says 16).
+TEST(OwnCapturesHaupthausTest, FrostProtection) {
+  State state;
+  ASSERT_EQ(parse("aa23ac00000000000203c00181667f7f0000800000593304708500000000008000e89386", state).type,
+            ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_TRUE(state.freeze_protection);
+  EXPECT_FLOAT_EQ(state.target_temperature, 16.0f);
+
+  ASSERT_EQ(parse("aa23ac00000000000203c00184667f7f0000800000593308708500000000000000270251", state).type,
+            ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_FALSE(state.freeze_protection);
+  EXPECT_FLOAT_EQ(state.target_temperature, 20.0f);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures

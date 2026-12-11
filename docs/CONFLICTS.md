@@ -20,8 +20,8 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | Id | What | Status |
 |---|---|---|
 | [C-01](#c-01) | State response: temperature tenths in Fahrenheit | decided: tenths in both, as midea-lan |
-| [C-02](#c-02) | State response: low target temperature extension | open |
-| [C-03](#c-03) | State response: payload length for freeze protection | open |
+| [C-02](#c-02) | State response: low target temperature extension | decided: byte 13 whenever set, as Midea's Lua |
+| [C-03](#c-03) | State response: payload length for freeze protection | decided: 23, as midea-lan and Midea's Lua |
 | [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
 | [C-05](#c-05) | Capability sound: by presence or by value | open |
 | [C-06](#c-06) | Capability and property out silent: which values are on | open |
@@ -45,6 +45,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-24](#c-24) | Set state byte 19: target humidity bit 7 | open |
 | [C-25](#c-25) | A0 queries: frame type 0xA0 or a 0x03 query | decided: frame type 0xA0, short and long |
 | [C-26](#c-26) | Display toggle: byte 1 and the beep | decided: `41 61`, no beep option |
+| [C-27](#c-27) | State response: payload length for target humidity | open |
 
 ## Responses
 
@@ -71,14 +72,30 @@ the half degree when the tenths are 5 or more.
 **State response: low target temperature extension.** Byte 13's low 5 bits are an alternative target,
 minus 12. midea-lan uses it only when the standard target is 17 or 17.5; msmart-ng whenever it is not 0.
 
-- Tests: `MideaLanLowTemperatureTest` (the 18.0 case).
+- Tests: `MideaLanLowTemperatureTest` (the 18.0 case, and `LuaRangeBelowThirteen`),
+  `OwnCapturesHaupthausTest.FrostProtection`.
+- Midea's 2024 Lua plugin uses byte 13 whenever it is not 0: values 1 to 25 are 13 to 37 C, 26 to 31 are
+  7 to 12 C. msmart-ng's code notes that range as a TODO.
+- Haupthaus and Schlafhaus, about 460 state frames, and every state frame in our tests: byte 13 always
+  agrees with byte 2, or is 0. 16 C comes as byte 2 = 17, byte 13 = 4. The 18.0 case, where they disagree,
+  is made up for midea-lan's test; no unit was seen to send it.
+- Haupthaus, 2026-12-11: frost protection (8 C heating, switched on with the remote below 16 C) leaves the
+  target bytes at 16 C and sets byte 21 bit 0x80 (C-03). So the 7 to 12 C range is not how this unit
+  reports it; it may be other models'.
+- Decided: Midea's Lua. The made-up case now expects 16.0, as msmart-ng and the Lua read it.
 
 ### C-03
 
 **State response: payload length for freeze protection** (byte 21 bit 7). msmart-ng reads it once the
 payload has 22 bytes, midea-lan once it has 23 (24 counting the CRC-8, as midea-lan does).
 
-- Tests: `MideaLanStateTailTest`.
+- Tests: `MideaLanStateTailTest`, `OwnCapturesHaupthausTest.FrostProtection`.
+- Midea's 2024 Lua plugin reads byte 21 bit 0x80 as "8度制热", 8 C heating, once the data has 23 bytes.
+- The payload ends with the message id, which counts up with every frame. In a 22-byte payload byte 21 is
+  that id, and an id of 0x80 or more would read as frost protection on.
+- Haupthaus, 2026-12-11: frost protection switched on and off with the remote sets and clears byte 21 bit
+  0x80, in 24-byte payloads.
+- Decided: 23, as midea-lan and the Lua.
 
 ### C-04
 
@@ -334,6 +351,14 @@ beep. Midea's 2024 Lua plugin sends `41 61 …`, also when the buzzer is off; Mi
   display on, set state beeped with its beep bit and was silent without. With the display off, set state with
   the beep bit was silent: the unit mutes it, as it does for the remote.
 - Decided: `41 61`, with no beep option. The unit decides when to beep.
+
+### C-27
+
+**State response: payload length for target humidity** (byte 19, low 7 bits). We read it once the payload has
+20 bytes, as msmart-ng. Byte 19 of a 20-byte payload would be the message id (C-03); smart dry, the same byte,
+needs 21.
+
+- Tests: none yet.
 
 ## Framing
 

@@ -14,7 +14,7 @@ namespace esphome::mideai_protocol {
 // Shortest payloads, without the CRC-8, that hold each part of a state response. midea-lan's limits
 // count the CRC-8, so each is one more there.
 static constexpr size_t STATE_MIN_LENGTH = 17;
-static constexpr size_t STATE_FREEZE_PROTECTION_MIN_LENGTH = 22;  // CONFLICT C-03: midea-lan needs 23
+static constexpr size_t STATE_FREEZE_PROTECTION_MIN_LENGTH = 23;  // C-03: byte 21 and the message id
 static constexpr size_t STATE_TARGET_HUMIDITY_MIN_LENGTH = 20;
 static constexpr size_t STATE_SMART_DRY_MIN_LENGTH = 21;
 static constexpr size_t STATE_COMFORT_MODE_MIN_LENGTH = 24;
@@ -163,11 +163,13 @@ void parse_state(const uint8_t *payload, size_t length, State &state) {
   state.operational_mode = (payload[2] >> 5) & 0x07;
   const bool half_degree = payload[2] & 0x10;
   state.target_temperature = (payload[2] & 0x0F) + 16.0f + (half_degree ? 0.5f : 0.0f);
-  // CONFLICT C-02: low targets (below 17) do not fit byte 2; byte 13 repeats the target, 12 below
-  // msmart-ng uses it whenever it is not 0, midea-lan only when byte 2 says 17 or 17.5
+  // Byte 2 cannot hold targets below 17; byte 13 repeats the target and wins whenever it is set. As Midea's
+  // 2024 Lua plugin: 1 to 25 are 13 to 37, 26 to 31 are 7 to 12 (C-02).
   const uint8_t low_target = payload[13] & 0x1F;
-  if (low_target != 0)
-    state.target_temperature = low_target + 12.0f + (half_degree ? 0.5f : 0.0f);
+  if (low_target != 0) {
+    const int whole = low_target <= 25 ? low_target + 12 : low_target - 19;
+    state.target_temperature = whole + (half_degree ? 0.5f : 0.0f);
+  }
 
   state.fan_speed = payload[3] & 0x7F;
   state.power_on_timer = parse_countdown_timer(payload[4], payload[6] >> 4);
