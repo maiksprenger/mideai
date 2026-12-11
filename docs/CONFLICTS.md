@@ -209,8 +209,8 @@ hvacshark bus adapter send `00 00 00`.
   timer both times. So without the flag the unit ignores bytes 4 to 6, and midea-lan's comment is wrong.
 - Decided: the flag is never set and bytes 4 to 6 are `7f 7f 00`, what the unit reports with no timer. A
   timer set with the remote survives, with no need to copy it back. Writing timers is out of scope: Home
-  Assistant users automate them there. Timers are read from the state. midea-lan's set state timer tests are
-  not kept.
+  Assistant users automate them there. Timers are read from the state. midea-lan's tests that write timers, by
+  set state or by the timer properties, are not kept.
 
 ### C-14
 

@@ -128,13 +128,12 @@ enum class PropertyId : uint16_t {
 // sent back as the unit reports it, since the write replaces the whole 13-byte value; 0 means not given
 // and sends 1 (C-14). The caller fills it from the unit's report or Capabilities::ieco_number(). on_value is the byte
 // PROPERTY_ID_OUT_SILENT sends for on, as the unit reports it in its capabilities (midea-lan); 0 sends
-// 0x03. minutes is only used by the timer properties.
+// 0x03.
 struct PropertySetting {
   PropertyId id;
   uint8_t value{0};
   uint8_t ieco_number{0};
   uint8_t on_value{0};
-  uint16_t minutes{0};
 };
 
 static constexpr size_t MAX_PROPERTY_LENGTH = 13;

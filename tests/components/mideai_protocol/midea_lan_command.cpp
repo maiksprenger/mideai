@@ -108,7 +108,8 @@ TEST(MideaLanCommandTest, GetProperties) {
   EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_SOUND})), "b1012c02");
 }
 
-// TestNewProtocolSet*, TestCountdownTimers.test_properties_set_timer: SetPropertiesCommand bodies
+// TestNewProtocolSet*: SetPropertiesCommand bodies. TestCountdownTimers.test_properties_set_timer is not
+// kept: we do not write timers (C-13).
 
 struct SetPropertiesCase {
   const char *name;
@@ -126,12 +127,6 @@ TEST_P(MideaLanSetPropertiesTest, Encodes) {
   for (const PropertySetting &setting : c.settings)
     ASSERT_TRUE(command.add(setting));
   EXPECT_EQ(to_hex(body(command.to_frame(1))), c.expected) << c.name;
-}
-
-static PropertySetting timer(PropertyId id, uint16_t minutes) {
-  PropertySetting setting{id};
-  setting.minutes = minutes;
-  return setting;
 }
 
 static PropertySetting out_silent_on(uint8_t on_value) {
@@ -202,14 +197,7 @@ INSTANTIATE_TEST_SUITE_P(
         SetPropertiesCase{"ieco no number",
                           {{PropertyId::PROPERTY_ID_IECO, 1}},
                           "b001e3000d000101"
-                          "00000000000000000000"},
-        // TestCountdownTimers.test_properties_set_timer: [switch, hours, minutes]
-        SetPropertiesCase{
-            "power off timer 2 h", {timer(PropertyId::PROPERTY_ID_POWER_OFF_TIMER, 120)}, "b0010c0003010200"},
-        SetPropertiesCase{
-            "power off timer cancel", {timer(PropertyId::PROPERTY_ID_POWER_OFF_TIMER, 0)}, "b0010c0003000000"},
-        SetPropertiesCase{
-            "power on timer 5.5 h", {timer(PropertyId::PROPERTY_ID_POWER_ON_TIMER, 330)}, "b0010b000301051e"}));
+                          "00000000000000000000"}));
 
 // TestMessageSet and TestCountdownTimers: SetStateCommand
 

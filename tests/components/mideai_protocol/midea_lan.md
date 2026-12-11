@@ -48,7 +48,6 @@ byte or checksum does not match); they are read as payloads, with a comment in t
   `purifier`, `full_dust` to `filter_alert`, `indirect_wind` to `breeze_away` and `compressor_power` to
   `outdoor_unit_power`.
 - midea-lan's log checks are left out; the protocol layer does not log.
-- `test_encode_properties_timer` clamps 99999 minutes; here the largest value is 65535, also beyond 255 hours.
 - `test_message_b5_notify2_0x7e_temperature_parse_fallback_invalid` uses a 55-byte status payload, one zero
   short of the others. It is kept as it is.
 
@@ -60,6 +59,8 @@ Not taken:
   `TestCollectCapabilityProperties`, `TestPropertiesQueryExposesTags` and the batch constants). That is
   polling policy, for the device layer.
 - `device_ac_test.py` and `person_capabilities_test.py`, which test midea-lan's device layer.
+- Writing timers (C-13): the `TestCountdownTimers` tests of set state, of the timer properties and of the
+  encoder. The timer decoder tests are kept.
 
 ## Conflicts
 
