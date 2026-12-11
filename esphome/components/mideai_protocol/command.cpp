@@ -208,6 +208,34 @@ Frame GetGroupDataCommand::to_frame(uint8_t message_id) const {
   return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), body.size(), message_id);
 }
 
+SetStateCommand SetStateCommand::from_state(const State &state) {
+  SetStateCommand command;
+  command.power_on = state.power_on;
+  command.operational_mode = state.operational_mode;
+  command.target_temperature =
+      std::isnan(state.target_temperature) ? DEFAULT_TARGET_TEMPERATURE : state.target_temperature;
+  command.fan_speed = state.fan_speed;
+  command.swing_mode = state.swing_mode;
+  if (state.target_humidity != 0)
+    command.target_humidity = state.target_humidity;
+  command.eco = state.eco;
+  command.turbo = state.turbo;
+  command.sleep = state.sleep;
+  command.freeze_protection = state.freeze_protection;
+  command.fahrenheit = state.fahrenheit;
+  command.follow_me = state.follow_me;
+  command.purifier = state.purifier;
+  command.aux_heat = state.aux_heat;
+  command.independent_aux_heat = state.independent_aux_heat;
+  command.power_saving = state.power_saving;
+  command.smart_eye = state.smart_eye;
+  command.dry = state.dry;
+  command.natural_wind = state.natural_wind;
+  command.comfort_mode = state.comfort_mode;
+  command.beep_on = false;
+  return command;
+}
+
 Frame SetStateCommand::to_frame(uint8_t message_id) const {
   std::array<uint8_t, 24> body{};
   body[0] = 0x40;

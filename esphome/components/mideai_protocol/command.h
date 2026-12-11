@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "frame.h"
+#include "state.h"
 
 // Air conditioner commands and the ids they use. The catalogue follows msmart-ng
 // (https://github.com/mill1000/midea-msmart, MIT), see THIRD_PARTY_NOTICES.md.
@@ -226,6 +227,9 @@ struct GetGroupDataCommand {
 // 3 bit 7) is never set, so the unit ignores bytes 4 to 6 and keeps a timer set with the remote (C-13,
 // tested on authors_first_dimstal_unit). Timers are read from the state, not written.
 struct SetStateCommand {
+  // The target sent while the unit has reported none
+  static constexpr float DEFAULT_TARGET_TEMPERATURE = 24.0f;
+
   float target_temperature{25.0f};
   uint8_t operational_mode{0};
   uint8_t fan_speed{0};
@@ -250,6 +254,10 @@ struct SetStateCommand {
   bool natural_wind{false};
   bool comfort_mode{false};
   Frame to_frame(uint8_t message_id) const;
+
+  // Everything as the unit last reported it (D-018), so a set state changes only what its sender changes.
+  // No beep and no forced aux heat, which the state does not carry.
+  static SetStateCommand from_state(const State &state);
 };
 
 // node-mideahvac: asks the unit for its electronic id (frame type 0x07, device type 0xFF). The unit's

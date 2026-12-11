@@ -125,30 +125,8 @@ static uint8_t to_raw_swing(ClimateSwingMode mode) {
 }
 
 SetStateCommand to_command(const State &state, const Change &change) {
-  SetStateCommand command;
   // Everything as the unit last reported it
-  command.power_on = state.power_on;
-  command.operational_mode = state.operational_mode;
-  command.target_temperature =
-      std::isnan(state.target_temperature) ? DEFAULT_TARGET_TEMPERATURE : state.target_temperature;
-  command.fan_speed = state.fan_speed;
-  command.swing_mode = state.swing_mode;
-  if (state.target_humidity != 0)
-    command.target_humidity = state.target_humidity;
-  command.eco = state.eco;
-  command.turbo = state.turbo;
-  command.sleep = state.sleep;
-  command.freeze_protection = state.freeze_protection;
-  command.fahrenheit = state.fahrenheit;
-  command.follow_me = state.follow_me;
-  command.purifier = state.purifier;
-  command.aux_heat = state.aux_heat;
-  command.independent_aux_heat = state.independent_aux_heat;
-  command.power_saving = state.power_saving;
-  command.smart_eye = state.smart_eye;
-  command.dry = state.dry;
-  command.natural_wind = state.natural_wind;
-  command.comfort_mode = state.comfort_mode;
+  SetStateCommand command = SetStateCommand::from_state(state);
   command.beep_on = change.beeper;
 
   // Then the change

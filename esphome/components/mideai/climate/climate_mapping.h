@@ -42,7 +42,7 @@ extern const char *const FAN_MODE_TURBO;
 extern const char *const PRESET_FREEZE_PROTECTION;
 
 // Target when the unit has not reported one yet
-static constexpr float DEFAULT_TARGET_TEMPERATURE = 24.0f;
+static constexpr float DEFAULT_TARGET_TEMPERATURE = mideai_protocol::SetStateCommand::DEFAULT_TARGET_TEMPERATURE;
 
 struct FanMode {
   climate::ClimateFanMode mode{climate::CLIMATE_FAN_AUTO};

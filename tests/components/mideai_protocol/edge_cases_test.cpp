@@ -482,3 +482,57 @@ TEST(EdgeCasesCommandTest, SubProtocolSetDryAndTimerNeedTheirPartner) {
 }
 
 }  // namespace esphome::mideai_protocol::testing
+
+namespace esphome::mideai_protocol::testing {
+
+// Set state from the unit's last state (D-018): the device layer and the climate entity change only what they
+// mean to, so everything else is sent back as the unit reported it.
+TEST(EdgeCasesCommandTest, SetStateFromState) {
+  State state;
+  state.power_on = true;
+  state.operational_mode = 4;
+  state.target_temperature = 21.5f;
+  state.fan_speed = 60;
+  state.swing_mode = 0x0C;
+  state.target_humidity = 55;
+  state.eco = true;
+  state.turbo = true;
+  state.sleep = true;
+  state.freeze_protection = true;
+  state.fahrenheit = true;
+  state.follow_me = true;
+  state.purifier = true;
+  state.aux_heat = true;
+  state.independent_aux_heat = true;
+  state.power_saving = true;
+  state.smart_eye = true;
+  state.dry = true;
+  state.natural_wind = true;
+  state.comfort_mode = true;
+  SetStateCommand command = SetStateCommand::from_state(state);
+  EXPECT_TRUE(command.power_on);
+  EXPECT_EQ(command.operational_mode, 4);
+  EXPECT_FLOAT_EQ(command.target_temperature, 21.5f);
+  EXPECT_EQ(command.fan_speed, 60);
+  EXPECT_EQ(command.swing_mode, 0x0C);
+  EXPECT_EQ(command.target_humidity, 55);
+  EXPECT_TRUE(command.eco && command.turbo && command.sleep && command.freeze_protection);
+  EXPECT_TRUE(command.fahrenheit && command.follow_me && command.purifier);
+  EXPECT_TRUE(command.aux_heat && command.independent_aux_heat);
+  EXPECT_TRUE(command.power_saving && command.smart_eye && command.dry && command.natural_wind && command.comfort_mode);
+  // Not part of the state: no beep, and no forced aux heat
+  EXPECT_FALSE(command.beep_on);
+  EXPECT_FALSE(command.force_aux_heat);
+}
+
+// Before the unit has reported, the state is empty: a sane target, the default humidity, off.
+TEST(EdgeCasesCommandTest, SetStateFromEmptyState) {
+  SetStateCommand command = SetStateCommand::from_state(State{});
+  EXPECT_FLOAT_EQ(command.target_temperature, SetStateCommand::DEFAULT_TARGET_TEMPERATURE);
+  EXPECT_EQ(command.target_humidity, 40);
+  EXPECT_FALSE(command.power_on);
+  EXPECT_FALSE(command.eco);
+  EXPECT_FALSE(command.fahrenheit);
+}
+
+}  // namespace esphome::mideai_protocol::testing
