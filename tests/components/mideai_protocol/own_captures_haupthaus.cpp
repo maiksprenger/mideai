@@ -244,4 +244,19 @@ TEST(OwnCapturesHaupthausTest, NetworkStatus) {
   EXPECT_EQ(slice(sent, 10, -1), expected);
 }
 
+// C-10: the state query in the original Wi-Fi module's form, 41 81 00 ff and 16 zeros, sent by the
+// dongle with message id e3 (2026-12-11). The unit answered with its full state, as it does for msmart-ng's
+// form: heat at 21 C, the room at 21 C.
+TEST(OwnCapturesHaupthausTest, GetStateModuleForm) {
+  EXPECT_EQ(slice(GetStateCommand{}.to_frame(0xE3), 10, -1), from_hex("418100ff00000000000000000000000000000000e3fe"));
+  State state;
+  ParseResult result = parse("aa23ac00000000000203c00185667f7f00008000005c4109005000000000000000e31415", state);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_TRUE(state.power_on);
+  EXPECT_EQ(state.operational_mode, 4);
+  EXPECT_FLOAT_EQ(state.target_temperature, 21.0f);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 21.0f);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures

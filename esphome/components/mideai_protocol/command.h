@@ -124,12 +124,6 @@ enum class PropertyId : uint16_t {
   PROPERTY_ID_FRESH_AIR_ALT = 0x0233,
 };
 
-enum class TemperatureType : uint8_t {
-  TEMPERATURE_TYPE_UNKNOWN = 0x00,
-  TEMPERATURE_TYPE_INDOOR = 0x02,
-  TEMPERATURE_TYPE_OUTDOOR = 0x03,
-};
-
 // One property value to write. ieco_number is only used by PROPERTY_ID_IECO: the unit's iECO variant,
 // sent back as the unit reports it, since the write replaces the whole 13-byte value; 0 means not given
 // and sends 1 (C-14). The caller fills it from the unit's report or Capabilities::ieco_number(). on_value is the byte
@@ -192,9 +186,10 @@ struct GetCapabilitiesCommand {
   Frame to_frame(uint8_t message_id) const;
 };
 
+// The state query (C-10): 41 81 00 ff and 16 zeros, as Midea's own Wi-Fi module and its 2024 plugin send it.
+// msmart-ng, MideaUART and node-mideahvac send 03 ff 00 02 and a trailing 03, from Midea's 2018 plugin; the
+// units answer both the same way.
 struct GetStateCommand {
-  TemperatureType temperature_type{TemperatureType::TEMPERATURE_TYPE_INDOOR};
-
   Frame to_frame(uint8_t message_id) const;
 };
 

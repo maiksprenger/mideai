@@ -16,8 +16,10 @@ static constexpr uint8_t AIR_CONDITIONER = static_cast<uint8_t>(DeviceType::DEVI
 static constexpr uint8_t QUERY = static_cast<uint8_t>(FrameType::FRAME_TYPE_QUERY);
 
 // TestCommand.test_frame
+// CONFLICT (C-10, decided): msmart-ng sends 41 81 00 ff 03 ff 00 02, 12 zeros and 03, from Midea's 2018
+// plugin. We send what Midea's own Wi-Fi module sends: 41 81 00 ff and 16 zeros. The units answer both.
 TEST(MsmartNgCommandTest, FramesGetStateCommand) {
-  const std::vector<uint8_t> expected_payload = from_hex("418100ff03ff00020000000000000000000000000311f4");
+  const std::vector<uint8_t> expected_payload = from_hex("418100ff000000000000000000000000000000001136");
 
   Frame frame = GetStateCommand{}.to_frame(0x11);
 

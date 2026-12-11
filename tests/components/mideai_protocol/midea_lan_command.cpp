@@ -21,9 +21,9 @@ namespace esphome::mideai_protocol::testing::midea_lan {
 static std::vector<uint8_t> body(const Frame &frame) { return slice(frame, 10, -3); }
 
 // TestMessageQuery.test_query_body
-// CONFLICT: msmart-ng (msmart_ng_command.cpp, FramesGetStateCommand) sends
-// 41 81 00 ff 03 ff 00 02 00.. 03, 21 bytes, with the temperature type in byte 7. midea-lan sends
-// 41 81 00 ff and 16 zero bytes. To be settled by captures of the original Wi-Fi module.
+// CONFLICT (C-10, decided for midea-lan's form): msmart-ng sends 41 81 00 ff 03 ff 00 02 00.. 03, 21 bytes,
+// with the temperature type in byte 7. midea-lan sends 41 81 00 ff and 16 zero bytes, as Midea's own Wi-Fi
+// module does.
 TEST(MideaLanCommandTest, GetState) {
   EXPECT_EQ(to_hex(body(GetStateCommand{}.to_frame(1))), "418100ff00000000000000000000000000000000");
 }

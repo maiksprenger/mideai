@@ -28,7 +28,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
-| [C-10](#c-10) | Get state command: data bytes | open |
+| [C-10](#c-10) | Get state command: data bytes | decided: `41 81 00 ff` and zeros |
 | [C-11](#c-11) | Group data query: length and message id | open |
 | [C-12](#c-12) | Set state byte 1: control source bit 0x02 | open |
 | [C-13](#c-13) | Set state bytes 4 to 6 without timers | open |
@@ -158,7 +158,19 @@ What the sources call it:
 and `03`; midea-lan sends `41 81 00 ff` and zeros.
 
 - Tests: `MsmartNgCommandTest.FramesGetStateCommand`, `MideaLanCommandTest.GetState`,
-  `NodeMideahvacCommandTest.GetState`.
+  `NodeMideahvacCommandTest.GetState`, `OwnCapturesHaupthausTest.GetStateModuleForm`,
+  `OwnCapturesSchlafhausTest.GetStateModuleForm`.
+- Midea's own Wi-Fi module sends `41 81 00 ff` and 16 zeros, then the message id and CRC-8, in all 170 of
+  its state queries in the captures (channel `wifiBrown`,
+  [blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer)).
+  Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`, a query with no type)
+  builds the same.
+- Midea's 2018 plugin (msmart-ng `reference/0xAC/0xAC.zip`, `T0xAC/view/js/AC_MSG.js`) sets bytes 4, 5
+  and 7 to `03 ff` and `02`, the form msmart-ng, MideaUART (ESPHome's `midea`) and node-mideahvac send,
+  with a `03` in byte 20. msmart-ng names byte 7 the temperature type (indoor 2, outdoor 3) but only ever
+  sends indoor.
+- Both of our units answer both forms with the same full C0 state (2026-12-11).
+- Decided: `41 81 00 ff` and 16 zeros, as the original module. `GetStateCommand` has no temperature type.
 
 ### C-11
 

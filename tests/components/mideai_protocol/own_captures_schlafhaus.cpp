@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "esphome/components/mideai_protocol/command.h"
 #include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
@@ -93,6 +94,23 @@ TEST(OwnCapturesSchlafhausTest, GroupFourEnergy) {
   EXPECT_NEAR(state.total_energy, 2587.14f, 0.01f);
   EXPECT_NEAR(state.total_energy_binary, 245941.2f, 0.1f);
   EXPECT_FLOAT_EQ(state.real_time_power, 0.0f);
+}
+
+// C-10: the state query in the original Wi-Fi module's form, 41 81 00 ff and 16 zeros, sent by the
+// dongle with message id 9a (2026-12-11). The unit answered with its full state, as it does for msmart-ng's
+// form: heat at 17 C, the room at 17.5 C.
+TEST(OwnCapturesSchlafhausTest, GetStateModuleForm) {
+  EXPECT_EQ(slice(GetStateCommand{}.to_frame(0x9A), 10, -1), from_hex("418100ff000000000000000000000000000000009a9a"));
+  State state;
+  Capabilities capabilities;
+  ParseResult result =
+      parse_into("aa22ac00000000000303c00181667f7f00308000005542000000000000000000ad573b", state, capabilities);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_TRUE(state.power_on);
+  EXPECT_EQ(state.operational_mode, 4);
+  EXPECT_FLOAT_EQ(state.target_temperature, 17.0f);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 17.5f);
 }
 
 }  // namespace esphome::mideai_protocol::testing::own_captures

@@ -28,6 +28,9 @@ private LAN address in the network status frame, kept as captured.
   Then `41 21` alone, without the flag, as MideaUART sends it: follow me on, byte 9 still 0 (C-23).
   Two of the set state frames were lost when they went out right after the dongle's own state query; they
   were resent.
+- 2026-12-11, for C-10: the state query in both forms, `41 81 00 ff` and 16 zeros (the original module's)
+  and `41 81 00 ff 03 ff 00 02`, zeros and `03` (msmart-ng's), twice each with `raw_query`. Every query got
+  the same full C0 state. The test holds one query in the module's form and its reply.
 
 ### `own_captures_schlafhaus.cpp`
 
@@ -35,3 +38,4 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-10, unit in heat with the compressor most likely idle: the capabilities reply (one page, the same
   for all three queries), group 5 in the 20-byte all-zero layout, group 3 answered with `43`, and group 4 with an energy
   counter, compared against the Shelly metering the unit's supply.
+- 2026-12-11, for C-10: the same test as on Haupthaus, with the same result.

@@ -1,5 +1,8 @@
 #include "command.h"
 
+#include <algorithm>
+#include <array>
+
 namespace esphome::mideai_protocol {
 
 // Not implemented yet: written test first (see docs/DECISIONS.md, D-004).
@@ -89,14 +92,23 @@ size_t write_property_entry(uint16_t /*id*/, const uint8_t * /*value*/, size_t /
   return 0;
 }
 
-Frame build_command_frame(FrameType /*frame_type*/, const uint8_t * /*body*/, size_t /*length*/,
-                          uint8_t /*message_id*/) {
-  return {};
+Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t length, uint8_t message_id) {
+  std::array<uint8_t, MAX_FRAME_LENGTH> payload{};
+  if (length + 2 > MAX_FRAME_LENGTH - FRAME_HEADER_LENGTH - 1)
+    return {};
+  std::copy(body, body + length, payload.begin());
+  payload[length] = message_id;
+  payload[length + 1] = crc8(payload.data(), length + 1);
+  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, frame_type, payload.data(), length + 2);
 }
 
 Frame GetCapabilitiesCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
-Frame GetStateCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+// C-10: 41 81 00 ff and 16 zeros, as Midea's own Wi-Fi module sends it.
+Frame GetStateCommand::to_frame(uint8_t message_id) const {
+  std::array<uint8_t, 20> body{0x41, 0x81, 0x00, 0xFF};
+  return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), body.size(), message_id);
+}
 
 Frame SetFollowMeTemperatureCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 

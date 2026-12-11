@@ -48,10 +48,11 @@ TEST(NodeMideahvacCommandTest, GetPowerUsage) {
 // compare the data only.
 
 // test_01: check construction of getStatus command.
-// CONFLICT: the data is msmart-ng's; midea-lan sends 41 81 00 ff and zeros. node-mideahvac also sends it
-// with no message id. Its protocol version 0 is the original Midea module's too (C-16, decided).
+// CONFLICT (C-10, decided): node-mideahvac sends msmart-ng's 41 81 00 ff 03 ff 00 02, 12 zeros and 03. We
+// send what Midea's own Wi-Fi module sends: 41 81 00 ff and 16 zeros. node-mideahvac also sends it with no
+// message id (C-15). Its protocol version 0 is the original Midea module's too (C-16, decided).
 TEST(NodeMideahvacCommandTest, GetState) {
-  EXPECT_EQ(data(GetStateCommand{}.to_frame(1)), "418100ff03ff000200000000000000000000000003");
+  EXPECT_EQ(data(GetStateCommand{}.to_frame(1)), "418100ff00000000000000000000000000000000");
 }
 
 // test_01: check construction of getCapabilities command.
