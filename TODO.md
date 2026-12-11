@@ -37,6 +37,8 @@ Open work that is not a failing test.
 
 - Investigate double-device behavior: remote off takes two clicks to turn off.
 
+- Make it easy to send raw UART commands and receive traces.
+
 ## Announce
 
 - https://github.com/dudanov/MideaUART/issues/62
