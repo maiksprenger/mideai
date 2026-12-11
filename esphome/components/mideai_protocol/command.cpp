@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace esphome::mideai_protocol {
 
@@ -120,9 +121,20 @@ Frame GetStateCommand::to_frame(uint8_t message_id) const {
   return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), body.size(), message_id);
 }
 
-Frame SetFollowMeTemperatureCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+// C-22: the state query with byte 4 = 1 and the temperature in byte 5, as Midea's wall controller sends it.
+Frame SetFollowMeTemperatureCommand::to_frame(uint8_t message_id) const {
+  std::array<uint8_t, 21> body{0x41, 0x81, 0x00, 0xFF, 0x01, encode_temperature(this->temperature), 0x00, 0x02};
+  body[20] = 0x03;
+  return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), body.size(), message_id);
+}
 
-uint8_t SetFollowMeTemperatureCommand::encode_temperature(float /*temperature*/) { return 0; }
+uint8_t SetFollowMeTemperatureCommand::encode_temperature(float temperature) {
+  if (std::isnan(temperature))
+    return 0xFF;
+  // Half degrees above -25 C; 0xFF is kept for "no temperature".
+  const long value = std::lround(temperature * 2.0f) + 50;
+  return static_cast<uint8_t>(std::clamp(value, 0L, 0xFEL));
+}
 
 Frame GetGroupDataCommand::to_frame(uint8_t message_id) const {
   std::array<uint8_t, 20> body{0x41, 0x21, 0x01, static_cast<uint8_t>(0x40 | this->group)};
