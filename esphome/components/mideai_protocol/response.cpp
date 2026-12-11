@@ -15,7 +15,7 @@ namespace esphome::mideai_protocol {
 // count the CRC-8, so each is one more there.
 static constexpr size_t STATE_MIN_LENGTH = 17;
 static constexpr size_t STATE_FREEZE_PROTECTION_MIN_LENGTH = 23;  // C-03: byte 21 and the message id
-static constexpr size_t STATE_TARGET_HUMIDITY_MIN_LENGTH = 20;
+static constexpr size_t STATE_TARGET_HUMIDITY_MIN_LENGTH = 21;    // C-27: byte 19 and the message id
 static constexpr size_t STATE_SMART_DRY_MIN_LENGTH = 21;
 static constexpr size_t STATE_COMFORT_MODE_MIN_LENGTH = 24;
 static constexpr size_t STATE_FRESH_FILTER_MIN_LENGTH = 29;

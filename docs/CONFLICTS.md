@@ -45,7 +45,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-24](#c-24) | Set state byte 19: target humidity bit 7 | open |
 | [C-25](#c-25) | A0 queries: frame type 0xA0 or a 0x03 query | decided: frame type 0xA0, short and long |
 | [C-26](#c-26) | Display toggle: byte 1 and the beep | decided: `41 61`, no beep option |
-| [C-27](#c-27) | State response: payload length for target humidity | open |
+| [C-27](#c-27) | State response: payload length for target humidity | decided: 21, as smart dry and Midea's Lua |
 
 ## Responses
 
@@ -372,7 +372,13 @@ beep. Midea's 2024 Lua plugin sends `41 61 …`, also when the buzzer is off; Mi
 20 bytes, as msmart-ng. Byte 19 of a 20-byte payload would be the message id (C-03); smart dry, the same byte,
 needs 21.
 
-- Tests: none yet.
+- Tests: `MideaLanStateTest.TargetHumidityNeedsMessageId`.
+- msmart-ng's payload keeps the message id, and it reads byte 19 from 20 bytes and byte 21 from 22: the same
+  flaw as in C-03.
+- Midea's 2024 Lua plugin reads byte 19 (bit 7 as `swingLRUnderSwitch`) once the data has 21 bytes, as it
+  needs one byte past each field it reads. midea-lan reads smart dry, byte 19, from 22 bytes counting the
+  CRC-8, so 21 here.
+- Decided: 21.
 
 ## Framing
 

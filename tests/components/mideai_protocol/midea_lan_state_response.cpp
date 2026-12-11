@@ -154,6 +154,20 @@ INSTANTIATE_TEST_SUITE_P(Fields, MideaLanStateTailTest,
                                            TailCase{"smart dry", 21, 19, 0x01, &State::smart_dry},
                                            TailCase{"comfort mode", 24, 22, 0x01, &State::comfort_mode}));
 
+// C-27: the payload ends with the message id, so byte 19 of a 20-byte payload is that id, not the target
+// humidity. Smart dry, the same byte, already needs 21 in midea-lan.
+TEST(MideaLanStateTest, TargetHumidityNeedsMessageId) {
+  for (size_t length : {20, 21}) {
+    std::vector<uint8_t> payload(length, 0);
+    payload[0] = 0xC0;
+    payload[19] = 0xC5;  // a message id, or a target of 69 with bit 7
+    State state;
+    Capabilities capabilities;
+    parse_payload(QUERY, payload.data(), payload.size(), state, capabilities);
+    EXPECT_EQ(state.target_humidity, length == 21 ? 0x45 : 0) << length;
+  }
+}
+
 // test_message_query_c0_fresh_filter
 TEST(MideaLanStateTest, FreshFilter) {
   State state;
