@@ -14,6 +14,8 @@ tests first, and its tests fail until it is implemented (D-020).
 
 - Review the YAML entity names (the author tidies them by hand).
 
+- Check the contributing standards again: https://developers.esphome.io/contributing/code/
+
 ## Tests
 
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
