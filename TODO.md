@@ -12,6 +12,8 @@ tests first, and its tests fail until it is implemented (D-020).
   `midea_ac.*` actions renamed to `mideai.*`, and what `transmitter_id` and `display_control: IR` become (D-010).
   Most users run ready-made firmware and never see YAML, so keep it short and say so.
 
+- Review the YAML entity names (the author tidies them by hand).
+
 ## Tests
 
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
