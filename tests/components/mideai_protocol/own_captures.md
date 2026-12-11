@@ -58,6 +58,23 @@ private LAN address in the network status frame, kept as captured.
   unasked, no 0x63, no 0x05 and no 0x04, also not after the change with the remote, which showed up in the
   next poll only. It answers the first poll without any start-up, and never the 0x0D network status. Replies
   come 80 to 96 ms after the request, as the dongle logs them. Frames not kept as tests: none is new.
+- 2026-12-11, for D-018 and D-020: the first flash of mideai, `log_frames: true`, read live from the dongle's
+  `/events`. With `start_on_boot: false` the dongle listened first; `mideai.start` then ran the start-up. The
+  unit was heating at 21 C, follow me lapsed. Then off with the IR remote, a minute later 10 s without power at
+  the Shelly, listening again, start, and on with the remote (heat at 22 C). Shows:
+  - The start-up in the module's order took 2 s; every request was answered, 88 to 104 ms after the request
+    as the dongle logs it, no retries. The unit answers the electronic id query (0x07), which the module's
+    unit never did, with all `FF`: `AA 2A AC 00 00 00 00 00 02 07` and 32 `FF`.
+  - While no module talks to it the unit sends unasked, each frame 6 times every 3.0 s, and stops once it is
+    talked to. From a running unit after the flash: the 0x63 network status query
+    `AA 1E AC 00 00 00 00 00 02 63` + 18 zeros + `C0 CA 47`, then the 0x05 notification
+    `AA 12 AC 00 00 00 00 00 02 05 B5 01 10 06 01 01 C0 AD 00`, and 13 s later the same with `01 02`
+    (`... 06 01 02 C0 F8 B4`). After the power cycle: nothing for about 50 s, then the 0x04 report
+    `AA 19 AC 00 00 00 00 00 02 04 A3 05` + 12 zeros + `5F 2E`, then nothing for over a minute.
+  - So midea's polling from boot is why the cold boot above showed nothing unasked.
+  - The unit lit its Wi-Fi icon after the network status (0x0D), while still off.
+  - Power off and on with the remote showed in the next poll.
+  Frames not kept as tests yet (TODO.md).
 
 ### `own_captures_authors_comfee_unit.cpp`
 

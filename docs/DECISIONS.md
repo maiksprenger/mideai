@@ -279,7 +279,8 @@ misses the first seconds otherwise.
 
 **Start-up**, in the module's order (session 4):
 
-1. Electronic id query (0x07), once. Nothing waits for an answer: the module's unit never answers it.
+1. Electronic id query (0x07), once. Nothing waits for an answer: the module's unit never answers it
+   (authors_first_dimstal_unit does, with all `FF`).
    midea-uart sends it every second until the unit answers, which would hang on that unit.
 2. RAC serial query (0x65), as the module sends it next. Its unit answers with its device type.
 3. Appliance info (0xA0), long form: authors_first_dimstal_unit answers only that one (C-25).
@@ -301,9 +302,10 @@ misses the first seconds otherwise.
 
 authors_first_dimstal_unit sends none of these to ESPHome's midea component: a cold boot, 25 minutes idle and running, and
 a change with the IR remote brought nothing unasked (`own_captures.md`, 2026-12-11). Changes arrive only by
-polling, so polling every `update_interval` stays. Answering 0x63 and echoing 0x05 stay as well, as they cost
-nothing. midea sends none of the module's start-up (0x07, 0x65, A0); whether the unit reports after it is to
-be seen on the first flash of mideai.
+polling, so polling every `update_interval` stays. The first flash of mideai showed why: the unit sends unasked
+only while no module talks to it, each frame 6 times every 3.0 s (0x63 queries and 0x05 B5 notifications from a
+running unit, an 0x04 A3 report after a power cycle), and stops once it is talked to (`own_captures.md`,
+2026-12-11). Answering 0x63 and echoing 0x05 stay, as they cost nothing.
 
 **Sending:** one request at a time, as every project does. A request waits up to `timeout` for its answer,
 is sent again up to `num_attempts` times, then given up. A user command goes ahead of polling, as in

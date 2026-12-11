@@ -34,8 +34,9 @@ tests first, and its tests fail until it is implemented (D-020).
 - Give the network status the dongle's real address and Wi-Fi signal (`Link::set_network_status`), from
   ESPHome's Wi-Fi component when it is there.
 
-- On the first flash of mideai on authors_first_dimstal_unit (D-018): after the module's start-up (0x07, 0x65, A0), does the
-  unit send 0x63, 0x05 notifications or 0x04 reports on its own? With midea's start-up it sends none.
+- Keep the frames of the first flash as tests (`own_captures.md`, 2026-12-11): the electronic id answer of
+  all `FF`, the B5 notification `B5 01 10 06 01 0x` (what is capability 0x0610, and why 01 then 02?), and the
+  all-zero A3 report after a power cycle.
 
 - Follow me in the device layer, as decided in C-22 (`docs/CONFLICTS.md`): set state with the flag, then the
   temperature (`SetFollowMeTemperatureCommand`), resent every 60 s; set state without the flag to switch it
