@@ -20,3 +20,4 @@ mideai:
   num_attempts: 5
   update_interval: 2s
   log_frames: true
+  start_on_boot: false

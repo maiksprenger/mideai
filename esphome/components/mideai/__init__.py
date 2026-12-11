@@ -5,6 +5,7 @@ from esphome.components import uart
 import esphome.config_validation as cv
 from esphome.const import (
     CONF_DATA,
+    CONF_ID,
     CONF_NUM_ATTEMPTS,
     CONF_TIMEOUT,
     CONF_UPDATE_INTERVAL,
@@ -18,6 +19,7 @@ AUTO_LOAD = ["mideai_protocol", "mideai_link"]
 CONF_FRAME_GAP = "frame_gap"
 CONF_LOG_FRAMES = "log_frames"
 CONF_MIDEAI_ID = "mideai_id"
+CONF_START_ON_BOOT = "start_on_boot"
 
 mideai_ns = cg.esphome_ns.namespace("mideai")
 Mideai = mideai_ns.class_("Mideai", cg.Component, uart.UARTDevice)
@@ -44,6 +46,8 @@ CONFIG_SCHEMA = (
             ),
             # Log every frame sent and received as hex
             cv.Optional(CONF_LOG_FRAMES, default=False): cv.boolean,
+            # false: only listen after boot, and send nothing until mideai.start
+            cv.Optional(CONF_START_ON_BOOT, default=True): cv.boolean,
         }
     )
     .extend(cv.COMPONENT_SCHEMA)
@@ -67,6 +71,8 @@ async def to_code(config):
     cg.add(var.set_num_attempts(config[CONF_NUM_ATTEMPTS]))
     if config[CONF_LOG_FRAMES]:
         cg.add(var.set_log_frames(True))
+    if not config[CONF_START_ON_BOOT]:
+        cg.add(var.set_start_on_boot(False))
 
 
 def _raw_action_schema():
@@ -91,4 +97,12 @@ automation.register_apply_action(
     "mideai.raw_query",
     _raw_action_schema(),
     automation.ApplyBytes(CONF_DATA, "send_raw_query({})"),
+)
+
+
+# Starts the communication with the unit (start_on_boot: false), or runs the start-up again
+automation.register_apply_action(
+    "mideai.start",
+    cv.maybe_simple_value({cv.GenerateID(): cv.use_id(Mideai)}, key=CONF_ID),
+    automation.ApplyCall("start()"),
 )

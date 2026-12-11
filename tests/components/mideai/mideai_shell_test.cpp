@@ -116,4 +116,23 @@ TEST_F(MideaiShellTest, RawQueryTooLongIsRefused) {
   EXPECT_FALSE(this->mideai_.send_raw_query(body.data(), body.size()));
 }
 
+// start_on_boot: false: setup() sends nothing, the link only listens until start() (D-018).
+TEST_F(MideaiShellTest, WithoutStartOnBootNothingIsSent) {
+  this->mideai_.set_start_on_boot(false);
+  this->setup_();
+  this->loop_through_(1, 3000);
+  EXPECT_TRUE(this->uart_.written.empty());
+}
+
+TEST_F(MideaiShellTest, StartStartsTheStartUp) {
+  this->mideai_.set_start_on_boot(false);
+  this->setup_();
+  this->loop_through_(1, 100);
+  {
+    LoopBlockingGuard clock{nullptr, nullptr, this->t0_ + 100};
+    this->mideai_.start();
+  }
+  EXPECT_EQ(this->uart_.written, bytes_of(GetElectronicIdCommand{}.to_frame()));
+}
+
 }  // namespace esphome::mideai::testing

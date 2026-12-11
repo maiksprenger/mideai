@@ -194,6 +194,8 @@ class Link {
   uint32_t last_write_at_{0};
   uint32_t last_write_length_{0};
 
+  // Set by start(): until then the link sends nothing, it only listens
+  bool running_{false};
   Step step_{Step::STEP_IDLE};
   uint32_t last_state_poll_at_{0};
   uint32_t last_power_poll_at_{0};

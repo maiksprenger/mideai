@@ -16,8 +16,11 @@ static constexpr size_t READ_CHUNK = 64;
 
 void Mideai::setup() {
   this->link_.configure(this->config_);
-  this->link_.start(App.get_loop_component_start_time());
+  if (this->start_on_boot_)
+    this->start();
 }
+
+void Mideai::start() { this->link_.start(App.get_loop_component_start_time()); }
 
 void Mideai::loop() {
   const uint32_t now = App.get_loop_component_start_time();
@@ -41,9 +44,11 @@ void Mideai::dump_config() {
                 "  Attempts: %u\n"
                 "  Update interval: %" PRIu32 " ms\n"
                 "  Power polling: %s\n"
-                "  Log frames: %s",
+                "  Log frames: %s\n"
+                "  Start on boot: %s",
                 this->config_.timeout_ms, this->config_.frame_gap_ms, this->config_.num_attempts,
-                this->config_.update_interval_ms, YESNO(this->config_.poll_power), YESNO(this->log_frames_));
+                this->config_.update_interval_ms, YESNO(this->config_.poll_power), YESNO(this->log_frames_),
+                YESNO(this->start_on_boot_));
 }
 
 float Mideai::get_setup_priority() const { return setup_priority::DATA; }
@@ -54,6 +59,7 @@ void Mideai::set_num_attempts(uint8_t num_attempts) { this->config_.num_attempts
 void Mideai::set_update_interval(uint32_t update_interval_ms) { this->config_.update_interval_ms = update_interval_ms; }
 void Mideai::set_poll_power(bool poll_power) { this->config_.poll_power = poll_power; }
 void Mideai::set_log_frames(bool log_frames) { this->log_frames_ = log_frames; }
+void Mideai::set_start_on_boot(bool start_on_boot) { this->start_on_boot_ = start_on_boot; }
 
 bool Mideai::send_raw_frame(const uint8_t *data, size_t length) {
   mideai_protocol::Frame frame;

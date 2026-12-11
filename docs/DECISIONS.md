@@ -254,6 +254,7 @@ mideai:
   num_attempts: 3         # 1 to 10
   update_interval: 1s
   log_frames: true
+  start_on_boot: true     # false: only listen after boot, send nothing until mideai.start
 
 esphome:
   on_boot:
@@ -262,12 +263,19 @@ esphome:
       - mideai.raw_frame: [0xAA, 0x0B, 0xAC, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00]
       # A query body: message id and CRC-8 added, waits for its answer
       - mideai.raw_query: [0x41, 0x21, 0x01, 0x45]
+      # Starts the communication (start_on_boot: false), or runs the start-up again
+      - mideai.start: authors_first_dimstal_unit
 
 climate:
   - platform: mideai
     mideai_id: authors_first_dimstal_unit
     name: authors_first_dimstal_unit
 ```
+
+With `start_on_boot: false` the hub only listens after boot: it logs and parses what the unit sends and sends
+nothing, not even the answers to 0x63 and 0x05, until `mideai.start`. That shows what a unit sends on its own after
+its boot, and lets a test connect to the log before the start-up runs; the dongle boots with the unit, so the log
+misses the first seconds otherwise.
 
 **Start-up**, in the module's order (session 4):
 

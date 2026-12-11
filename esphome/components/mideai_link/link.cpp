@@ -13,6 +13,7 @@ Link::Link(LinkListener *listener, const LinkConfig &config) : listener_(listene
 void Link::configure(const LinkConfig &config) { this->config_ = config; }
 
 void Link::start(uint32_t now) {
+  this->running_ = true;
   this->step_ = Step::STEP_ELECTRONIC_ID;
   this->waiting_ = false;
   this->state_polled_ = false;
@@ -34,6 +35,9 @@ void Link::receive(const uint8_t *data, size_t length, uint32_t now) {
 void Link::loop(uint32_t now) {
   if (this->reader_.length() != 0 && passed_(now, this->last_byte_at_, this->config_.line_quiet_ms))
     this->give_up_partial_frame_(now);
+  // Until start() the link only listens
+  if (!this->running_)
+    return;
 
   if (this->waiting_) {
     // The timeout counts from the end of the frame, and waits on while an answer is coming in
@@ -172,11 +176,12 @@ bool Link::handle_frame_(const uint8_t *frame, size_t length, uint32_t now) {
     return false;
 
   const auto type = static_cast<FrameType>(frame[FRAME_TYPE_INDEX]);
-  // What the unit sends unasked is answered at once, outside the queue and without frame_gap (D-018)
-  if (type == FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY) {
+  // What the unit sends unasked is answered at once, outside the queue and without frame_gap (D-018), once
+  // started
+  if (type == FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY && this->running_) {
     mideai_protocol::Frame answer = this->network_status_(true).to_frame();
     this->write_(answer.data.data(), answer.size, now);
-  } else if (type == FrameType::FRAME_TYPE_NOTIFY) {
+  } else if (type == FrameType::FRAME_TYPE_NOTIFY && this->running_) {
     this->write_(frame, length, now);
   } else if (type == FrameType::FRAME_TYPE_QUERY_APPLIANCE) {
     mideai_protocol::parse_appliance_info(frame, length, this->appliance_info_);

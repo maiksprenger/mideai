@@ -29,6 +29,7 @@ def test_defaults(
     assert "ac->set_num_attempts(3);" in main_cpp
     assert main_cpp.count("ac->set_update_interval(1000);") == 1
     assert "set_log_frames" not in main_cpp
+    assert "set_start_on_boot" not in main_cpp
 
 
 def test_settings(
@@ -43,6 +44,7 @@ def test_settings(
     assert "ac->set_num_attempts(5);" in main_cpp
     assert "ac->set_update_interval(2000);" in main_cpp
     assert "ac->set_log_frames(true);" in main_cpp
+    assert "ac->set_start_on_boot(false);" in main_cpp
 
 
 def test_raw_actions(
@@ -59,6 +61,7 @@ def test_raw_actions(
         in main_cpp
     )
     assert "{0x41, 0x21, 0x01, 0x45}" in main_cpp
+    assert "ac->start();" in main_cpp
 
 
 @pytest.mark.parametrize(

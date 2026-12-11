@@ -25,6 +25,10 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   void set_update_interval(uint32_t update_interval_ms);
   void set_poll_power(bool poll_power);
   void set_log_frames(bool log_frames);
+  // false: the link only listens after boot, until start() (D-018)
+  void set_start_on_boot(bool start_on_boot);
+  // Starts the communication with the unit, or runs the start-up again
+  void start();
 
   // raw_frame: sends the bytes as they are, ahead of polling. False when the queue is full.
   bool send_raw_frame(const uint8_t *data, size_t length);
@@ -46,6 +50,7 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   mideai_link::LinkConfig config_{};
   mideai_link::Link link_{this};
   bool log_frames_{false};
+  bool start_on_boot_{true};
 };
 
 }  // namespace esphome::mideai
