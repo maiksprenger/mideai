@@ -10,8 +10,8 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ## Features
 
-- 100% test coverage, and CI
-- native ESPhome component
+- 100% test coverage, CI, tested against hundreds of traces from other projects and our own
+- native and modern ESPhome component
 - iECO support
 - all data available that we're aware of, e.g.
   . actual and target outside fan speed,
@@ -19,7 +19,6 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
   . temperature readings in tenths of degrees
   . auto-off/-on timers set via remote (let me know if you want to also be able to set them)
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
-- Runs on ESP32 (Arduino and ESP-IDF) and ESP8266, as `midea` does
 
 ## Development
 
@@ -33,6 +32,8 @@ script/test        # build and run the C++ unit tests with ESPHome's runner
 script/coverage    # the same tests, measured: fails below 100% of lines and branches
 script/lint        # ruff and clang-format, using ESPHome's configs
 ```
+
+Runs on ESP32 (Arduino and ESP-IDF) and ESP8266, as `midea` does
 
 ## Standing on the shoulders of giants
 
