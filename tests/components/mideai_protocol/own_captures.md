@@ -75,6 +75,13 @@ private LAN address in the network status frame, kept as captured.
   - The unit lit its Wi-Fi icon after the network status (0x0D), while still off.
   - Power off and on with the remote showed in the next poll.
   Frames not kept as tests yet (TODO.md).
+- 2026-12-11, the climate entity's first test: mideai with `climate: platform: mideai`, driven from Home
+  Assistant, the unit heating at 16 C (set with the remote just before) with follow me still on. Autoconf
+  offered 16 to 30 C, heat/cool, cool, heat and dry, swing both ways, boost, eco and freeze protection. Each
+  change went out as set state and was answered in 90 to 100 ms, and the next poll agreed: 21.5 C (`95`),
+  fan low (40), swing vertical (`3C`), boost (turbo bit), no preset, off (the unit also dropped follow me),
+  heat at 16 C in one call (sent as `80`, answered `81` with byte 13 = 4), then 22 C, fan auto, swing off.
+  No warnings.
 
 ### `own_captures_authors_comfee_unit.cpp`
 
