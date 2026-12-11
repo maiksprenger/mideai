@@ -243,9 +243,31 @@ Frame SetStateCommand::to_frame(uint8_t message_id) const {
 
 Frame GetStateReportCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
-Frame GetElectronicIdCommand::to_frame() const { return {}; }
+// One zero byte, no message id or CRC-8. The header (byte 3, byte 6, version) as the original module, C-20.
+Frame GetElectronicIdCommand::to_frame() const {
+  const uint8_t payload[] = {0x00};
+  return build_frame(DeviceType::DEVICE_TYPE_ANY, FrameType::FRAME_TYPE_ELECTRONIC_ID, payload, sizeof(payload));
+}
 
-Frame NetworkStatusCommand::to_frame() const { return {}; }
+// The 20 data bytes documented in command.h, with no message id or CRC-8 (C-21).
+Frame NetworkStatusCommand::to_frame() const {
+  std::array<uint8_t, 20> payload{};
+  payload[0] = 0x01;  // Wi-Fi module
+  payload[1] = 0x01;  // client mode
+  payload[2] = this->signal_strength;
+  // IP address, last octet first
+  payload[3] = this->ip[3];
+  payload[4] = this->ip[2];
+  payload[5] = this->ip[1];
+  payload[6] = this->ip[0];
+  payload[7] = 0xFF;   // no RF
+  payload[8] = 0x00;   // router connected
+  payload[9] = 0x01;   // cloud not connected
+  payload[10] = 0x01;  // a local client is connected
+  payload[11] = 0x01;  // one local TCP connection
+  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, FrameType::FRAME_TYPE_NETWORK_STATUS, payload.data(),
+                     payload.size());
+}
 
 Frame GetApplianceInfoCommand::to_frame() const { return {}; }
 
