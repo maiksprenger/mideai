@@ -12,6 +12,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - iECO support
 - all data available that we're aware of (e.g. actual and target outside fan speed)
 - Energy readings in decimal and BCD
+- Temperature readings in tenths of degrees
 - Follow me support via UART, no infrared necessary
 - Reading timers set via remote. Happy to add support for writing timers from ESPHome if that's useful
 

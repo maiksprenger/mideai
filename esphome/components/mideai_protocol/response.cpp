@@ -142,19 +142,16 @@ bool parse_appliance_info(const uint8_t *frame, size_t length, ApplianceInfo &in
   return true;
 }
 
-// A temperature byte is half degrees above -25, and a nibble of tenths. 0xFF is unknown. In Fahrenheit
-// the tenths only round to the half degree (CONFLICT C-01: midea-lan adds them in Fahrenheit too).
-static float parse_state_temperature(uint8_t raw, uint8_t tenths, bool fahrenheit) {
+// A temperature byte is half degrees Celsius above -25, and a nibble of tenths, which repeats the half degree:
+// x.5 comes with tenths 5 to 9. 0xFF is unknown. Both stay Celsius when the unit shows Fahrenheit (C-01).
+static float parse_state_temperature(uint8_t raw, uint8_t tenths) {
   if (raw == 0xFF)
     return NAN;
   float temperature = (static_cast<int>(raw) - 50) / 2.0f;
+  if (tenths == 0)
+    return temperature;
   float sign = temperature >= 0 ? 1.0f : -1.0f;
-  float whole = std::trunc(temperature);
-  if (!fahrenheit && tenths != 0)
-    return whole + sign * tenths / 10.0f;
-  if (tenths >= 5)
-    return whole + sign * 0.5f;
-  return temperature;
+  return std::trunc(temperature) + sign * tenths / 10.0f;
 }
 
 void parse_state(const uint8_t *payload, size_t length, State &state) {
@@ -191,8 +188,8 @@ void parse_state(const uint8_t *payload, size_t length, State &state) {
   state.sleep = payload[10] & 0x01;
   state.fahrenheit = payload[10] & 0x04;
 
-  state.indoor_temperature = parse_state_temperature(payload[11], payload[15] & 0x0F, state.fahrenheit);
-  state.outdoor_temperature = parse_state_temperature(payload[12], payload[15] >> 4, state.fahrenheit);
+  state.indoor_temperature = parse_state_temperature(payload[11], payload[15] & 0x0F);
+  state.outdoor_temperature = parse_state_temperature(payload[12], payload[15] >> 4);
 
   state.filter_alert = payload[13] & 0x20;
   state.fresh_filter_timeout = payload[13] & 0x40;
@@ -465,7 +462,7 @@ void parse_status_payload(const uint8_t *data, size_t length, State &state, cons
     if (length > STATUS_TEMPERATURE_MIN_LENGTH) {
       const uint8_t raw = data[1];
       const float target = ((raw & 0x3E) >> 1) + 12.0f + ((raw & 0x40) ? 0.5f : 0.0f);
-      const float indoor = parse_state_temperature(data[40], data[41] & 0x0F, false);
+      const float indoor = parse_state_temperature(data[40], data[41] & 0x0F);
       if (temperature_in_range(target))
         state.target_temperature = target;
       if (!std::isnan(indoor) && temperature_in_range(indoor))
@@ -768,8 +765,8 @@ void parse_sensor_report(const uint8_t *payload, size_t length, State &state) {
   if (length < 17)
     return;
   const uint8_t tenths = length >= 20 ? payload[18] : 0;
-  state.indoor_temperature = parse_state_temperature(payload[13], tenths & 0x0F, false);
-  state.outdoor_temperature = parse_state_temperature(payload[14], tenths >> 4, false);
+  state.indoor_temperature = parse_state_temperature(payload[13], tenths & 0x0F);
+  state.outdoor_temperature = parse_state_temperature(payload[14], tenths >> 4);
   if (length > 17)
     state.indoor_humidity = payload[17];  // 0 when there is no sensor
 }

@@ -19,7 +19,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 
 | Id | What | Status |
 |---|---|---|
-| [C-01](#c-01) | State response: temperature tenths in Fahrenheit | open |
+| [C-01](#c-01) | State response: temperature tenths in Fahrenheit | decided: tenths in both, as midea-lan |
 | [C-02](#c-02) | State response: low target temperature extension | open |
 | [C-03](#c-03) | State response: payload length for freeze protection | open |
 | [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
@@ -54,7 +54,17 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 and outdoor temperatures whatever the unit. msmart-ng adds them only in Celsius; in Fahrenheit it rounds to
 the half degree when the tenths are 5 or more.
 
-- Tests: `MideaLanStateTest.Temperatures`.
+- Tests: `MideaLanStateTest.Temperatures`, `OwnCapturesHaupthausTest.TemperaturesInFahrenheit`.
+- msmart-ng took its rule from MideaUART (2022). Neither says why; no Fahrenheit frame with tenths was found
+  in their issues. Midea's 2024 Lua plugin adds the tenths whatever the unit, but to the half degree:
+  (byte - 50) / 2 + tenths / 10.
+- Haupthaus and Schlafhaus, about 520 state frames in Celsius: a byte of x.5 comes with tenths 5 to 9, x.0 with
+  0 to 4. So the tenths replace the half degree (20.7 °C, not 20.5 + 0.7), as midea-lan, msmart-ng and
+  MideaUART read them in Celsius; the Lua's sum would be wrong.
+- Haupthaus, 2026-12-11: with the Fahrenheit bit set for a minute, bytes 11, 12 and 15 were the same as in
+  Celsius (indoor 20.5 °C, outdoor 0.6 to 0.8 °C). The temperatures stay Celsius with tenths; the bit only
+  changes the display. MideaUART's rule would drop the tenths in Fahrenheit.
+- Decided: the whole degree and the tenths in both units, as midea-lan.
 
 ### C-02
 

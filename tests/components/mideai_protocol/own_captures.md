@@ -45,6 +45,8 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-11, for C-26, listening at the unit: set state with the beep bit beeps with the display on and is
   silent with it off; without the beep bit it is silent. The display toggle `41 61` switches the display off
   silently and on with a beep. Frames not kept as tests: the beep is only heard.
+- 2026-12-11, for C-01: set state with the Fahrenheit bit, a minute of state frames, then back to Celsius.
+  `TemperaturesInFahrenheit` keeps one frame from each.
 
 ### `own_captures_schlafhaus.cpp`
 

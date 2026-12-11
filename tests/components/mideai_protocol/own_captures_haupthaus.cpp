@@ -312,4 +312,17 @@ TEST(OwnCapturesHaupthausTest, ApplianceInfo) {
   EXPECT_EQ(info.subtype, 0x0008);
 }
 
+// C-01: the same temperatures with the display in Celsius and in Fahrenheit, 2026-12-11. Byte 10 has the
+// Fahrenheit bit in the second frame only; bytes 11, 12 and 15 stay Celsius with tenths.
+TEST(OwnCapturesHaupthausTest, TemperaturesInFahrenheit) {
+  for (const char *hex : {"aa23ac00000000000203c00184667f7f00008000005b3308008500000000000000fb5c91",
+                          "aa23ac00000000000202c00184667f7f00008000045b3308008500000000000000449f02"}) {
+    State state;
+    ASSERT_EQ(parse(hex, state).type, ResponseType::RESPONSE_TYPE_STATE) << hex;
+    EXPECT_EQ(state.fahrenheit, from_hex(hex)[20] == 0x04) << hex;
+    EXPECT_NEAR(state.indoor_temperature, 20.5f, 0.001f) << hex;
+    EXPECT_NEAR(state.outdoor_temperature, 0.8f, 0.001f) << hex;
+  }
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures
