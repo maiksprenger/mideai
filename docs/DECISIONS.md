@@ -284,7 +284,11 @@ climate:
 - Everything else the unit sends unasked (0x04 reports A1, A2, A3, A5, A6) is parsed into the state and not
   answered. MideaUART ignores them.
 
-Whether Haupthaus and Schlafhaus send these at all is to be seen in a capture from a cold boot.
+Haupthaus sends none of these to ESPHome's midea component: a cold boot, 25 minutes idle and running, and
+a change with the IR remote brought nothing unasked (`own_captures.md`, 2026-12-11). Changes arrive only by
+polling, so polling every `update_interval` stays. Answering 0x63 and echoing 0x05 stay as well, as they cost
+nothing. midea sends none of the module's start-up (0x07, 0x65, A0); whether the unit reports after it is to
+be seen on the first flash of mideai.
 
 **Sending:** one request at a time, as every project does. A request waits up to `timeout` for its answer,
 is sent again up to `num_attempts` times, then given up. A user command goes ahead of polling, as in

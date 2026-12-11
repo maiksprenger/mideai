@@ -24,9 +24,8 @@ Open work that is not a failing test.
 
 ## Features
 
-- Capture a cold boot of Haupthaus with the current `midea` firmware and `uart: debug:` (D-018): does the unit
-  send 0x63, 0x05 notifications (A0, B5) and 0x04 reports (A1 to A6) on its own, and does a change made with the
-  remote show up without a state query?
+- On the first flash of mideai on Haupthaus (D-018): after the module's start-up (0x07, 0x65, A0), does the
+  unit send 0x63, 0x05 notifications or 0x04 reports on its own? With midea's start-up it sends none.
 
 - Follow me in the device layer, as decided in C-22 (`docs/CONFLICTS.md`): set state with the flag, then the
   temperature (`SetFollowMeTemperatureCommand`), resent every 60 s; set state without the flag to switch it

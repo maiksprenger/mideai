@@ -50,6 +50,14 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-11, for C-02 and C-03: state frames logged while frost protection was switched on with the remote
   (by lowering the target below 16 C) and off again (target 20 C). Nothing was sent. `FrostProtection` keeps
   one frame from each.
+- 2026-12-11, for D-018: a cold boot with ESPHome's midea component and `uart: debug:`. The unit was in heat,
+  switched off through Home Assistant, a minute later cut off at the Shelly for 30 s, then left idle for
+  5 minutes, switched back to heat, and run for 20 minutes. Later, 22 C to 21 C with the IR remote and back.
+  The dongle restarts with the unit, so the first 9 s after power-on are not in the log. Nothing else was
+  sent; the dongle polled the state every second and group 4 every 30 s. Shows: the unit sends nothing
+  unasked, no 0x63, no 0x05 and no 0x04, also not after the change with the remote, which showed up in the
+  next poll only. It answers the first poll without any start-up, and never the 0x0D network status. Replies
+  come 80 to 96 ms after the request, as the dongle logs them. Frames not kept as tests: none is new.
 
 ### `own_captures_schlafhaus.cpp`
 
