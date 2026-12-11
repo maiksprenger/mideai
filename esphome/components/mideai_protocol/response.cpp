@@ -45,6 +45,7 @@ static bool is_response_without_crc(FrameType frame_type, uint8_t response_id) {
     case FrameType::FRAME_TYPE_ELECTRONIC_ID:
     case FrameType::FRAME_TYPE_NETWORK_STATUS:
     case FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY:
+    case FrameType::FRAME_TYPE_RAC_SERIAL:
     case FrameType::FRAME_TYPE_QUERY_APPLIANCE:
       return true;
     default:

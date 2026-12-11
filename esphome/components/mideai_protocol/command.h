@@ -258,6 +258,14 @@ struct GetElectronicIdCommand {
   Frame to_frame() const;
 };
 
+// The RAC serial query (frame type 0x65, device type 0xFF), as the original Midea Wi-Fi module sends it at start,
+// after the electronic id query (blaueis-hvacshark-traces, session 4): 20 zero bytes, no message id or CRC-8.
+// blaueis-hvacshark describes it as the serial number query of multi-split units, where the 0x07 query gets no
+// answer. The unit answers with frame type 0x65 and its device type.
+struct GetRacSerialCommand {
+  Frame to_frame() const;
+};
+
 // The dongle's network status (frame type 0x0D), sent at start, every 2 minutes and on the unit's network
 // status query (0x63). The unit shows the Wi-Fi symbol while it gets one at least every 2 minutes
 // (node-mideahvac's README:

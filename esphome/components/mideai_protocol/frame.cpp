@@ -49,6 +49,7 @@ uint8_t header_byte3(FrameType frame_type, uint8_t length, uint8_t device_type) 
     case FrameType::FRAME_TYPE_ELECTRONIC_ID:
     case FrameType::FRAME_TYPE_NETWORK_STATUS:
     case FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY:
+    case FrameType::FRAME_TYPE_RAC_SERIAL:
       return length ^ device_type;
     default:
       return 0;
@@ -65,8 +66,8 @@ Frame build_frame(DeviceType device_type, FrameType frame_type, const uint8_t *p
   frame.data[1] = static_cast<uint8_t>(frame.size - 1);
   frame.data[2] = static_cast<uint8_t>(device_type);
   frame.data[3] = header_byte3(frame_type, frame.data[1], frame.data[2]);
-  // Byte 6: 1 in the electronic id query, as the original module sends it (C-20); 0 otherwise
-  if (frame_type == FrameType::FRAME_TYPE_ELECTRONIC_ID)
+  // Byte 6: 1 in the electronic id and RAC serial queries, as the original module sends them (C-20); 0 otherwise
+  if (frame_type == FrameType::FRAME_TYPE_ELECTRONIC_ID || frame_type == FrameType::FRAME_TYPE_RAC_SERIAL)
     frame.data[6] = 1;
   frame.data[8] = header_protocol_version(frame_type, payload, length);
   frame.data[9] = static_cast<uint8_t>(frame_type);

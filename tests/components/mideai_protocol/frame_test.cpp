@@ -7,6 +7,7 @@
 
 #include "esphome/components/mideai_protocol/command.h"
 #include "esphome/components/mideai_protocol/frame.h"
+#include "esphome/components/mideai_protocol/response.h"
 #include "test_helpers.h"
 
 namespace esphome::mideai_protocol::testing {
@@ -108,6 +109,26 @@ TEST(FrameTest, ElectronicIdAsTheOriginalModule) {
   const uint8_t payload[] = {0x00};
   Frame frame = build_frame(DeviceType::DEVICE_TYPE_ANY, FrameType::FRAME_TYPE_ELECTRONIC_ID, payload, 1);
   EXPECT_EQ(to_hex(to_vector(frame)), "aa0bfff400000100000700fa");
+}
+
+// The module's RAC serial query, byte for byte (session 4 at 15.35 s): 20 zero bytes, no message id or CRC-8,
+// addressed to any appliance, with byte 3 and byte 6 as in its electronic id query.
+TEST(FrameTest, RacSerialAsTheOriginalModule) {
+  EXPECT_EQ(to_hex(to_vector(GetRacSerialCommand{}.to_frame())), "aa1effe1000001000065"
+                                                                 "0000000000000000000000000000000000000000"
+                                                                 "9c");
+}
+
+// The unit's answer to it (session 4 at 15.43 s): device type 0xAC, no CRC-8. Valid, nothing to decode.
+TEST(FrameTest, RacSerialAnswerIsAccepted) {
+  const std::vector<uint8_t> frame = from_hex("aa20ac00000000000265"
+                                              "00ac0000000000000000000000000000000000000000"
+                                              "21");
+  State state;
+  Capabilities capabilities;
+  ParseResult result = parse_frame(frame.data(), frame.size(), state, capabilities);
+  EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
+  EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_OTHER);
 }
 
 // C-17: byte 3 as the original Midea module sends it (blaueis-hvacshark-traces): 0 in commands and

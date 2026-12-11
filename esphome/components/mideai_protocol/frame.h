@@ -11,7 +11,7 @@
 //   [1]     length of everything after the start byte, checksum included
 //   [2]     device type
 //   [3]     0, or the length XOR the device type in the dongle's own frames (header_byte3, C-17)
-//   [4..7]  zero, except [6] = 1 in the electronic id query (C-20)
+//   [4..7]  zero, except [6] = 1 in the electronic id and RAC serial queries (C-20)
 //   [8]     protocol version, by command (header_protocol_version, C-16)
 //   [9]     frame type
 //   [10..]  payload
@@ -44,6 +44,7 @@ enum class FrameType : uint8_t {
   FRAME_TYPE_ELECTRONIC_ID = 0x07,         // node-mideahvac; no message id or CRC
   FRAME_TYPE_NETWORK_STATUS = 0x0D,        // sent by the dongle; no message id or CRC
   FRAME_TYPE_NETWORK_STATUS_QUERY = 0x63,  // sent by the unit, asking for a network status
+  FRAME_TYPE_RAC_SERIAL = 0x65,            // sent by the Midea module at start; no message id or CRC
   FRAME_TYPE_QUERY_APPLIANCE = 0xA0,       // appliance info; its payload has no message id or CRC
 };
 

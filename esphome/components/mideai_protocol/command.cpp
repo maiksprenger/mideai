@@ -265,6 +265,12 @@ Frame GetElectronicIdCommand::to_frame() const {
   return build_frame(DeviceType::DEVICE_TYPE_ANY, FrameType::FRAME_TYPE_ELECTRONIC_ID, payload, sizeof(payload));
 }
 
+// 20 zero bytes, no message id or CRC-8. The header (byte 3, byte 6, version) as the module's electronic id query.
+Frame GetRacSerialCommand::to_frame() const {
+  const std::array<uint8_t, 20> payload{};
+  return build_frame(DeviceType::DEVICE_TYPE_ANY, FrameType::FRAME_TYPE_RAC_SERIAL, payload.data(), payload.size());
+}
+
 // The 20 data bytes documented in command.h, with no message id or CRC-8 (C-21).
 Frame NetworkStatusCommand::to_frame() const {
   std::array<uint8_t, 20> payload{};
