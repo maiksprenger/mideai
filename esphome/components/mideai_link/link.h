@@ -12,6 +12,7 @@
 #include "esphome/components/mideai_protocol/frame.h"
 #include "esphome/components/mideai_protocol/response.h"
 #include "esphome/components/mideai_protocol/state.h"
+#include "esphome/core/frame_reader.h"
 
 namespace esphome::mideai_link {
 
@@ -32,6 +33,16 @@ constexpr uint32_t wire_time_ms(size_t length) { return (length * 10 * 1000 + BA
 
 // How many requests of the user (commands, raw frames) can wait at once.
 static constexpr size_t REQUEST_QUEUE_SIZE = 4;
+
+// The length rule for the frame reader (D-014): the length byte counts every byte after the start byte, so a
+// frame is the length byte plus one.
+struct MideaFrameLength {
+  static constexpr size_t KNOWN_AT = 2;
+  static constexpr size_t get(const uint8_t *buf) { return static_cast<size_t>(buf[1]) + 1; }
+};
+using MideaFrameReader = LengthFrameReader<mideai_protocol::MAX_FRAME_LENGTH,
+                                           FrameFormat<FrameHeader<mideai_protocol::FRAME_START>, MideaFrameLength,
+                                                       FrameMinLength<mideai_protocol::FRAME_HEADER_LENGTH + 1>>>;
 
 struct LinkConfig {
   // How long to wait for an answer, from the end of the sent frame (D-018).
@@ -115,11 +126,77 @@ class Link {
   bool busy() const;
 
  protected:
+  // What a request is for, so its end can move the start-up on.
+  enum class Purpose : uint8_t {
+    PURPOSE_USER,
+    PURPOSE_START_UP,
+    PURPOSE_POLL,
+  };
+  enum class Step : uint8_t {
+    STEP_IDLE,  // not started
+    STEP_ELECTRONIC_ID,
+    STEP_RAC_SERIAL,
+    STEP_APPLIANCE_INFO,
+    STEP_NETWORK_STATUS,
+    STEP_CAPABILITIES,
+    STEP_CAPABILITIES_2,
+    STEP_DONE,
+  };
+  struct Request {
+    Frame frame{};
+    bool expects_answer{true};
+    Purpose purpose{Purpose::PURPOSE_USER};
+  };
+
+  // The next request due, if any: the user's first, then the start-up, then polling.
+  bool next_request_(uint32_t now, Request &request);
+  void send_(const Request &request, uint32_t now);
+  void write_(const uint8_t *data, size_t length, uint32_t now);
+  void finish_(RequestResult result, uint32_t reply_ms);
+  bool handle_frame_(const uint8_t *frame, size_t length, uint32_t now);
+  // Whether a valid frame from the unit answers the request waiting: the same frame type and, for commands and
+  // queries, the reply that request gets (C0 to set state and the state query, C1 with the same group to a
+  // group query, the same id to the rest). A late answer to an earlier request does not end the wait.
+  bool answers_current_(const uint8_t *frame, size_t length) const;
+  // The partial frame has had no new byte for line_quiet_ms: search it for frames, then drop it.
+  void give_up_partial_frame_(uint32_t now);
+  // Whether `elapsed` ms have passed since `since`, written to work across the clock's wrap.
+  static bool passed_(uint32_t now, uint32_t since, uint32_t elapsed) { return now - since >= elapsed; }
+  NetworkStatusCommand network_status_(bool answer) const;
+
   LinkListener *listener_;
   LinkConfig config_;
   State state_{};
   Capabilities capabilities_{};
   ApplianceInfo appliance_info_{};
+  NetworkStatusCommand network_status_command_{};
+
+  MideaFrameReader reader_{};
+  uint32_t last_byte_at_{0};
+
+  Request queue_[REQUEST_QUEUE_SIZE]{};
+  size_t queue_head_{0};
+  size_t queue_count_{0};
+
+  // The request on the wire or waiting for its answer
+  Request current_{};
+  bool waiting_{false};
+  uint8_t attempts_{0};
+  uint32_t current_sent_at_{0};
+
+  // The last frame written, for frame_gap
+  bool sent_any_{false};
+  uint32_t last_write_at_{0};
+  uint32_t last_write_length_{0};
+
+  Step step_{Step::STEP_IDLE};
+  uint32_t last_state_poll_at_{0};
+  uint32_t last_power_poll_at_{0};
+  uint32_t last_network_status_at_{0};
+  bool state_polled_{false};
+  bool power_polled_{false};
+
+  uint8_t message_id_{0};
 };
 
 }  // namespace esphome::mideai_link

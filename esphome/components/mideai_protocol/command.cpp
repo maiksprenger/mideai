@@ -287,8 +287,9 @@ Frame NetworkStatusCommand::to_frame() const {
   payload[9] = 0x01;   // cloud not connected
   payload[10] = 0x01;  // a local client is connected
   payload[11] = 0x01;  // one local TCP connection
-  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, FrameType::FRAME_TYPE_NETWORK_STATUS, payload.data(),
-                     payload.size());
+  const FrameType type =
+      this->answer ? FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY : FrameType::FRAME_TYPE_NETWORK_STATUS;
+  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, type, payload.data(), payload.size());
 }
 
 Frame GetApplianceInfoCommand::to_frame() const {

@@ -138,4 +138,52 @@ TEST_P(LinkTimingTest, BusyWhileWaiting) {
   EXPECT_FALSE(this->link().busy());
 }
 
+// configure() replaces the settings the link was built with.
+TEST_P(LinkTimingTest, ConfigureReplacesTheSettings) {
+  LinkConfig config;
+  config.frame_gap_ms = 20;
+  this->link().configure(config);
+  EXPECT_EQ(this->link().config().frame_gap_ms, 20u);
+  this->start();
+  this->run_until(this->end_of(0) + 20);
+  ASSERT_EQ(this->listener_.written.size(), 2u);
+  EXPECT_EQ(this->listener_.written[1].at, this->end_of(0) + 20);
+}
+
+// A retry keeps the gap too, when the timeout is the shorter of the two.
+TEST_P(LinkTimingTest, RetryWaitsForTheGap) {
+  this->config_.timeout_ms = 100;
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  this->run_until(end + 299);
+  EXPECT_EQ(this->times_of("rac serial").size(), 1u);
+  this->run_until(end + 300);
+  EXPECT_EQ(this->times_of("rac serial").size(), 2u);
+}
+
+// A read with no bytes is not a byte: the line still goes quiet on time.
+TEST_P(LinkTimingTest, EmptyReadDoesNotKeepAPartialFrame) {
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  std::vector<uint8_t> answer = rac_serial_answer();
+  this->unit_sends(end + 290, std::vector<uint8_t>(answer.begin(), answer.begin() + 10));
+  this->unit_sends(end + 320, {});
+  this->run_until(end + 340);
+  EXPECT_EQ(this->times_of("rac serial").size(), 2u);
+}
+
+// A listener needs nothing but write(): the rest have defaults that do nothing.
+TEST_P(LinkTimingTest, ListenerNeedsOnlyWrite) {
+  struct WriteOnly : LinkListener {
+    void write(const uint8_t *data, size_t length) override { this->bytes += length; }
+    size_t bytes{0};
+  } listener;
+  Link link(&listener);
+  link.start(this->t0_);
+  std::vector<uint8_t> state = haupthaus::state();
+  link.receive(state.data(), state.size(), this->t0_ + 10);
+  EXPECT_GT(listener.bytes, 0u);
+  EXPECT_FLOAT_EQ(link.state().target_temperature, 22.0f);
+}
+
 }  // namespace esphome::mideai_link::testing

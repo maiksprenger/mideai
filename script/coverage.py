@@ -150,9 +150,9 @@ def main() -> None:
     for component in args.components:
         result = run_tests(component)
         if result != 0:
+            # Still measured: tests are written first and fail for a while (D-020)
             print(f"{component}: tests failed", file=sys.stderr)
             status = 1
-            continue
         if report(component, args.fail_under, args.html) != 0:
             print(
                 f"{component}: coverage below {args.fail_under}% (D-019)",

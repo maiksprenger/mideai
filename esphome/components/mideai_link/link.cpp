@@ -1,27 +1,252 @@
 #include "link.h"
 
-// Stubs: the interface the tests are written against (D-020). Each is implemented as its tests come up.
-
 namespace esphome::mideai_link {
+
+using mideai_protocol::DeviceType;
+using mideai_protocol::FrameType;
+using mideai_protocol::ParseResult;
+
+static constexpr size_t FRAME_TYPE_INDEX = 9;
 
 Link::Link(LinkListener *listener, const LinkConfig &config) : listener_(listener), config_(config) {}
 
-void Link::configure(const LinkConfig &config) {}
+void Link::configure(const LinkConfig &config) { this->config_ = config; }
 
-void Link::start(uint32_t now) {}
+void Link::start(uint32_t now) {
+  this->step_ = Step::STEP_ELECTRONIC_ID;
+  this->waiting_ = false;
+  this->state_polled_ = false;
+  this->power_polled_ = false;
+  this->reader_.reset();
+  this->loop(now);
+}
 
-void Link::receive(const uint8_t *data, size_t length, uint32_t now) {}
+void Link::receive(const uint8_t *data, size_t length, uint32_t now) {
+  if (length == 0)
+    return;
+  this->last_byte_at_ = now;
+  for (size_t i = 0; i < length; i++) {
+    this->reader_.feed(data[i],
+                       [this, now](const uint8_t *frame, size_t len) { return this->handle_frame_(frame, len, now); });
+  }
+}
 
-void Link::loop(uint32_t now) {}
+void Link::loop(uint32_t now) {
+  if (this->reader_.length() != 0 && passed_(now, this->last_byte_at_, this->config_.line_quiet_ms))
+    this->give_up_partial_frame_(now);
 
-bool Link::request(const Frame &frame, bool expects_answer) { return false; }
+  if (this->waiting_) {
+    // The timeout counts from the end of the frame, and waits on while an answer is coming in
+    const uint32_t wait = wire_time_ms(this->current_.frame.size) + this->config_.timeout_ms;
+    if (this->reader_.length() != 0 || !passed_(now, this->current_sent_at_, wait))
+      return;
+    if (this->attempts_ >= this->config_.num_attempts) {
+      this->finish_(RequestResult::REQUEST_RESULT_GIVEN_UP, 0);
+    } else if (passed_(now, this->last_write_at_,
+                       wire_time_ms(this->last_write_length_) + this->config_.frame_gap_ms)) {
+      this->send_(this->current_, now);
+      return;
+    } else {
+      return;
+    }
+  }
 
-uint8_t Link::next_message_id() { return 0; }
+  if (this->sent_any_ &&
+      !passed_(now, this->last_write_at_, wire_time_ms(this->last_write_length_) + this->config_.frame_gap_ms))
+    return;
+  Request request;
+  if (this->next_request_(now, request)) {
+    this->attempts_ = 0;
+    this->send_(request, now);
+  }
+}
 
-void Link::set_network_status(const NetworkStatusCommand &status) {}
+bool Link::next_request_(uint32_t now, Request &request) {
+  if (this->queue_count_ != 0) {
+    request = this->queue_[this->queue_head_];
+    this->queue_head_ = (this->queue_head_ + 1) % REQUEST_QUEUE_SIZE;
+    this->queue_count_--;
+    return true;
+  }
+  request.purpose = Purpose::PURPOSE_START_UP;
+  request.expects_answer = true;
+  switch (this->step_) {
+    case Step::STEP_IDLE:
+      return false;
+    case Step::STEP_ELECTRONIC_ID:
+      request.frame = mideai_protocol::GetElectronicIdCommand{}.to_frame();
+      request.expects_answer = false;
+      return true;
+    case Step::STEP_RAC_SERIAL:
+      request.frame = mideai_protocol::GetRacSerialCommand{}.to_frame();
+      return true;
+    case Step::STEP_APPLIANCE_INFO:
+      request.frame = mideai_protocol::GetApplianceInfoCommand{}.to_frame();
+      return true;
+    case Step::STEP_NETWORK_STATUS:
+      request.frame = this->network_status_(false).to_frame();
+      request.expects_answer = false;
+      this->last_network_status_at_ = now;
+      return true;
+    case Step::STEP_CAPABILITIES:
+      request.frame = mideai_protocol::GetCapabilitiesCommand{}.to_frame();
+      return true;
+    case Step::STEP_CAPABILITIES_2: {
+      mideai_protocol::GetCapabilitiesCommand command;
+      command.additional = true;
+      request.frame = command.to_frame();
+      return true;
+    }
+    case Step::STEP_DONE:
+      break;
+  }
 
-bool Link::started() const { return false; }
+  request.purpose = Purpose::PURPOSE_POLL;
+  if (passed_(now, this->last_network_status_at_, this->config_.network_status_interval_ms)) {
+    request.frame = this->network_status_(false).to_frame();
+    request.expects_answer = false;
+    this->last_network_status_at_ = now;
+    return true;
+  }
+  if (!this->state_polled_ || passed_(now, this->last_state_poll_at_, this->config_.update_interval_ms)) {
+    request.frame = mideai_protocol::GetStateCommand{}.to_frame(this->next_message_id());
+    this->state_polled_ = true;
+    this->last_state_poll_at_ = now;
+    return true;
+  }
+  if (this->config_.poll_power &&
+      (!this->power_polled_ || passed_(now, this->last_power_poll_at_, this->config_.power_interval_ms))) {
+    mideai_protocol::GetGroupDataCommand command;
+    command.group = 4;
+    request.frame = command.to_frame(this->next_message_id());
+    this->power_polled_ = true;
+    this->last_power_poll_at_ = now;
+    return true;
+  }
+  return false;
+}
 
-bool Link::busy() const { return false; }
+void Link::send_(const Request &request, uint32_t now) {
+  this->current_ = request;
+  this->attempts_++;
+  this->current_sent_at_ = now;
+  this->waiting_ = request.expects_answer;
+  this->write_(request.frame.data.data(), request.frame.size, now);
+  if (!request.expects_answer)
+    this->finish_(RequestResult::REQUEST_RESULT_SENT, 0);
+}
+
+void Link::write_(const uint8_t *data, size_t length, uint32_t now) {
+  this->sent_any_ = true;
+  this->last_write_at_ = now;
+  this->last_write_length_ = length;
+  this->listener_->write(data, length);
+  this->listener_->on_frame(Direction::DIRECTION_SENT, data, length, FrameError::FRAME_ERROR_NONE);
+}
+
+void Link::finish_(RequestResult result, uint32_t reply_ms) {
+  this->waiting_ = false;
+  if (this->current_.purpose == Purpose::PURPOSE_START_UP) {
+    switch (this->step_) {
+      case Step::STEP_CAPABILITIES:
+        this->step_ = result == RequestResult::REQUEST_RESULT_ANSWERED && this->capabilities_.additional_capabilities
+                          ? Step::STEP_CAPABILITIES_2
+                          : Step::STEP_DONE;
+        break;
+      case Step::STEP_CAPABILITIES_2:
+        this->step_ = Step::STEP_DONE;
+        break;
+      default:
+        this->step_ = static_cast<Step>(static_cast<uint8_t>(this->step_) + 1);
+        break;
+    }
+  }
+  this->listener_->on_request_done(this->current_.frame, result, reply_ms);
+}
+
+bool Link::handle_frame_(const uint8_t *frame, size_t length, uint32_t now) {
+  ParseResult result =
+      mideai_protocol::parse_frame(frame, length, this->state_, this->capabilities_, this->config_.parse_options);
+  this->listener_->on_frame(Direction::DIRECTION_RECEIVED, frame, length, result.error);
+  if (result.error != FrameError::FRAME_ERROR_NONE)
+    return false;
+
+  const auto type = static_cast<FrameType>(frame[FRAME_TYPE_INDEX]);
+  // What the unit sends unasked is answered at once, outside the queue and without frame_gap (D-018)
+  if (type == FrameType::FRAME_TYPE_NETWORK_STATUS_QUERY) {
+    mideai_protocol::Frame answer = this->network_status_(true).to_frame();
+    this->write_(answer.data.data(), answer.size, now);
+  } else if (type == FrameType::FRAME_TYPE_NOTIFY) {
+    this->write_(frame, length, now);
+  } else if (type == FrameType::FRAME_TYPE_QUERY_APPLIANCE) {
+    mideai_protocol::parse_appliance_info(frame, length, this->appliance_info_);
+  }
+
+  // A valid frame is never RESPONSE_TYPE_NONE
+  if (result.type != ResponseType::RESPONSE_TYPE_OTHER)
+    this->listener_->on_response(result.type);
+
+  if (this->waiting_ && this->answers_current_(frame, length)) {
+    const uint32_t end = this->current_sent_at_ + wire_time_ms(this->current_.frame.size);
+    this->finish_(RequestResult::REQUEST_RESULT_ANSWERED, now - end);
+  }
+  return true;
+}
+
+bool Link::answers_current_(const uint8_t *frame, size_t length) const {
+  const uint8_t *request = this->current_.frame.data.data();
+  const uint8_t type = request[FRAME_TYPE_INDEX];
+  if (frame[FRAME_TYPE_INDEX] != type)
+    return false;
+  if (type != static_cast<uint8_t>(FrameType::FRAME_TYPE_CONTROL) &&
+      type != static_cast<uint8_t>(FrameType::FRAME_TYPE_QUERY))
+    return true;
+  // Commands and queries: the body starts at byte 10 and ends before the checksum
+  static constexpr size_t BODY = mideai_protocol::FRAME_HEADER_LENGTH;
+  if (length < BODY + 5 || this->current_.frame.size < BODY + 5)
+    return false;
+  const uint8_t asked = request[BODY];
+  const uint8_t reply = frame[BODY];
+  if (asked == 0x41 && request[BODY + 1] == 0x21 && request[BODY + 2] == 0x01) {
+    // The group is 0x40 | its number; group 3 is also answered with a plain 3 (response.cpp)
+    const uint8_t group = request[BODY + 3];
+    const uint8_t answered = frame[BODY + 3];
+    return reply == 0xC1 && frame[BODY + 1] == 0x21 && frame[BODY + 2] == 0x01 &&
+           (answered == group || answered == (group & 0x0F));
+  }
+  if (asked == 0x40 || asked == 0x41)
+    return reply == 0xC0;
+  return reply == asked;
+}
+
+void Link::give_up_partial_frame_(uint32_t now) {
+  this->reader_.flush([this, now](const uint8_t *frame, size_t len) { return this->handle_frame_(frame, len, now); });
+  this->reader_.reset();
+}
+
+NetworkStatusCommand Link::network_status_(bool answer) const {
+  NetworkStatusCommand status = this->network_status_command_;
+  status.answer = answer;
+  return status;
+}
+
+bool Link::request(const Frame &frame, bool expects_answer) {
+  if (this->queue_count_ == REQUEST_QUEUE_SIZE)
+    return false;
+  Request &request = this->queue_[(this->queue_head_ + this->queue_count_) % REQUEST_QUEUE_SIZE];
+  request.frame = frame;
+  request.expects_answer = expects_answer;
+  request.purpose = Purpose::PURPOSE_USER;
+  this->queue_count_++;
+  return true;
+}
+
+uint8_t Link::next_message_id() { return ++this->message_id_; }
+
+void Link::set_network_status(const NetworkStatusCommand &status) { this->network_status_command_ = status; }
+
+bool Link::started() const { return this->step_ == Step::STEP_DONE; }
+
+bool Link::busy() const { return this->waiting_; }
 
 }  // namespace esphome::mideai_link
