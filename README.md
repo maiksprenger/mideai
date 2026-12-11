@@ -23,7 +23,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ## Development
 
-Current state: early alpha, testing not yet possible. First draft of protocol layer is complete, with 400+ tests. The device layer's core and shell pass their tests; coverage of the device layer is not at 100% yet, so CI is red (D-019, D-020).
+Current state: early alpha, testing not yet possible. First flash succeeded, booted up fine. First draft of protocol layer is complete, with 400+ tests. The device layer's core and shell pass their tests; coverage of the device layer is not at 100% yet, so CI is red (D-019, D-020).
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 
