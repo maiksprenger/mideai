@@ -19,6 +19,8 @@ if [ ! -d "$dev/venv" ]; then
 fi
 uv pip install --python "$dev/venv/bin/python" -r "$dev/requirements.txt" -r "$dev/requirements_dev.txt" \
   -r "$dev/requirements_test.txt" -e "$dev"
+# Coverage reports (script/coverage, D-019)
+uv pip install --python "$dev/venv/bin/python" "gcovr==8.9"
 
 # Link our components and tests into the checkout at the paths they will have upstream.
 for component in mideai mideai_protocol; do

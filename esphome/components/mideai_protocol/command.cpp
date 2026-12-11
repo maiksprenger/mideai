@@ -299,17 +299,19 @@ Frame GetApplianceInfoCommand::to_frame() const {
 
 // midea-lan's BB sub-protocol: 0xAA, the length (8 + body), 0x00, 0xFF, 0xFF, the type, the body, a CRC-8
 // of all of it and a checksum of all of it with the CRC-8. No message id.
-static Frame build_sub_protocol_frame(FrameType frame_type, uint8_t type, const uint8_t *body, size_t length) {
+// The body's size is known when compiling, so a body that does not fit is a build error.
+template<size_t N>
+static Frame build_sub_protocol_frame(FrameType frame_type, uint8_t type, const std::array<uint8_t, N> &body) {
+  static_assert(N + 8 <= MAX_FRAME_LENGTH - FRAME_HEADER_LENGTH - 1, "sub-protocol body too long for a frame");
+  constexpr size_t length = N;
   std::array<uint8_t, MAX_FRAME_LENGTH> payload{};
-  if (length + 8 > MAX_FRAME_LENGTH - FRAME_HEADER_LENGTH - 1)
-    return {};
   payload[0] = 0xAA;
   payload[1] = static_cast<uint8_t>(length + 8);
   payload[2] = 0x00;
   payload[3] = 0xFF;
   payload[4] = 0xFF;
   payload[5] = type;
-  std::copy(body, body + length, payload.begin() + 6);
+  std::copy(body.begin(), body.end(), payload.begin() + 6);
   size_t size = 6 + length;
   payload[size] = crc8(payload.data(), size);
   size++;
@@ -321,7 +323,7 @@ static Frame build_sub_protocol_frame(FrameType frame_type, uint8_t type, const 
 }
 
 Frame SubProtocolQueryCommand::to_frame() const {
-  return build_sub_protocol_frame(FrameType::FRAME_TYPE_QUERY, this->query_type, nullptr, 0);
+  return build_sub_protocol_frame(FrameType::FRAME_TYPE_QUERY, this->query_type, std::array<uint8_t, 0>{});
 }
 
 Frame SubProtocolSetCommand::to_frame() const {
@@ -351,7 +353,7 @@ Frame SubProtocolSetCommand::to_frame() const {
   body[23] = 0x66;
   body[25] = (this->eco ? 0x40 : 0) | (this->sn8_flag && this->timer ? 0x04 : 0);
   body[36] = 0x08;
-  return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0x20, body.data(), body.size());
+  return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0x20, body);
 }
 
 Frame SubProtocolFreshAirSetCommand::to_frame() const {
@@ -373,7 +375,7 @@ Frame SubProtocolFreshAirSetCommand::to_frame() const {
   for (size_t i = 12; i < body.size() - 1; i++)
     sum += body[i];
   body[body.size() - 1] = static_cast<uint8_t>(-sum);
-  return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0xC0, body.data(), body.size());
+  return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0xC0, body);
 }
 
 Frame ToggleDisplayCommand::to_frame(uint8_t message_id) const {

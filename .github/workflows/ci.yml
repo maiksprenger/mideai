@@ -21,3 +21,5 @@ jobs:
         run: script/lint
       - name: C++ unit tests
         run: script/test
+      - name: Coverage, 100% of lines and branches (D-019)
+        run: script/coverage

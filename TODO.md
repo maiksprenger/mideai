@@ -13,10 +13,6 @@ Open work that is not a failing test.
 
 ## Tests
 
-- Add `script/coverage` and run it in CI (D-019): the C++ tests built with `--coverage` through ESPHome's
-  runner, gcovr on our own sources, failing below 100% of lines and branches. Measure the protocol layer
-  first and fill what it misses.
-
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
   reset, and some short-frame cases.
 - Port the real frames from midea_ac_lan (group 5 diagnostics, follow me in the state response).

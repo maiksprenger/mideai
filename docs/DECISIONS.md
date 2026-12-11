@@ -307,7 +307,12 @@ than the module's without making a lost frame costly: a request is given up afte
 
 The protocol layer and the device layer are covered by their tests to 100% of lines and branches. Coverage is
 measured, not assumed: `script/coverage` builds the C++ unit tests with `--coverage` through ESPHome's
-runner and reports with gcovr on our own source files only, and fails below 100%. CI runs it.
+runner and reports with gcovr on our own source files only, and fails below 100%. CI runs it, with gcc.
+
+gcc counts more branches than clang: each part of `a && b` and each `?:` in an expression. Both reach 100%
+(clang on macOS, gcc 16 from Homebrew with `CC=gcc-16 CXX=g++-16 script/coverage`); CI's gcc decides. A line
+run by any copy of its function counts (`--merge-lines`): template instances, and the two constructors gcc
+emits on macOS, of which only one is called.
 
 **Why:** the device layer has many paths that real units rarely take (a lost reply, a frame cut in two, a
 command while a poll is in flight), and the tests are mostly written by us rather than ported, so nothing but

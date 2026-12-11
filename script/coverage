@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Measure line and branch coverage of the C++ unit tests and fail below 100% (see docs/DECISIONS.md, D-019).
+# Extra arguments go to script/coverage.py, for example --html /tmp/coverage for a line by line report.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+dev="$root/.esphome-dev"
+[ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
+cd "$dev"
+source venv/bin/activate
+python "$root/script/coverage.py" mideai_protocol mideai "$@"
