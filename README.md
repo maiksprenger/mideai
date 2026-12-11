@@ -15,7 +15,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - all data available that we're aware of (e.g. actual and target outside fan speed)
 - Energy readings in decimal and BCD
 - Temperature readings in tenths of degrees
-- Follow me support via UART, no infrared necessary
+- Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
 - Reading timers set via remote. Happy to add support for writing timers from ESPHome if that's useful
 - Runs on ESP32 (Arduino and ESP-IDF) and ESP8266, as `midea` does
 
