@@ -83,6 +83,11 @@ touch the YAML, so a migration in YAML costs few people little. The hub layout k
 from the entities in the YAML as in the code (ARCHITECTURE.md), lets the device run with no climate entity
 (the first firmware to flash has none) and gives later entities (iECO, energy) a natural home.
 
+**Revised 2026-12-11: `midea` is a floor, not a ceiling.** Everything `midea` offers stays, but where a unit
+can do more (more modes, a wider temperature range, finer fan speeds), `mideai` offers it, from the
+capabilities or from what the protocol can send. Where `midea`'s choices limit that, ours win; the migration
+notes say what differs.
+
 **Behaviour** still follows `midea` where `midea` has it: the same climate modes, presets and custom modes
 (`SILENT`, `TURBO`, `FREEZE_PROTECTION`) and the same actions under the `mideai.` prefix (`mideai.follow_me`,
 `mideai.display_toggle`, `mideai.swing_step`, `mideai.beeper_on`, `mideai.beeper_off`, `mideai.power_on`,
