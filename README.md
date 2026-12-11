@@ -2,7 +2,8 @@
 
 AI-built feature-complete native esphome component to drive Midea-built aircons, built and tested against hundreds of traces.
 
-A drop-in replacement for ESPHome's `midea` component that does not depend on external libraries. The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+A successor to ESPHome's `midea` component that does not depend on external libraries. It keeps every feature of
+`midea`, but its YAML is laid out differently (see [TODO.md](TODO.md) for the migration notes still to write). The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 and why in [docs/DECISIONS.md](docs/DECISIONS.md). How it is developed (tests first, protocol first, frames from other
 projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known to work are in
 [docs/devices.md](docs/devices.md).

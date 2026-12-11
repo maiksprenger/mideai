@@ -1,8 +1,8 @@
 # Architecture
 
 `mideai` is built in layers. Each layer uses only the layer below it, and each is tested on its own. The
-reasons are in [DECISIONS.md](DECISIONS.md): D-005 and D-015 (protocol layer), D-014 (frame reading) and D-006
-(behaviour of `midea`).
+reasons are in [DECISIONS.md](DECISIONS.md): D-005 and D-015 (protocol layer), D-014 (frame reading), D-018 (how the
+device talks to the unit) and D-006 (`midea` and the YAML).
 
 ```
   YAML configuration
@@ -46,25 +46,33 @@ are known. Each source of frames has its own files (D-013).
 **What it is:** the part that talks to the unit over the UART. It is written fresh against how `midea`
 behaves, not ported from another library.
 
-**What it does:**
+**What it does** (D-018):
 
-- Reads bytes from the UART and finds frames in them with ESPHome's frame reader (D-014). Only whole
-  frames are passed to the protocol layer.
-- Sends commands, one at a time: waits for the answer, retries, and gives up after a timeout. Owns the
-  message id counter.
-- Runs the handshake that the Wi-Fi dongle does, so the unit treats it as one: at start it answers the
-  unit's electronic id query (0x07) and sends the network status (0x0D), sends the network status again
-  every 2 minutes, answers the unit's network status query (0x63), and acknowledges notifications (0x05) by
-  sending them back, as midea-uart does. Which of these each unit needs is to be found out on real units.
-- Runs the start-up sequence (ask for capabilities, and for the additional capabilities if the unit says
-  there are more) and then polls the state and any group data that is turned on.
-- Keeps the current `State` and `Capabilities` and tells the entity layer when they change.
+- Reads bytes from the UART and finds frames in them with ESPHome's `LengthFrameReader` (D-014), with a length
+  rule of its own: a frame is its length byte plus one. Only whole frames are passed to the protocol layer.
+- Sends commands, one at a time: waits for the answer (`timeout`, 300 ms from the end of the sent frame,
+  longer while a reply is coming in), retries (`num_attempts`), and leaves `frame_gap` (300 ms) between the
+  frames it sends. A user command goes ahead of polling. Owns the message id counter.
+- Does what Midea's Wi-Fi module does at start, so the unit treats it as one: sends the electronic id query
+  (0x07) once without waiting for an answer, the RAC serial query (0x65), the appliance info query (0xA0)
+  and the network status (0x0D). Sends the network status again every 2 minutes, answers the unit's network
+  status query (0x63) at once, and echoes the unit's notifications (0x05) back at once. The dongle asks for
+  the electronic id; the unit does not.
+- Asks for the capabilities (and the second page if there is one), then polls the state every
+  `update_interval` and any group data an entity has asked for.
+- Parses the reports the unit sends unasked (0x04: A1, A2, A3, A5, A6) into the state.
+- Keeps the current `State` and `Capabilities` and tells the entities what changed, by the type of response
+  that came in.
+- Can log every frame as hex (`log_frames`) and offers `raw_query` and `raw_frame` actions (`raw_actions`),
+  so the first firmware is a test tool on its own (docs/UART-TESTS.md).
 
 **Rules:** follows ESPHome's rules for components (D-003): no heap after `setup()`, no blocking, timing from
 the main loop and the scheduler.
 
-**Tests:** to be decided. ESPHome's C++ unit tests can include core headers, so the request sequence can
-likely be tested against a fake UART that answers with recorded frames.
+**Tests:** C++ unit tests against ESPHome's mock UART (`tests/components/uart/common.h`) with the loop clock
+set by the test, as ESPHome's ld2450 tests do. Recorded frames are replayed with their timing: frames split
+or joined by the UART, lost replies and retries, the 2-minute network status, a command while a poll is in
+flight. Line and branch coverage is 100% (D-019).
 
 ## 3. Entity layer
 
@@ -73,18 +81,18 @@ climate entity (modes, fan modes, swing modes, presets, custom presets and fan m
 temperature, power, humidity) and to actions (`mideai.follow_me`, `mideai.display_toggle`, ...). Turns user
 requests into commands for the device layer.
 
-**Rules:** behaves exactly like `midea` for every option and action it has (D-006). New features are
-additions only.
+**Rules:** behaves like `midea` for every mode, preset and action `midea` has (D-006). New features are
+additions.
 
-**Tests:** YAML build tests per platform, and the parity test that checks every `midea` option and action is
-accepted (D-006).
+**Tests:** YAML build tests per platform.
 
 ## 4. Configuration layer
 
 **What it is:** the Python side: the YAML schema, validation, and the code generation that creates and wires
-up the C++ objects. Accepts every option `midea` accepts (D-006).
+up the C++ objects. A `mideai:` hub holds the UART and the device options; the climate entity and the sensors
+are platforms that point at it with `mideai_id` (D-006, D-018).
 
-**Tests:** YAML `validate.*.yaml` tests and the parity test.
+**Tests:** YAML `validate.*.yaml` tests.
 
 ## Folders
 
@@ -93,6 +101,7 @@ esphome/components/
   mideai_protocol/      1. Protocol
   mideai/               2. Device: files directly in this folder
     climate/            3. and 4. Climate entity: C++ and its Python schema (once written)
+    sensor/             3. and 4. Sensors, likewise
 tests/components/
   mideai_protocol/      protocol unit tests
   mideai/               device unit tests and YAML build tests

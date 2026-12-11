@@ -69,36 +69,33 @@ documentation of the protocol and re-implement it. License of any text taken fro
 what ESPHome's `midea` uses today, so it may be consulted freely, above all to see what `midea` does when in
 doubt. Its code is not a design to follow.
 
-## D-006: Component name is `mideai`, built to replace `midea`
+## D-006: Component name is `mideai`; it covers what `midea` does, with a YAML of its own
 
-The goal is that switching from `midea` to `mideai` in a user's YAML is the whole migration. Therefore:
+`mideai` is built to take over from ESPHome's `midea`: every feature of `midea` is kept, and new features are
+additions. It is not a drop-in replacement. Its YAML is laid out as ESPHome's hub components are, which
+`midea`'s is not (revised 2026-12-11, D-018):
 
-- Every option the `midea` climate platform accepts is accepted with the same meaning and defaults:
-  `period`, `timeout`, `num_attempts`, `transmitter_id`, `beeper`, `autoconf`, `display_control`,
-  `supported_modes`, `supported_swing_modes`, `supported_presets`, `custom_presets`, `custom_fan_modes`,
-  `outdoor_temperature`, `power_usage`, `humidity_setpoint`, plus the usual climate and UART options.
-- The same UART requirements apply (9600 baud, RX and TX).
-- Behaviour matches: same entity states, presets, custom modes (`SILENT`, `TURBO`, `FREEZE_PROTECTION`),
-  and the same automation actions (`follow_me`, `display_toggle`, `swing_step`, `beeper_on`, `beeper_off`,
-  `power_on`, `power_off`, `power_toggle`).
-- No feature of `midea` is dropped. New features are allowed only as additions that do not change existing
-  behaviour.
+- A `mideai:` block holds the UART and the device options.
+- The climate entity, the sensors and later switches are platforms that point at it with `mideai_id`.
 
-**Parity is a tested claim:** a test file will list every option and action of `midea` and check that `mideai`
-accepts it. It is checked against the `midea` component in the pinned ESPHome checkout.
+**Why not a drop-in:** most users run a dongle with ready-made firmware (SMLIGHT's, for example) and never
+touch the YAML, so a migration in YAML costs few people little. The hub layout keeps the device layer apart
+from the entities in the YAML as in the code (ARCHITECTURE.md), lets the device run with no climate entity
+(the first firmware to flash has none) and gives later entities (iECO, energy) a natural home.
 
-**Actions are renamed:** `midea` names its actions `midea_ac.*`. ESPHome has one global action registry, so
-`mideai` uses `mideai.*` (`mideai.follow_me`, `mideai.display_toggle`, and so on). This is the one accepted
-migration step besides the platform name, and the migration notes must say so.
+**Behaviour** still follows `midea` where `midea` has it: the same climate modes, presets and custom modes
+(`SILENT`, `TURBO`, `FREEZE_PROTECTION`) and the same actions under the `mideai.` prefix (`mideai.follow_me`,
+`mideai.display_toggle`, `mideai.swing_step`, `mideai.beeper_on`, `mideai.beeper_off`, `mideai.power_on`,
+`mideai.power_off`, `mideai.power_toggle`). Options keep `midea`'s names where they mean the same.
+
+**Consequence:** the migration from `midea` is written up for users (TODO.md): which option moves where.
 
 ## D-010: No infrared support
 
 `mideai` does not send infrared. In `midea`, IR is only needed for follow-me, and `mideai` sends follow-me over
 UART instead. Consequences: no `remote_transmitter` dependency and no `midea_ir` use.
 
-**To settle:** `midea` accepts `transmitter_id` and `display_control: IR`. For the migration promise (D-006),
-`mideai` should still accept `transmitter_id` and `display_control` values so existing YAML validates, and say
-clearly what they do. Decided when the Python schema is written.
+`midea`'s `transmitter_id` and `display_control: IR` have no counterpart; the migration notes say so (D-006).
 
 ## D-011: Work is always pushed
 
@@ -177,7 +174,8 @@ not keep a second frame reader.
 
 **Consequences:** finding frames is tested with the device layer, not with the protocol tests. The Midea length
 byte counts every byte after the start byte, which none of the reader's ready-made length rules matches
-exactly. Whether a small custom length rule is enough is settled when the device layer is written.
+exactly, so the device layer gives `LengthFrameReader` a small length rule of its own: the whole frame is the
+length byte plus one (D-018).
 
 ## D-015: The protocol layer is its own component, `mideai_protocol`
 
@@ -237,3 +235,84 @@ unit that would settle it is listed in [devices.md](devices.md#wanted-for-testin
 **Consequences:** `mideai` sometimes disagrees with every library; each such place names its conflict.
 Midea's plugins have no license: they are read and cited for behaviour, never copied (as D-013 says for
 other code without a license).
+
+## D-018: How the device layer talks to the unit
+
+How the other projects do it was compared on 2026-12-11: MideaUART (what `midea` runs), midea-uart,
+node-mideahvac, msmart-ng and midea-lan, and Midea's own Wi-Fi module from its logic analyzer captures
+(blaueis-hvacshark-traces, cold boot in session 4, timing over 12 sessions in
+`data-analysis/midea/uart/timing-analysis.md`). The module wins where it is known (D-017).
+
+**YAML:** a hub (D-006). Sketch, names to be settled with the schema:
+
+```yaml
+mideai:
+  id: haupthaus
+  uart_id: ac_uart
+  timeout: 300ms
+  frame_gap: 300ms
+  num_attempts: 3
+  update_interval: 1s
+  log_frames: true
+  raw_actions: true
+
+climate:
+  - platform: mideai
+    mideai_id: haupthaus
+    name: Haupthaus
+```
+
+**Start-up**, in the module's order (session 4):
+
+1. Electronic id query (0x07), once. Nothing waits for an answer: the module's unit never answers it.
+   midea-uart sends it every second until the unit answers, which would hang on that unit.
+2. RAC serial query (0x65), as the module sends it next. Its unit answers with its device type.
+3. Appliance info (0xA0), long form: Haupthaus answers only that one (C-25).
+4. Network status (0x0D), then every 2 minutes.
+5. Capabilities (0xB5), and the second page if the first says there is more. The module does not ask at boot,
+   but every library does, and `autoconf` needs it.
+6. Then polling: the state every `update_interval`; group 4 every 30 s when an energy or power sensor
+   is configured, as MideaUART does. Other queries (properties, group 5) are added by the entities that need
+   them.
+
+**Frames from the unit:**
+
+- The unit's network status query (0x63) is answered at once, outside the queue: the module answers within
+  ~35 ms.
+- Notifications (0x05, an A0 state report or a B5 capabilities report) are echoed back byte for byte at once,
+  outside the queue, as the module does within ~55 ms. midea-uart does the same; MideaUART does not.
+- Everything else the unit sends unasked (0x04 reports A1, A2, A3, A5, A6) is parsed into the state and not
+  answered. MideaUART ignores them.
+
+Whether Haupthaus and Schlafhaus send these at all is to be seen in a capture from a cold boot.
+
+**Sending:** one request at a time, as every project does. A request waits up to `timeout` for its answer,
+is sent again up to `num_attempts` times, then given up. A user command goes ahead of polling, as in
+MideaUART.
+
+**Timing:** `timeout` and `frame_gap` default to 300 ms. MideaUART waits 2 s and leaves 1 s between frames;
+the others wait 2 s. The module's unit starts every reply 50 to 60 ms after the end of the query, and the
+module sends its next frame 116 ms (median) and at least 80 ms after the end of its last one, and waits 300 ms
+for an answer to its appliance info query (blaueis-hvacshark's spec). 300 ms leaves room for a unit slower
+than the module's without making a lost frame costly: a request is given up after about 1 s.
+
+- `timeout` counts from the end of the sent frame (its last byte leaves 1.04 ms per byte after the write),
+  not from the write. While a reply is coming in, the wait is extended until the frame is whole or the line
+  goes quiet: a full 256-byte frame takes 267 ms to arrive.
+- `frame_gap` counts from the end of the last frame we sent. Answers to 0x63 and echoes of 0x05 do not
+  wait for it.
+- The device logs the reply time of every request at verbose level, so units slower than the module show up.
+
+## D-019: 100% line and branch coverage, measured
+
+The protocol layer and the device layer are covered by their tests to 100% of lines and branches. Coverage is
+measured, not assumed: `script/coverage` builds the C++ unit tests with `--coverage` through ESPHome's
+runner and reports with gcovr on our own source files only, and fails below 100%. CI runs it.
+
+**Why:** the device layer has many paths that real units rarely take (a lost reply, a frame cut in two, a
+command while a poll is in flight), and the tests are mostly written by us rather than ported, so nothing but
+a measurement shows what they miss.
+
+**Exceptions** are marked in the code (`// GCOVR_EXCL_LINE` and its kin) with the reason, for example a
+branch the compiler adds that no input can take, and listed in review.
+

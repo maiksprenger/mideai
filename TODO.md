@@ -7,7 +7,15 @@ Open work that is not a failing test.
 - Tidy and complete the Thanks section in `README.md` by hand: check names and links, add the people who
   shared logs, and add new sources as tests are taken from them.
 
+- Write the migration from `midea` for users (D-006): the hub layout, which option moves where, the
+  `midea_ac.*` actions renamed to `mideai.*`, and what `transmitter_id` and `display_control: IR` become (D-010).
+  Most users run ready-made firmware and never see YAML, so keep it short and say so.
+
 ## Tests
+
+- Add `script/coverage` and run it in CI (D-019): the C++ tests built with `--coverage` through ESPHome's
+  runner, gcovr on our own sources, failing below 100% of lines and branches. Measure the protocol layer
+  first and fill what it misses.
 
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
   reset, and some short-frame cases.
@@ -19,6 +27,10 @@ Open work that is not a failing test.
   node-mideahvac.
 
 ## Features
+
+- Capture a cold boot of Haupthaus with the current `midea` firmware and `uart: debug:` (D-018): does the unit
+  send 0x63, 0x05 notifications (A0, B5) and 0x04 reports (A1 to A6) on its own, and does a change made with the
+  remote show up without a state query?
 
 - Follow me in the device layer, as decided in C-22 (`docs/CONFLICTS.md`): set state with the flag, then the
   temperature (`SetFollowMeTemperatureCommand`), resent every 60 s; set state without the flag to switch it
