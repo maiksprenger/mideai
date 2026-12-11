@@ -1,0 +1,82 @@
+#pragma once
+
+// The climate entity's mapping between the protocol and ESPHome's climate values, as midea's (D-006). Plain
+// functions, so they are tested without an entity.
+
+#include <cstdint>
+
+#include "esphome/components/climate/climate_mode.h"
+#include "esphome/components/climate/climate_traits.h"
+#include "esphome/components/mideai_protocol/capabilities.h"
+#include "esphome/components/mideai_protocol/command.h"
+#include "esphome/components/mideai_protocol/state.h"
+#include "esphome/core/optional.h"
+
+namespace esphome::mideai {
+
+// Operational mode, as in the state response and set state
+static constexpr uint8_t MODE_AUTO = 1;
+static constexpr uint8_t MODE_COOL = 2;
+static constexpr uint8_t MODE_DRY = 3;
+static constexpr uint8_t MODE_HEAT = 4;
+static constexpr uint8_t MODE_FAN_ONLY = 5;
+static constexpr uint8_t MODE_SMART_DRY = 6;
+
+// Fan speed, 0 to 100, as midea sends them; 101 and 102 are auto
+static constexpr uint8_t FAN_SPEED_SILENT = 20;
+static constexpr uint8_t FAN_SPEED_LOW = 40;
+static constexpr uint8_t FAN_SPEED_MEDIUM = 60;
+static constexpr uint8_t FAN_SPEED_HIGH = 80;
+static constexpr uint8_t FAN_SPEED_TURBO = 100;
+static constexpr uint8_t FAN_SPEED_AUTO = 102;
+
+// Swing: bits 2-3 vertical, bits 0-1 horizontal
+static constexpr uint8_t SWING_OFF = 0x00;
+static constexpr uint8_t SWING_VERTICAL = 0x0C;
+static constexpr uint8_t SWING_HORIZONTAL = 0x03;
+static constexpr uint8_t SWING_BOTH = 0x0F;
+
+// midea's custom fan modes and preset
+extern const char *const FAN_MODE_SILENT;
+extern const char *const FAN_MODE_TURBO;
+extern const char *const PRESET_FREEZE_PROTECTION;
+
+// Target when the unit has not reported one yet
+static constexpr float DEFAULT_TARGET_TEMPERATURE = 24.0f;
+
+struct FanMode {
+  climate::ClimateFanMode mode{climate::CLIMATE_FAN_AUTO};
+  const char *custom{nullptr};  // set for a custom fan mode, then `mode` is not used
+};
+
+struct Preset {
+  climate::ClimatePreset preset{climate::CLIMATE_PRESET_NONE};
+  const char *custom{nullptr};  // set for a custom preset, then `preset` is not used
+};
+
+// What a climate call changes; anything not set stays as the unit last reported it.
+struct Change {
+  optional<climate::ClimateMode> mode;
+  optional<float> target_temperature;
+  optional<climate::ClimateFanMode> fan_mode;
+  const char *custom_fan_mode{nullptr};
+  optional<climate::ClimateSwingMode> swing_mode;
+  optional<climate::ClimatePreset> preset;
+  const char *custom_preset{nullptr};
+  bool beeper{false};
+};
+
+climate::ClimateMode to_climate_mode(const mideai_protocol::State &state);
+FanMode to_fan_mode(uint8_t speed);
+climate::ClimateSwingMode to_swing_mode(uint8_t swing);
+Preset to_preset(const mideai_protocol::State &state);
+
+mideai_protocol::SetStateCommand to_command(const mideai_protocol::State &state, const Change &change);
+
+// The modes, presets and swing modes the unit reports (autoconf). Fan auto, low, medium and high are always
+// there, as in midea; custom fan modes and presets are the entity's.
+void add_traits(climate::ClimateTraits &traits, const mideai_protocol::Capabilities &capabilities);
+float min_temperature(const mideai_protocol::Capabilities &capabilities);
+float max_temperature(const mideai_protocol::Capabilities &capabilities);
+
+}  // namespace esphome::mideai

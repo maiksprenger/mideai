@@ -5,10 +5,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include "esphome/components/mideai_link/link.h"
 #include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
 
 namespace esphome::mideai {
 
@@ -36,6 +38,14 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   // answer like any request. False when the queue is full or the body is too long.
   bool send_raw_query(const uint8_t *body, size_t length);
 
+  // Set state, with the next message id, as a request: it waits for its answer and goes ahead of polling. False
+  // when the queue is full.
+  bool set_state(const mideai_protocol::SetStateCommand &command);
+  // The entities hear here what a frame from the unit changed; the shell does not know them (D-020).
+  void add_on_response_callback(std::function<void(mideai_protocol::ResponseType)> &&callback) {
+    this->response_callbacks_.add(std::move(callback));
+  }
+
   mideai_link::Link &link() { return this->link_; }
 
   // mideai_link::LinkListener
@@ -51,6 +61,7 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   mideai_link::Link link_{this};
   bool log_frames_{false};
   bool start_on_boot_{true};
+  CallbackManager<void(mideai_protocol::ResponseType)> response_callbacks_;
 };
 
 }  // namespace esphome::mideai

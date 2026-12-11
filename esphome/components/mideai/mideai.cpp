@@ -95,8 +95,10 @@ void Mideai::on_frame(mideai_link::Direction direction, const uint8_t *data, siz
   }
 }
 
-void Mideai::on_response(mideai_protocol::ResponseType type) {
-  // The entities subscribe here once they exist (layer 3)
+void Mideai::on_response(mideai_protocol::ResponseType type) { this->response_callbacks_.call(type); }
+
+bool Mideai::set_state(const mideai_protocol::SetStateCommand &command) {
+  return this->link_.request(command.to_frame(this->link_.next_message_id()));
 }
 
 void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link::RequestResult result,

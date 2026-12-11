@@ -39,6 +39,17 @@ class MockUARTComponent : public uart::UARTComponent {
   std::vector<uint8_t> written;
 };
 
+// Frames from authors_first_dimstal_unit (own_captures.md, 2026-12-11)
+// State: heating at 22 C, fan auto, room 22 C
+static constexpr const char *STATE_HEAT_22 = "aa23ac00000000000203c00186667f7f00008000005e340a001000000000000000494fbd";
+// State: off, last in heat at 21 C, fan auto
+static constexpr const char *STATE_OFF = "aa23ac00000000000203c00085667f7f000000000062340900200000000000000050e193";
+// The two capabilities pages
+static constexpr const char *CAPABILITIES = "aa3dac00000000000203b50a12020101180001001402010115020101160201001a02010110"
+                                            "0201011f020100250207203c203c203c00400001000100c83a";
+static constexpr const char *CAPABILITIES_2 =
+    "aa2fac00000000000203b5081e0201011302010122020100190201003900010142000101090001010a00010100008bc8";
+
 inline std::vector<uint8_t> from_hex(std::string_view hex) {
   std::vector<uint8_t> bytes;
   auto nibble = [](char c) -> uint8_t { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; };

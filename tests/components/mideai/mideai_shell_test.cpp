@@ -135,4 +135,34 @@ TEST_F(MideaiShellTest, StartStartsTheStartUp) {
   EXPECT_EQ(this->uart_.written, bytes_of(GetElectronicIdCommand{}.to_frame()));
 }
 
+// The entities hear what changed through callbacks: the shell does not know them (D-020).
+TEST_F(MideaiShellTest, ResponsesReachTheCallbacks) {
+  std::vector<ResponseType> heard;
+  this->mideai_.add_on_response_callback([&heard](ResponseType type) { heard.push_back(type); });
+  this->mideai_.set_start_on_boot(false);
+  this->setup_();
+  // authors_first_dimstal_unit's state, heating at 22 C
+  this->loop_(10, from_hex(STATE_HEAT_22));
+  ASSERT_EQ(heard.size(), 1u);
+  EXPECT_EQ(heard[0], ResponseType::RESPONSE_TYPE_STATE);
+}
+
+// Set state goes out as a request, with the next message id, ahead of polling.
+TEST_F(MideaiShellTest, SetStateIsARequest) {
+  this->mideai_.set_start_on_boot(false);
+  this->setup_();
+  SetStateCommand command;
+  command.power_on = true;
+  command.operational_mode = 4;
+  command.target_temperature = 23.0f;
+  ASSERT_TRUE(this->mideai_.set_state(command));
+  {
+    LoopBlockingGuard clock{nullptr, nullptr, this->t0_ + 10};
+    this->mideai_.start();
+  }
+  const std::vector<uint8_t> expected = bytes_of(command.to_frame(1));
+  ASSERT_GE(this->uart_.written.size(), expected.size());
+  EXPECT_EQ(std::vector<uint8_t>(this->uart_.written.begin(), this->uart_.written.begin() + expected.size()), expected);
+}
+
 }  // namespace esphome::mideai::testing

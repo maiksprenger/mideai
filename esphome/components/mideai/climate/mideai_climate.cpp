@@ -1,0 +1,118 @@
+#include "mideai_climate.h"
+
+#include <cstring>
+#include <vector>
+
+#include "climate_mapping.h"
+#include "esphome/core/log.h"
+
+namespace esphome::mideai {
+
+static const char *const TAG = "mideai.climate";
+
+using namespace climate;
+using mideai_protocol::ResponseType;
+
+void MideaiClimate::setup() {
+  this->parent_->add_on_response_callback([this](ResponseType type) { this->on_response_(type); });
+}
+
+void MideaiClimate::dump_config() {
+  LOG_CLIMATE("", "Midea climate", this);
+  ESP_LOGCONFIG(TAG,
+                "  Autoconf: %s\n"
+                "  Beeper: %s",
+                YESNO(this->autoconf_), YESNO(this->beeper_));
+}
+
+void MideaiClimate::on_response_(ResponseType type) {
+  if (type == ResponseType::RESPONSE_TYPE_CAPABILITIES) {
+    this->capabilities_known_ = true;
+    if (this->autoconf_ && this->parent_->link().capabilities().freeze_protection)
+      this->add_freeze_protection_();
+  } else if (type == ResponseType::RESPONSE_TYPE_STATE) {
+    this->publish_unit_state_();
+  }
+}
+
+// As midea: freeze protection is added once the unit reports it, to the custom presets from the YAML.
+void MideaiClimate::add_freeze_protection_() {
+  const auto &existing = this->get_traits().get_supported_custom_presets();
+  for (const char *preset : existing) {
+    if (std::strcmp(preset, PRESET_FREEZE_PROTECTION) == 0)
+      return;
+  }
+  std::vector<const char *> presets(existing.begin(), existing.end());
+  presets.push_back(PRESET_FREEZE_PROTECTION);
+  this->set_supported_custom_presets(presets);
+}
+
+void MideaiClimate::publish_unit_state_() {
+  const mideai_protocol::State &state = this->parent_->link().state();
+  this->mode = to_climate_mode(state);
+  this->target_temperature = state.target_temperature;
+  this->current_temperature = state.indoor_temperature;
+  this->swing_mode = to_swing_mode(state.swing_mode);
+  const FanMode fan = to_fan_mode(state.fan_speed);
+  if (fan.custom != nullptr) {
+    this->set_custom_fan_mode_(fan.custom);
+  } else {
+    this->set_fan_mode_(fan.mode);
+  }
+  const Preset preset = to_preset(state);
+  if (preset.custom != nullptr) {
+    this->set_custom_preset_(preset.custom);
+  } else {
+    this->set_preset_(preset.preset);
+  }
+  this->publish_state();
+}
+
+ClimateTraits MideaiClimate::traits() {
+  ClimateTraits traits;
+  traits.add_feature_flags(CLIMATE_SUPPORTS_CURRENT_TEMPERATURE);
+  traits.set_visual_temperature_step(0.5f);
+  traits.set_supported_modes(this->supported_modes_);
+  traits.set_supported_swing_modes(this->supported_swing_modes_);
+  traits.set_supported_presets(this->supported_presets_);
+  traits.add_supported_fan_mode(CLIMATE_FAN_AUTO);
+  traits.add_supported_fan_mode(CLIMATE_FAN_LOW);
+  traits.add_supported_fan_mode(CLIMATE_FAN_MEDIUM);
+  traits.add_supported_fan_mode(CLIMATE_FAN_HIGH);
+  if (this->autoconf_ && this->capabilities_known_) {
+    const mideai_protocol::Capabilities &capabilities = this->parent_->link().capabilities();
+    add_traits(traits, capabilities);
+    traits.set_visual_min_temperature(min_temperature(capabilities));
+    traits.set_visual_max_temperature(max_temperature(capabilities));
+  }
+  if (!traits.get_supported_modes().empty())
+    traits.add_supported_mode(CLIMATE_MODE_OFF);
+  if (!traits.get_supported_swing_modes().empty())
+    traits.add_supported_swing_mode(CLIMATE_SWING_OFF);
+  if (!traits.get_supported_presets().empty())
+    traits.add_supported_preset(CLIMATE_PRESET_NONE);
+  return traits;
+}
+
+void MideaiClimate::control(const ClimateCall &call) {
+  Change change;
+  change.beeper = this->beeper_;
+  change.mode = call.get_mode();
+  change.target_temperature = call.get_target_temperature();
+  change.swing_mode = call.get_swing_mode();
+  if (call.has_custom_fan_mode()) {
+    // Points into the custom fan modes of the traits, which outlive the call
+    change.custom_fan_mode = call.get_custom_fan_mode().c_str();
+  } else {
+    change.fan_mode = call.get_fan_mode();
+  }
+  if (call.has_custom_preset()) {
+    change.custom_preset = call.get_custom_preset().c_str();
+  } else {
+    change.preset = call.get_preset();
+  }
+  if (!this->parent_->set_state(to_command(this->parent_->link().state(), change)))
+    ESP_LOGW(TAG, "Request queue full, change not sent");
+}
+
+}  // namespace esphome::mideai

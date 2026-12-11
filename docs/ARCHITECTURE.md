@@ -95,7 +95,14 @@ requests into commands for the device layer.
 **Rules:** behaves like `midea` for every mode, preset and action `midea` has (D-006). New features are
 additions.
 
-**Tests:** YAML build tests per platform.
+**How:** the climate entity is split like the device layer. `climate/climate_mapping.h` holds plain functions
+between `State`, `Capabilities` and `SetStateCommand` on one side and ESPHome's climate values on the other.
+`MideaiClimate` only wires them up: it hears the hub's response callbacks, publishes the unit's state, and
+sends set state built from the unit's last state plus the call, so nothing else changes. Fan speeds are read
+by range, as units report speeds between midea's steps.
+
+**Tests:** C++ unit tests of the mapping and of the entity against the hub and a mock UART
+(`tests/components/mideai/climate/`), pytest tests of the YAML, and YAML build tests per platform.
 
 ## 4. Configuration layer
 
@@ -112,7 +119,7 @@ esphome/components/
   mideai_protocol/      1. Protocol
   mideai_link/          2. Device: the core, without ESPHome
   mideai/               2. Device: the shell, files directly in this folder
-    climate/            3. and 4. Climate entity: C++ and its Python schema (once written)
+    climate/            3. and 4. Climate entity: C++ and its Python schema
     sensor/             3. and 4. Sensors, likewise
 tests/components/
   mideai_protocol/      protocol unit tests

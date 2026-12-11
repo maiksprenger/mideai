@@ -17,3 +17,14 @@ mideai:
   update_interval: 1s
   log_frames: true
   start_on_boot: false
+
+climate:
+  - platform: mideai
+    mideai_id: mideai_hub
+    name: Air conditioner
+    beeper: true
+    supported_modes: [HEAT_COOL, COOL, HEAT, DRY, FAN_ONLY]
+    supported_swing_modes: [VERTICAL, HORIZONTAL, BOTH]
+    supported_presets: [ECO, BOOST, SLEEP]
+    custom_presets: [FREEZE_PROTECTION]
+    custom_fan_modes: [SILENT, TURBO]

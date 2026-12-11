@@ -1,0 +1,18 @@
+esphome:
+  name: test
+
+esp8266:
+  board: d1_mini
+
+uart:
+  tx_pin: GPIO1
+  rx_pin: GPIO3
+  baud_rate: 9600
+
+mideai:
+  id: ac
+
+climate:
+  - platform: mideai
+    id: ac_climate
+    name: Air conditioner

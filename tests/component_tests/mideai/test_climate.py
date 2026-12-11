@@ -1,0 +1,58 @@
+"""Tests for the climate platform's YAML: midea's options (D-006), pointing at the hub with mideai_id."""
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from esphome import config_validation as cv
+from esphome.components.mideai import climate as mideai_climate
+
+
+def test_climate_defaults(
+    generate_main: Callable[[str | Path], str],
+    component_config_path: Callable[[str], Path],
+) -> None:
+    """The entity finds the only hub; autoconf on and beeper off, as midea."""
+    main_cpp = generate_main(component_config_path("climate_defaults.yaml"))
+
+    assert "new(ac_climate) mideai::MideaiClimate();" in main_cpp
+    assert "ac_climate->set_parent(ac);" in main_cpp
+    assert "ac_climate->set_autoconf(true);" in main_cpp
+    assert "ac_climate->set_beeper(false);" in main_cpp
+    assert "set_supported_modes" not in main_cpp
+    assert "set_supported_custom_presets_static" not in main_cpp
+
+
+def test_climate_settings(
+    generate_main: Callable[[str | Path], str],
+    component_config_path: Callable[[str], Path],
+) -> None:
+    """Every option reaches the entity."""
+    main_cpp = generate_main(component_config_path("climate.yaml"))
+
+    assert "ac_climate->set_beeper(true);" in main_cpp
+    assert "ac_climate->set_autoconf(false);" in main_cpp
+    assert "ac_climate->set_supported_modes(" in main_cpp
+    assert "ac_climate->set_supported_swing_modes(" in main_cpp
+    assert "ac_climate->set_supported_presets(" in main_cpp
+    assert "ac_climate->set_supported_custom_presets_static(" in main_cpp
+    assert "ac_climate->set_supported_custom_fan_modes_static(" in main_cpp
+    assert '"FREEZE_PROTECTION"' in main_cpp
+    assert '"SILENT"' in main_cpp
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("supported_modes", ["AUTO"]),
+        ("supported_presets", ["AWAY"]),
+        ("supported_swing_modes", ["OFF"]),
+        ("custom_presets", ["HOLIDAY"]),
+        ("custom_fan_modes", ["QUIET"]),
+    ],
+)
+def test_climate_options_as_midea(key: str, value: list[str]) -> None:
+    """Only what midea offers: a mode, preset or fan mode the protocol has no way to send is refused."""
+    with pytest.raises(cv.Invalid):
+        mideai_climate.CONFIG_SCHEMA({"name": "x", key: value})
