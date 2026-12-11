@@ -35,6 +35,8 @@ Open work that is not a failing test.
 - iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
   from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
 
+- Investigate double-device behavior: with two units on one remote, turning one off takes two clicks.
+
 ## Research
 
 - Check if the Wi-Fi light is still on when we first flash our component (C-21: we send the network status
