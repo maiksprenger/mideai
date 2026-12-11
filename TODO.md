@@ -9,7 +9,6 @@ Open work that is not a failing test.
 
 ## Tests
 
-- Resolve the conflicts between the test sources, listed in `docs/CONFLICTS.md`.
 - Find out whether midea-local has anything midea-lan lacks that `mideai` needs: B1 filter status, filter
   reset, and some short-frame cases.
 - Port the real frames from midea_ac_lan (group 5 diagnostics, follow me in the state response).
@@ -27,15 +26,12 @@ Open work that is not a failing test.
   stock stick, and report it as off. Wait for the reply to set state and resend it if none comes: on
   Haupthaus, set state frames sent right after a state query were lost.
 
-- Investigate energy readings: total energy, energy of this run and real-time power (group 4, and the 0xC1
-  power formats), which format each unit uses (C-04, and the BCD or binary choice), and whether `0x0216` predicts
-  it. The Shelly 1PMs metering the Haupthaus and Schlafhaus supplies give a reference: compare a run's power and
+- Investigate energy readings thoroughly: total energy, energy of this run and real-time power (group 4, and
+  the 0xC1 power formats), and which format each unit uses (the BCD or binary choice). Schlafhaus reports
+  `0x0216 = 1`, so Midea's app hides energy, yet it answers group 4 with a total that matches its Shelly
+  (C-04): find out what else works there, so `mideai` can offer energy on units whose capabilities deny it.
+  The Shelly 1PMs metering the Haupthaus and Schlafhaus supplies give a reference: compare a run's power and
   energy against them, as `OwnCapturesSchlafhausTest.GroupFourEnergy` did for the total.
-
-- Investigate energy monitoring on Schlafhaus thoroughly: it reports `0x0216 = 1`, so Midea's app hides
-  energy, yet it answers group 4 with a total that matches its Shelly. Find out what else works (energy of
-  this run, real-time power, the 0xC1 power formats), so `mideai` can offer energy on units whose
-  capabilities deny it (C-04).
 
 - Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as Schlafhaus): send the iECO
   commands anyway and see whether the unit takes them, so `mideai` might unlock it there.
@@ -49,7 +45,16 @@ Open work that is not a failing test.
 
 - Investigate double-device behavior: remote off takes two clicks to turn off.
 
-- Make it easy to send raw UART commands and receive traces.
+- Make it easy for every user of the component to capture and submit traces, so units we do not own can
+  settle open questions (docs/devices.md, wanted for testing):
+  - A debug option that logs every UART frame in both directions as hex, with personal data (the network
+    status: IP address, signal) blanked, so a log can be pasted into an issue as it is.
+  - An action that sends a raw query or frame, as the `raw_query` and `raw_frame` test actions in
+    `docs/UART-TESTS.md`, behind an option so it is off by default.
+  - Scripts in `script/` that drive a test over the ESPHome API and save the log: the display and beep test,
+    the A0 queries, Fahrenheit, a passive logger. The address is an argument; nothing private is stored.
+  - An issue template that asks for the unit's model, the capabilities response and the log, and a section
+    in `docs/UART-TESTS.md` (or a user-facing page) that explains how to capture and what to look out for.
 
 - Investigate PortaSplit support.
 
@@ -62,11 +67,12 @@ Open work that is not a failing test.
 - Check if the Wi-Fi light is still on when we first flash our component (C-21: we send the network status
   without the CRC-8, as the original module; our units have so far only had MideaUART's form, with it).
 
-- Check our parser and commands against Midea's own plugins in msmart-ng's `reference/` folder: the 2024 Lua
-  plugins (`reference/0xAC/T_0000_AC_<model>_<date>.lua`, one per model code, with model quirks) and the older
-  app bundles in the zips (the 2018 `AC_MSG.js`). Go through every byte and bit we decode or send (C0, C1, A0,
-  B5, B1, set state) and note where Midea's code names, reads or writes it differently; settle open names and
-  conflicts with it (as C-23). Midea's code has no license: read and cite it, copy nothing.
+- Check our parser and commands against Midea's own plugins systematically (D-017). The conflicts were
+  checked one by one; the rest was not. Sources: the 2024 Lua plugins in msmart-ng's `reference/` folder
+  (`reference/0xAC/T_0000_AC_<model>_<date>.lua`, one per model code, with model quirks), the older app bundles
+  in the zips (the 2018 `AC_MSG.js`) and the app's JavaScript plugins. Go through every byte and bit we decode
+  or send (C0, C1, A0, B5, B1, set state) and note where Midea's code names, reads or writes it differently.
+  Midea's code has no license: read and cite it, copy nothing.
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
 - Review https://github.com/tuxbox78/midea-ieco.
 - Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state

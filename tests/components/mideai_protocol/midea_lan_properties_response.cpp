@@ -35,7 +35,8 @@ static std::vector<uint8_t> one_property(uint8_t response_id, uint16_t id, std::
 }
 
 // test_message_notify2_b0: a notification (frame type 0x05) with five properties.
-// CONFLICT: msmart-ng does not decode indoor humidity from properties (msmart_ng_properties_response.cpp).
+// CONFLICT (C-07, decided for midea-lan): msmart-ng does not decode indoor humidity from properties
+// (msmart_ng_properties_response.cpp).
 TEST(MideaLanPropertiesTest, Notification) {
   std::vector<uint8_t> body = body_of(29, {{0, 0xB0},
                                            {1, 0x05},

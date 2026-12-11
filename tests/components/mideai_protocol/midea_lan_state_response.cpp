@@ -68,8 +68,8 @@ TEST(MideaLanStateTest, Fields) {
 }
 
 // TestMessageACResponse.test_message_query_c0: the temperatures.
-// CONFLICT: the Fahrenheit bit is set in this body. midea-lan adds the tenths anyway (25.2, 25.3).
-// CONFLICT (C-01, decided for midea-lan): msmart-ng and MideaUART only add tenths in Celsius, and in
+// CONFLICT (C-01, decided for midea-lan): the Fahrenheit bit is set in this body, and midea-lan adds the tenths
+// anyway (25.2, 25.3). msmart-ng and MideaUART only add tenths in Celsius, and in
 // Fahrenheit round to the half degree only when the tenths are 5 or more, giving 25.0 and 25.0 here, and -5.0
 // and -5.0 below. The unit sends Celsius with tenths in both (OwnCapturesHaupthausTest.TemperaturesInFahrenheit).
 TEST(MideaLanStateTest, Temperatures) {
@@ -122,7 +122,8 @@ TEST(MideaLanStateTest, ShortBody) {
 
 // test_message_query_c0_tail_field_boundaries: optional fields at the end and the shortest payload that
 // has them. midea-lan's limits count the CRC, so each is one less here (24, 22 and 25 in midea-lan).
-// CONFLICT: msmart-ng reads freeze protection once its payload has 22 bytes; midea-lan needs 23.
+// CONFLICT (C-03, decided for midea-lan and Midea's Lua): msmart-ng reads freeze protection once its payload
+// has 22 bytes; midea-lan needs 23.
 // CHANGED: midea-lan's limits are 24, 22 and 25; one less here, as payload lengths.
 struct TailCase {
   const char *name;

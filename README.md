@@ -17,6 +17,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - Temperature readings in tenths of degrees
 - Follow me support via UART, no infrared necessary
 - Reading timers set via remote. Happy to add support for writing timers from ESPHome if that's useful
+- Runs on ESP32 (Arduino and ESP-IDF) and ESP8266, as `midea` does
 
 ## Development
 

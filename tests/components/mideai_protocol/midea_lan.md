@@ -70,4 +70,5 @@ Not taken:
 ## Conflicts
 
 Where midea-lan disagrees with another source, the test says so in a comment starting with `CONFLICT:`.
-The conflicts are listed in `docs/CONFLICTS.md`: midea-lan is part of C-01 to C-15.
+The conflicts are listed in `docs/CONFLICTS.md`: midea-lan is part of C-01 to C-15 and
+C-24 to C-27.

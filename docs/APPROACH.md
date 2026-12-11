@@ -41,10 +41,10 @@ and from real units, in this order:
 
 ## When sources disagree
 
-The projects do not always agree on a frame. Both tests are kept, the test says so in a `CONFLICT:` comment, and
-the disagreement gets an id in [CONFLICTS.md](CONFLICTS.md). A real capture or a decision written there settles
-it. The code is first written to pass the tests no conflict touches; the conflicts are then gone through one by
-one.
+The projects do not always agree on a frame. Both tests are usually kept, the test says so in a `CONFLICT:`
+comment, and the disagreement gets an id in [CONFLICTS.md](CONFLICTS.md). Only if we think a test is wrong does
+it get removed. A real capture or a decision written there settles it, weighing the evidence as D-017 says. The
+code was first written to pass the tests no conflict touches; the conflicts were then gone through one by one.
 
 Tests are not changed without asking the maintainer first. A ported test that is changed later, for example
 because the port read the source wrong, says so in a comment starting with `CHANGED:` that gives the source's

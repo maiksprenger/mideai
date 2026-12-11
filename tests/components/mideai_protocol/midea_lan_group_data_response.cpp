@@ -365,7 +365,8 @@ static void expect_no_diagnostics(const State &state) {
 // test_message_query_c1_0x45_diagnostics_require_verified_layout: the diagnostic fields only come from a
 // group 5 query response with header c1 21 01 45 and a 21-byte payload (22 in midea-lan, counting the CRC).
 // The lengths below are payload lengths.
-// CONFLICT: msmart-ng reads byte 8 of every group 5 response as the outdoor fan speed.
+// CONFLICT (C-09, settled for midea-lan by a capture): msmart-ng reads byte 8 of every group 5 response as the
+// outdoor fan speed.
 // CHANGED: midea-lan's lengths count the CRC-8 (22 for the layout, 23 for the longer one); these are
 // payload lengths, one less. The CRC-8 is no longer set, as the frame checks it.
 struct LayoutCase {

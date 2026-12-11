@@ -44,4 +44,4 @@ Not taken:
 
 Where node-mideahvac disagrees with another source, the test says so in a comment starting with
 `CONFLICT:`. The conflicts are listed in `docs/CONFLICTS.md`: node-mideahvac is part of C-10 to C-13, C-15
-to C-21.
+to C-21 and C-24.

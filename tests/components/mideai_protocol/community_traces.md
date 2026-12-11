@@ -56,4 +56,4 @@ a frame, the tests use only that part and say so.
 ## Conflicts
 
 Where a trace disagrees with a source, the test says so in a comment starting with `CONFLICT:`. The
-conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-10 to C-13, C-15 to C-24.
+conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-10 to C-13, C-15 to C-26.

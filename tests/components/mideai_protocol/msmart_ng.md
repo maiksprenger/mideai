@@ -19,3 +19,8 @@ Changes from the original:
 - `test_target_temperature` keys its table by target, so two entries overwrite two others. Every payload is
   checked here.
 - Not taken: `test_device.py`, which tests msmart-ng's device layer, and the commercial AC (`CC`) tests.
+
+## Conflicts
+
+Where msmart-ng disagrees with another source, the test says so in a comment starting with `CONFLICT:`. The
+conflicts are listed in `docs/CONFLICTS.md`: msmart-ng is part of most of them, C-01 to C-27.

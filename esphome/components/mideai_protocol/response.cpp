@@ -505,7 +505,7 @@ void parse_properties(const uint8_t *payload, size_t length, State &state, const
         state.swing_horizontal_angle = v;
         break;
       case PropertyId::PROPERTY_ID_INDOOR_HUMIDITY:
-        // CONFLICT C-07: msmart-ng does not decode it
+        // Decoded as midea-lan; msmart-ng does not decode it (C-07)
         state.indoor_humidity = v;
         break;
       case PropertyId::PROPERTY_ID_SCREEN_DISPLAY:

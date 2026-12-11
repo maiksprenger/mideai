@@ -1,12 +1,11 @@
 # Conflicts
 
-Where the test sources disagree on a frame, both sides keep their tests, and the test says so in a comment
-starting with `CONFLICT:` (D-013). This is the one list of those disagreements. Each has an id that stays
+Where the test sources disagree on a frame, both tests are usually kept, and the test says so in a comment
+starting with `CONFLICT:` (D-013). Only if we think a test is wrong does it get removed. This is the one list of those disagreements. Each has an id that stays
 the same once given, what each source says, the tests involved and the evidence so far.
 
 A conflict is settled by a capture from a real unit, or by a decision made here. The decision is written
-under the conflict; a conflict is never deleted, so its id stays valid. The non-conflicting tests come
-first: the code is written to pass them, then these are gone through one by one.
+under the conflict, by the order of evidence in D-017; a conflict is never deleted, so its id stays valid.
 
 Sources: msmart-ng, midea-lan and node-mideahvac (ported tests), and the community traces
 (`community_traces.md`). MideaUART and midea-uart are named where they help, but they are not test
@@ -25,21 +24,21 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | decided: energy, as Midea's Lua and app |
 | [C-05](#c-05) | Capability sound: by presence or by value | decided: value 1 only, as Midea's app |
 | [C-06](#c-06) | Capability and property out silent: which values are on | decided: as Midea's app; 1, 2 or 3, on when not 0 |
-| [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
+| [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided: decode it, as midea-lan |
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | decided: guide strip type, as Midea's Lua and app |
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
 | [C-10](#c-10) | Get state command: data bytes | decided: `41 81 00 ff` and zeros |
 | [C-11](#c-11) | Group data query: length and message id | decided: 20 bytes and a message id |
 | [C-12](#c-12) | Set state byte 1: control source bit 0x02 | decided: set |
 | [C-13](#c-13) | Set state bytes 4 to 6 without timers | decided: flag clear, `7f 7f 00` |
-| [C-14](#c-14) | iECO set without a number | decided |
+| [C-14](#c-14) | iECO set without a number | decided: the unit's own number, sent back |
 | [C-15](#c-15) | Queries: message id or not | decided: by command, none for B5 |
-| [C-16](#c-16) | Frame header: protocol version | decided |
-| [C-17](#c-17) | Frame header: byte 3 | decided |
+| [C-16](#c-16) | Frame header: protocol version | decided: by command, as the original module |
+| [C-17](#c-17) | Frame header: byte 3 | decided: as the original module |
 | [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | decided: `b5 01 00` |
 | [C-19](#c-19) | Set state byte 22 | decided: 0 |
-| [C-20](#c-20) | Electronic id query: header | decided |
-| [C-21](#c-21) | Network status: CRC-8 or not | decided |
+| [C-20](#c-20) | Electronic id query: header | decided: the original module's frame |
+| [C-21](#c-21) | Network status: CRC-8 or not | decided: no CRC-8, as the original module |
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | decided: set state with the flag, then `41 81` |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | decided: not decoded, meaning unknown |
 | [C-24](#c-24) | Set state byte 19: target humidity bit 7 | decided, untested: as Midea's Lua |
