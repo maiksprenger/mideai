@@ -331,9 +331,10 @@ struct SubProtocolFreshAirSetCommand {
   Frame to_frame() const;
 };
 
+// Switches the display on or off, as Midea's 2024 Lua plugin, its Wi-Fi module and MideaUART send it
+// (C-26): 41 61 00 ff 02 00 02, then zeros. No beep option: the unit beeps by itself when the display
+// comes on, stays silent when it goes off, and mutes the set state beep while the display is off.
 struct ToggleDisplayCommand {
-  bool beep_on{true};
-
   Frame to_frame(uint8_t message_id) const;
 };
 

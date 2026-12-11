@@ -352,7 +352,10 @@ Frame SubProtocolFreshAirSetCommand::to_frame() const {
   return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0xC0, body.data(), body.size());
 }
 
-Frame ToggleDisplayCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+Frame ToggleDisplayCommand::to_frame(uint8_t message_id) const {
+  std::array<uint8_t, 21> body{0x41, 0x61, 0x00, 0xFF, 0x02, 0x00, 0x02};
+  return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), body.size(), message_id);
+}
 
 bool GetPropertiesCommand::add(PropertyId id) {
   if (this->count >= MAX_PROPERTIES)

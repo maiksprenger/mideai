@@ -58,10 +58,11 @@ TEST(MideaLanCommandTest, GetGroupOneExact) {
   EXPECT_EQ(to_hex(slice(GetGroupDataCommand{1}.to_frame(1), 10, -1)), "412101410000000000000000000000000000000001c5");
 }
 
-// TestToggleDisplay.test_toggle_disply_body. midea-lan's default is no beep.
+// TestToggleDisplay.test_toggle_disply_body
+// CONFLICT (C-26, decided): midea-lan sends 41 02, or 41 42 to beep. We send 41 61, as Midea's Lua and Wi-Fi
+// module, with no beep option.
 TEST(MideaLanCommandTest, ToggleDisplay) {
-  EXPECT_EQ(to_hex(body(ToggleDisplayCommand{false}.to_frame(1))), "410200ff02000200000000000000000000000000");
-  EXPECT_EQ(to_hex(body(ToggleDisplayCommand{true}.to_frame(1))), "414200ff02000200000000000000000000000000");
+  EXPECT_EQ(to_hex(body(ToggleDisplayCommand{}.to_frame(1))), "416100ff0200020000000000000000000000000000");
 }
 
 // TestNewProtocolQuery

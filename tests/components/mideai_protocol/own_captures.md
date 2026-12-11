@@ -42,6 +42,9 @@ private LAN address in the network status frame, kept as captured.
   back to back with the dongle's own state poll and got no answer, nor did the poll.
 - 2026-12-11, for C-25: the A0 frames of Midea's Lua (frame type 0xA0, no payload and 20 zeros), midea-lan's
   (frame type 0xA0 with 19 zeros) and midea-lan's 0x03 "state report" queries, twice each with `raw_frame`.
+- 2026-12-11, for C-26, listening at the unit: set state with the beep bit beeps with the display on and is
+  silent with it off; without the beep bit it is silent. The display toggle `41 61` switches the display off
+  silently and on with a beep. Frames not kept as tests: the beep is only heard.
 
 ### `own_captures_schlafhaus.cpp`
 

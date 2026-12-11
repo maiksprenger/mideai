@@ -44,6 +44,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | decided: not decoded, meaning unknown |
 | [C-24](#c-24) | Set state byte 19: target humidity bit 7 | open |
 | [C-25](#c-25) | A0 queries: frame type 0xA0 or a 0x03 query | decided: frame type 0xA0, short and long |
+| [C-26](#c-26) | Display toggle: byte 1 and the beep | decided: `41 61`, no beep option |
 
 ## Responses
 
@@ -310,6 +311,19 @@ a message id and CRC-8.
   with no state. Schlafhaus answers none of them.
 - Decided: Midea's two frames, short and long (the default, which Haupthaus answers), as
   `GetApplianceInfoCommand`. midea-lan's 0x03 queries are dropped.
+
+### C-26
+
+**Display toggle, byte 1.** msmart-ng and midea-lan send `41 02 00 ff 02 00 02` and zeros, or `41 42 …` to
+beep. Midea's 2024 Lua plugin sends `41 61 …`, also when the buzzer is off; MideaUART sends the same.
+
+- Tests: `MideaLanCommandTest.ToggleDisplay`, `FrameTest.ToggleDisplayAsTheOriginalModule`.
+- Midea's own Wi-Fi module sends `41 61 00 ff 02 00 02` and zeros ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer),
+  sessions 1 and 12).
+- Haupthaus, 2026-12-11: `41 61` switched the display off without a beep, and on again with a beep. With the
+  display on, set state beeped with its beep bit and was silent without. With the display off, set state with
+  the beep bit was silent: the unit mutes it, as it does for the remote.
+- Decided: `41 61`, with no beep option. The unit decides when to beep.
 
 ## Framing
 

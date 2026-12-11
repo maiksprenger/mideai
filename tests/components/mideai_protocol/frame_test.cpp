@@ -96,6 +96,13 @@ TEST(FrameTest, ApplianceInfoAsTheOriginalModule) {
             "aa1eac000000000003a0000000000000000000000000000000000000000093");
 }
 
+// C-26: the module's display toggle, byte for byte (session 1 at 16.83 s, message id 78).
+TEST(FrameTest, ToggleDisplayAsTheOriginalModule) {
+  EXPECT_EQ(to_hex(to_vector(ToggleDisplayCommand{}.to_frame(0x78))),
+            "aa21ac00000000000003416100ff0200020000000000000000000000000000"
+            "78d93a");
+}
+
 // C-20: the module's electronic id query, byte for byte (session 4).
 TEST(FrameTest, ElectronicIdAsTheOriginalModule) {
   const uint8_t payload[] = {0x00};
