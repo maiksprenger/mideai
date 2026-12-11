@@ -35,7 +35,7 @@ Open work that is not a failing test.
 - iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
   from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
 
-- Investigate double-device behavior: with two units on one remote, turning one off takes two clicks.
+- Investigate double-device behavior: remote off takes two clicks to turn off.
 
 ## Research
 
