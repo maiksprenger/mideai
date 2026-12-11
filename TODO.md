@@ -37,6 +37,10 @@ Open work that is not a failing test.
 
 - Investigate double-device behavior: remote off takes two clicks to turn off.
 
+## Announce
+
+- https://github.com/dudanov/MideaUART/issues/62
+
 ## Research
 
 - Check if the Wi-Fi light is still on when we first flash our component (C-21: we send the network status
