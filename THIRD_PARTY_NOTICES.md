@@ -97,7 +97,8 @@ SOFTWARE.
 
 ## blaueis-hvacshark-traces
 
-https://github.com/fabcoded/blaueis-hvacshark-traces, used in `tests/components/mideai_protocol/frame_test.cpp` (frames of the original Midea Wi-Fi module).
+https://github.com/fabcoded/blaueis-hvacshark-traces, used in `tests/components/mideai_protocol/frame_test.cpp` (frames of the original Midea Wi-Fi module) and as
+evidence in `docs/CONFLICTS.md`.
 Released under CC0 1.0 Universal: no notice is required; it is named here as its source.
 
 ## blaueis-hvacshark

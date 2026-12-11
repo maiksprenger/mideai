@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "esphome/components/mideai_protocol/command.h"
 #include "esphome/components/mideai_protocol/frame.h"
 #include "test_helpers.h"
 
@@ -66,6 +67,25 @@ TEST(FrameTest, CapabilitiesQueryAsTheOriginalModule) {
   const std::vector<uint8_t> payload{0xB5, 0x01, 0x00, 0x4D};
   Frame frame = build_frame(AC, FrameType::FRAME_TYPE_QUERY, payload.data(), payload.size());
   EXPECT_EQ(to_hex(to_vector(frame)), "aa0eac00000000000303b501004d3d");
+}
+
+// The module's queries, built by our commands with the module's message ids, byte for byte (session 1 at
+// 7.64 s, 8.80 s, 7.92 s, 30.93 s and 10.31 s). C-10, C-11, C-15, C-18.
+TEST(FrameTest, QueriesAsTheOriginalModule) {
+  EXPECT_EQ(to_hex(to_vector(GetStateCommand{}.to_frame(0x04))),
+            "aa20ac00000000000003418100ff000000000000000000000000000000000494d8");
+  EXPECT_EQ(to_hex(to_vector(GetGroupDataCommand{4}.to_frame(0xDF))),
+            "aa20ac000000000000034121014400000000000000000000000000000000df7e2d");
+  EXPECT_EQ(to_hex(to_vector(GetGroupDataCommand{5}.to_frame(0x04))),
+            "aa20ac000000000000034121014500000000000000000000000000000000046b1a");
+  EXPECT_EQ(to_hex(to_vector(GetCapabilitiesCommand{}.to_frame())), "aa0eac00000000000303b501004d3d");
+  EXPECT_EQ(to_hex(to_vector(GetCapabilitiesCommand{true}.to_frame())), "aa0fac00000000000303b50101012166");
+
+  GetPropertiesCommand properties;
+  for (PropertyId id : {PropertyId::PROPERTY_ID_RATE_SELECT, PropertyId::PROPERTY_ID_SWING_UD_ANGLE,
+                        PropertyId::PROPERTY_ID_SWING_LR_ANGLE, PropertyId::PROPERTY_ID_BREEZE_AWAY})
+    properties.add(id);
+  EXPECT_EQ(to_hex(to_vector(properties.to_frame(0x27))), "aa16ac00000000000003b104480009000a00420027bf03");
 }
 
 // C-20: the module's electronic id query, byte for byte (session 4).

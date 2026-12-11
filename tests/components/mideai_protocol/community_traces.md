@@ -46,12 +46,14 @@ a frame, the tests use only that part and say so.
 - Unit: Midea XtremeSave Blue, logic analyzer on the UART between the original Midea Wi-Fi module (paired with
   the Midea app) and the display board.
 - Shows: the header bytes the module sends per frame type (byte 3, byte 6, protocol version), its network
-  status without a CRC-8, its electronic id query, and the unit's replies.
+  status without a CRC-8, its electronic id query, its state, group data, capabilities, properties and set
+  state frames, and the unit's replies.
 - Used in: `FrameTest.Byte3AsTheOriginalModule`, `FrameTest.ProtocolVersionAsTheOriginalModule`,
-  `FrameTest.CapabilitiesQueryAsTheOriginalModule`, `FrameTest.ElectronicIdAsTheOriginalModule` (frame_test.cpp),
-  and as evidence for C-16, C-17, C-20 and C-21 in `docs/CONFLICTS.md`. The module's IP address is not taken.
+  `FrameTest.CapabilitiesQueryAsTheOriginalModule`, `FrameTest.QueriesAsTheOriginalModule`,
+  `FrameTest.ElectronicIdAsTheOriginalModule` (frame_test.cpp), and as evidence for C-10 to C-13, C-15 to C-21
+  and C-24 in `docs/CONFLICTS.md`. The module's IP address is not taken.
 
 ## Conflicts
 
 Where a trace disagrees with a source, the test says so in a comment starting with `CONFLICT:`. The
-conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-12, C-13, C-16, C-17, C-20, C-21, C-22 and C-23.
+conflicts are listed in `docs/CONFLICTS.md`: the traces are part of C-10 to C-13, C-15 to C-24.

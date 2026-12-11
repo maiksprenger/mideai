@@ -8,7 +8,63 @@ namespace esphome::mideai_protocol {
 
 // Not implemented yet: written test first (see docs/DECISIONS.md, D-004).
 
-size_t encode_property(const PropertySetting & /*setting*/, uint8_t * /*out*/, size_t /*capacity*/) { return 0; }
+size_t encode_property(const PropertySetting &setting, uint8_t *out, size_t capacity) {
+  std::array<uint8_t, MAX_PROPERTY_LENGTH> value{};
+  size_t length = 1;
+  const uint8_t v = setting.value;
+  switch (setting.id) {
+    case PropertyId::PROPERTY_ID_BREEZELESS:
+    case PropertyId::PROPERTY_ID_BUZZER:
+    case PropertyId::PROPERTY_ID_DEGERMING:
+    case PropertyId::PROPERTY_ID_SELF_CLEAN:
+    case PropertyId::PROPERTY_ID_SOUND:
+      value[0] = v ? 0x01 : 0x00;
+      break;
+    case PropertyId::PROPERTY_ID_BREEZE_AWAY:
+      value[0] = v ? 0x02 : 0x01;
+      break;
+    case PropertyId::PROPERTY_ID_LIGHT_SENSITIVE:
+      // midea-lan: on is 0x03
+      value[0] = v ? 0x03 : 0x00;
+      break;
+    case PropertyId::PROPERTY_ID_OUT_SILENT:
+      // On is the unit's own on value from its capabilities, 0x03 if not given
+      value[0] = v ? (setting.on_value ? setting.on_value : 0x03) : 0x00;
+      break;
+    case PropertyId::PROPERTY_ID_BREEZE_CONTROL:
+    case PropertyId::PROPERTY_ID_BREEZE_AWAY_DIRECTION:
+    case PropertyId::PROPERTY_ID_RATE_SELECT:
+    case PropertyId::PROPERTY_ID_SWING_UD_ANGLE:
+    case PropertyId::PROPERTY_ID_SWING_LR_ANGLE:
+      value[0] = v;
+      break;
+    case PropertyId::PROPERTY_ID_CASCADE:
+      // wind around, wind around up and down
+      length = 2;
+      value[0] = v ? 0x01 : 0x00;
+      value[1] = v;
+      break;
+    case PropertyId::PROPERTY_ID_FRESH_AIR:
+      // power, fan speed, fixed 0xFF
+      length = 3;
+      value[0] = v ? 0x01 : 0x00;
+      value[1] = v;
+      value[2] = 0xFF;
+      break;
+    case PropertyId::PROPERTY_ID_IECO:
+      // 13 bytes: frame, number, switch, then zero. No number sends 1 (C-14).
+      length = MAX_PROPERTY_LENGTH;
+      value[1] = setting.ieco_number ? setting.ieco_number : 0x01;
+      value[2] = v ? 0x01 : 0x00;
+      break;
+    default:
+      return 0;
+  }
+  if (length > capacity)
+    return 0;
+  std::copy(value.begin(), value.begin() + length, out);
+  return length;
+}
 
 std::optional<uint8_t> decode_property(PropertyId id, const uint8_t *data, size_t length) {
   // How many bytes each property needs
@@ -88,9 +144,19 @@ bool PropertyReader::next(PropertyEntry &entry) {
   return false;
 }
 
-size_t write_property_entry(uint16_t /*id*/, const uint8_t * /*value*/, size_t /*length*/, bool /*with_result*/,
-                            uint8_t * /*out*/, size_t /*capacity*/) {
-  return 0;
+size_t write_property_entry(uint16_t id, const uint8_t *value, size_t length, bool with_result, uint8_t *out,
+                            size_t capacity) {
+  const size_t header = with_result ? 4 : 3;
+  if (length > 0xFF || header + length > capacity)
+    return 0;
+  size_t i = 0;
+  out[i++] = id & 0xFF;
+  out[i++] = id >> 8;
+  if (with_result)
+    out[i++] = 0x00;
+  out[i++] = static_cast<uint8_t>(length);
+  std::copy(value, value + length, out + i);
+  return i + length;
 }
 
 Frame build_command_frame(FrameType frame_type, const uint8_t *body, size_t length, uint8_t message_id) {
@@ -191,12 +257,53 @@ Frame SubProtocolFreshAirSetCommand::to_frame() const { return {}; }
 
 Frame ToggleDisplayCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
-bool GetPropertiesCommand::add(PropertyId /*id*/) { return false; }
+bool GetPropertiesCommand::add(PropertyId id) {
+  if (this->count >= MAX_PROPERTIES)
+    return false;
+  this->properties[this->count++] = id;
+  return true;
+}
 
-Frame GetPropertiesCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+// B1, the count, then each id little endian; a message id and CRC-8 follow (C-15).
+Frame GetPropertiesCommand::to_frame(uint8_t message_id) const {
+  std::array<uint8_t, 2 + 2 * MAX_PROPERTIES> body{0xB1, this->count};
+  size_t length = 2;
+  for (uint8_t i = 0; i < this->count; i++) {
+    const auto id = static_cast<uint16_t>(this->properties[i]);
+    body[length++] = id & 0xFF;
+    body[length++] = id >> 8;
+  }
+  return build_command_frame(FrameType::FRAME_TYPE_QUERY, body.data(), length, message_id);
+}
 
-bool SetPropertiesCommand::add(const PropertySetting & /*setting*/) { return false; }
+bool SetPropertiesCommand::add(const PropertySetting &setting) {
+  if (this->count >= MAX_PROPERTIES)
+    return false;
+  this->properties[this->count++] = setting;
+  return true;
+}
 
-Frame SetPropertiesCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+// B0, the count, then each entry: id little endian, length, value. Properties that cannot be encoded are
+// left out. A message id and CRC-8 follow. Empty if the entries do not fit in a frame.
+Frame SetPropertiesCommand::to_frame(uint8_t message_id) const {
+  // The payload left for the body after the message id and CRC-8
+  std::array<uint8_t, MAX_FRAME_LENGTH - FRAME_HEADER_LENGTH - 1 - 2> body{0xB0, 0x00};
+  size_t length = 2;
+  uint8_t written = 0;
+  for (uint8_t i = 0; i < this->count; i++) {
+    std::array<uint8_t, MAX_PROPERTY_LENGTH> value{};
+    const size_t value_length = encode_property(this->properties[i], value.data(), value.size());
+    if (value_length == 0)
+      continue;
+    const size_t entry = write_property_entry(static_cast<uint16_t>(this->properties[i].id), value.data(), value_length,
+                                              false, body.data() + length, body.size() - length);
+    if (entry == 0)
+      return {};
+    length += entry;
+    written++;
+  }
+  body[1] = written;
+  return build_command_frame(FrameType::FRAME_TYPE_CONTROL, body.data(), length, message_id);
+}
 
 }  // namespace esphome::mideai_protocol
