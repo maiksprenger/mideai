@@ -15,6 +15,13 @@ using mideai_protocol::ResponseType;
 
 void MideaiClimate::setup() {
   this->parent_->add_on_response_callback([this](ResponseType type) { this->on_response_(type); });
+  if (this->external_sensor_ != nullptr) {
+    this->parent_->set_follow_me(true);
+    this->external_sensor_->add_on_state_callback(
+        [this](float temperature) { this->parent_->set_follow_me_temperature(temperature); });
+    if (this->external_sensor_->has_state())
+      this->parent_->set_follow_me_temperature(this->external_sensor_->state);
+  }
 }
 
 void MideaiClimate::dump_config() {
@@ -23,6 +30,7 @@ void MideaiClimate::dump_config() {
                 "  Autoconf: %s\n"
                 "  Beeper: %s",
                 YESNO(this->autoconf_), YESNO(this->beeper_));
+  LOG_SENSOR("  ", "External sensor", this->external_sensor_);
 }
 
 void MideaiClimate::on_response_(ResponseType type) {
@@ -95,6 +103,11 @@ ClimateTraits MideaiClimate::traits() {
 }
 
 void MideaiClimate::control(const ClimateCall &call) {
+  // Set state is built from the unit's state: one it has not reported yet would switch it off
+  if (!this->parent_->link().state_known()) {
+    ESP_LOGW(TAG, "The unit has not reported its state yet, change not sent");
+    return;
+  }
   Change change;
   change.beeper = this->beeper_;
   change.mode = call.get_mode();

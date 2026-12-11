@@ -18,6 +18,10 @@ void Link::start(uint32_t now) {
   this->waiting_ = false;
   this->state_polled_ = false;
   this->power_polled_ = false;
+  this->follow_me_flag_sent_ = false;
+  this->follow_me_confirmed_ = false;
+  this->follow_me_sent_value_ = 0;
+  this->follow_me_due_ = false;
   this->reader_.reset();
   this->loop(now);
 }
@@ -112,6 +116,8 @@ bool Link::next_request_(uint32_t now, Request &request) {
     this->last_network_status_at_ = now;
     return true;
   }
+  if (this->next_follow_me_request_(now, request))
+    return true;
   if (!this->state_polled_ || passed_(now, this->last_state_poll_at_, this->config_.update_interval_ms)) {
     request.frame = mideai_protocol::GetStateCommand{}.to_frame(this->next_message_id());
     this->state_polled_ = true;
@@ -187,6 +193,12 @@ bool Link::handle_frame_(const uint8_t *frame, size_t length, uint32_t now) {
     mideai_protocol::parse_appliance_info(frame, length, this->appliance_info_);
   }
 
+  if (result.type == ResponseType::RESPONSE_TYPE_STATE) {
+    this->state_known_ = true;
+    if (this->state_.follow_me && this->follow_me_wanted())
+      this->follow_me_confirmed_ = true;
+  }
+
   // A valid frame is never RESPONSE_TYPE_NONE
   if (result.type != ResponseType::RESPONSE_TYPE_OTHER)
     this->listener_->on_response(result.type);
@@ -253,5 +265,88 @@ void Link::set_network_status(const NetworkStatusCommand &status) { this->networ
 bool Link::started() const { return this->step_ == Step::STEP_DONE; }
 
 bool Link::busy() const { return this->waiting_; }
+
+}  // namespace esphome::mideai_link
+
+namespace esphome::mideai_link {
+
+bool Link::follow_me_wanted() const { return this->follow_me_enabled_ && !std::isnan(this->follow_me_temperature_); }
+
+void Link::set_follow_me(bool enabled) {
+  const bool was_wanted = this->follow_me_wanted();
+  this->follow_me_enabled_ = enabled;
+  this->follow_me_changed_(was_wanted);
+}
+
+void Link::set_follow_me_temperature(float temperature) {
+  const bool was_wanted = this->follow_me_wanted();
+  this->follow_me_temperature_ = temperature;
+  this->follow_me_changed_(was_wanted);
+}
+
+void Link::follow_me_changed_(bool was_wanted) {
+  const bool wanted = this->follow_me_wanted();
+  if (was_wanted && !wanted) {
+    this->follow_me_end_pending_ = true;
+  } else if (!was_wanted && wanted) {
+    this->follow_me_end_pending_ = false;
+    this->follow_me_flag_sent_ = false;
+    this->follow_me_confirmed_ = false;
+    this->follow_me_sent_value_ = 0;
+    this->follow_me_due_ = false;
+  }
+}
+
+bool Link::next_follow_me_request_(uint32_t now, Request &request) {
+  // Set state is built from the unit's state: never from one it has not reported
+  if (!this->state_known_)
+    return false;
+  if (!this->follow_me_wanted()) {
+    if (!this->follow_me_end_pending_)
+      return false;
+    this->follow_me_end_pending_ = false;
+    if (!this->state_.follow_me)
+      return false;
+    // Set state without the flag ends it within about a second (C-22)
+    SetStateCommand command = SetStateCommand::from_state(this->state_);
+    command.follow_me = false;
+    request.frame = command.to_frame(this->next_message_id());
+    return true;
+  }
+  // The flag: at first, at once when the unit dropped follow me after taking it, else every interval, so a
+  // unit without follow me is not sent set state over and over
+  if (!this->state_.follow_me && (!this->follow_me_flag_sent_ || this->follow_me_confirmed_ ||
+                                  passed_(now, this->follow_me_flag_at_, this->config_.follow_me_interval_ms))) {
+    SetStateCommand command = SetStateCommand::from_state(this->state_);
+    command.follow_me = true;
+    request.frame = command.to_frame(this->next_message_id());
+    this->follow_me_flag_sent_ = true;
+    this->follow_me_flag_at_ = now;
+    this->follow_me_confirmed_ = false;
+    // The temperature goes out right after: it is what turns follow me on
+    this->follow_me_due_ = true;
+    return true;
+  }
+  // The temperature, as the state poll: right after the flag, on a change once min_gap has passed, and every
+  // interval. Also when the unit already had follow me on before we started.
+  if (!this->follow_me_flag_sent_ && !this->state_.follow_me)
+    return false;
+  const uint8_t value = SetFollowMeTemperatureCommand::encode_temperature(this->follow_me_temperature_);
+  const bool first = this->follow_me_sent_value_ == 0;
+  const bool changed = value != this->follow_me_sent_value_ &&
+                       passed_(now, this->follow_me_sent_at_, this->config_.follow_me_min_gap_ms);
+  if (!this->follow_me_due_ && !first && !changed &&
+      !passed_(now, this->follow_me_sent_at_, this->config_.follow_me_interval_ms))
+    return false;
+  this->follow_me_due_ = false;
+  SetFollowMeTemperatureCommand command;
+  command.temperature = this->follow_me_temperature_;
+  request.frame = command.to_frame(this->next_message_id());
+  this->follow_me_sent_value_ = value;
+  this->follow_me_sent_at_ = now;
+  this->state_polled_ = true;
+  this->last_state_poll_at_ = now;
+  return true;
+}
 
 }  // namespace esphome::mideai_link

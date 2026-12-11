@@ -165,4 +165,24 @@ TEST_F(MideaiShellTest, SetStateIsARequest) {
   EXPECT_EQ(std::vector<uint8_t>(this->uart_.written.begin(), this->uart_.written.begin() + expected.size()), expected);
 }
 
+// While follow me is wanted, every set state carries its flag, so a change of mode does not end it (C-22).
+TEST_F(MideaiShellTest, SetStateCarriesFollowMe) {
+  this->mideai_.set_start_on_boot(false);
+  this->setup_();
+  this->mideai_.set_follow_me(true);
+  this->mideai_.set_follow_me_temperature(20.5f);
+  SetStateCommand command;
+  command.power_on = true;
+  command.operational_mode = 2;
+  ASSERT_TRUE(this->mideai_.set_state(command));
+  {
+    LoopBlockingGuard clock{nullptr, nullptr, this->t0_ + 10};
+    this->mideai_.start();
+  }
+  command.follow_me = true;
+  const std::vector<uint8_t> expected = bytes_of(command.to_frame(1));
+  ASSERT_GE(this->uart_.written.size(), expected.size());
+  EXPECT_EQ(std::vector<uint8_t>(this->uart_.written.begin(), this->uart_.written.begin() + expected.size()), expected);
+}
+
 }  // namespace esphome::mideai::testing

@@ -168,4 +168,55 @@ TEST_F(MideaiClimateTest, AnswerToSetStateIsShown) {
   EXPECT_EQ(this->climate_.mode, CLIMATE_MODE_OFF);
 }
 
+// Before the unit has reported its state there is nothing to build set state from: nothing is sent, so the
+// unit is not switched off.
+TEST_F(MideaiClimateTest, NothingIsSentBeforeTheState) {
+  this->climate_.make_call().set_target_temperature(23.5f).perform();
+  const std::vector<uint8_t> sent = this->first_frame_out_();
+  ASSERT_GE(sent.size(), 11u);
+  EXPECT_NE(sent[10], 0x40);  // the start-up, not set state
+}
+
+class MideaiClimateExternalSensorTest : public MideaiClimateTest {
+ protected:
+  void SetUp() override {
+    this->climate_.set_external_sensor(&this->sensor_);
+    MideaiClimateTest::SetUp();
+  }
+  sensor::Sensor sensor_;
+};
+
+// The external sensor drives follow me: enabled from setup, its values are the temperature.
+TEST_F(MideaiClimateExternalSensorTest, SensorDrivesFollowMe) {
+  EXPECT_FALSE(this->hub_.link().follow_me_wanted());  // no value yet
+  this->sensor_.publish_state(20.5f);
+  EXPECT_TRUE(this->hub_.link().follow_me_wanted());
+  this->sensor_.publish_state(NAN);
+  EXPECT_FALSE(this->hub_.link().follow_me_wanted());
+}
+
+// A change of mode carries the follow me flag.
+TEST_F(MideaiClimateExternalSensorTest, ChangesCarryFollowMe) {
+  this->sensor_.publish_state(20.5f);
+  this->unit_sends_(STATE_HEAT_22);
+  this->climate_.make_call().set_mode(CLIMATE_MODE_COOL).perform();
+  const std::vector<uint8_t> sent = this->first_frame_out_();
+  ASSERT_GE(sent.size(), 19u);
+  EXPECT_EQ(sent[10], 0x40);
+  EXPECT_TRUE(sent[18] & 0x80);
+}
+
+class MideaiClimateSensorFirstTest : public MideaiClimateTest {
+ protected:
+  void SetUp() override {
+    this->sensor_.publish_state(19.0f);
+    this->climate_.set_external_sensor(&this->sensor_);
+    MideaiClimateTest::SetUp();
+  }
+  sensor::Sensor sensor_;
+};
+
+// A sensor that already has a value at setup is used at once.
+TEST_F(MideaiClimateSensorFirstTest, ValueAtSetupIsUsed) { EXPECT_TRUE(this->hub_.link().follow_me_wanted()); }
+
 }  // namespace esphome::mideai::testing

@@ -5,6 +5,7 @@
 
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/mideai/mideai.h"
+#include "esphome/components/sensor/sensor.h"
 #include "esphome/core/component.h"
 #include "esphome/core/helpers.h"
 
@@ -22,6 +23,8 @@ class MideaiClimate : public climate::Climate, public Component, public Parented
   void set_supported_modes(climate::ClimateModeMask modes) { this->supported_modes_ = modes; }
   void set_supported_swing_modes(climate::ClimateSwingModeMask modes) { this->supported_swing_modes_ = modes; }
   void set_supported_presets(climate::ClimatePresetMask presets) { this->supported_presets_ = presets; }
+  // The room temperature for the unit to use (follow me, C-22): always on while it has a value
+  void set_external_sensor(sensor::Sensor *sensor) { this->external_sensor_ = sensor; }
 
  protected:
   climate::ClimateTraits traits() override;
@@ -35,6 +38,7 @@ class MideaiClimate : public climate::Climate, public Component, public Parented
   climate::ClimatePresetMask supported_presets_{};
   bool beeper_{false};
   bool autoconf_{true};
+  sensor::Sensor *external_sensor_{nullptr};
   // The unit's capabilities have arrived
   bool capabilities_known_{false};
 };

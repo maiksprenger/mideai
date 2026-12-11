@@ -44,11 +44,12 @@ tests first, and its tests fail until it is implemented (D-020).
   all `FF`, the B5 notification `B5 01 10 06 01 0x` (what is capability 0x0610, and why 01 then 02?), and the
   all-zero A3 report after a power cycle.
 
-- Follow me in the device layer, as decided in C-22 (`docs/CONFLICTS.md`): set state with the flag, then the
-  temperature (`SetFollowMeTemperatureCommand`), resent every 60 s; set state without the flag to switch it
-  off. Take the flag for set state from the unit's last state, so a mode change ends follow me as on the
-  stock stick, and report it as off. Wait for the reply to set state and resend it if none comes: on
-  authors_first_dimstal_unit, set state frames sent right after a state query were lost.
+- Test follow me on authors_first_dimstal_unit: `external_sensor` on the climate entity (C-22). Check that a
+  mode change from Home Assistant and one from the remote both keep it on, and that the sensor going
+  unavailable ends it.
+- Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no
+  captured frame has a byte for tenths, as the state has. Try a spare byte of 41 81 00 ff 01 T on a unit and
+  watch whether the indoor temperature in the state answer shows them.
 
 - Investigate energy readings thoroughly: total energy, energy of this run and real-time power (group 4, and
   the 0xC1 power formats), and which format each unit uses (the BCD or binary choice). authors_comfee_unit reports

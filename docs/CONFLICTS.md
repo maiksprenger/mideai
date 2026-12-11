@@ -344,6 +344,22 @@ hvacshark bus adapter send `00 00 00`.
   temperature and the state poll are one frame. Resend it every 60 s. Set state without the flag switches it
   off. Set state takes the flag from the unit's last state, so a mode change ends follow me as on the stick,
   and the state shows it. All three forms work on authors_first_dimstal_unit, so the others are not a fallback we need.
+- When, from fabcoded's analysis of the wall controller
+  ([analysis_follow_me_serial.md](https://github.com/fabcoded/blaueis-hvacshark/blob/1f0eb4f3d168bdbd632a9d4c4337d267cff48582/protocols/midea/analysis/analysis_follow_me_serial.md),
+  §3.5): the temperature goes out right after each set state with the flag and with each report of the wall
+  controller, about every 3 minutes; plain state queries in between, gaps of up to 143 s, did not end follow me.
+  The unit's 0xC0 echoes the temperature it uses every cycle, but that is the unit answering, not the
+  controller sending.
+- Revised 2026-12-11 (the author): the 3 minutes spare the remote's battery and IR LED, which a wire does not
+  need. `mideai` sends the temperature right after the flag, on each change the unit can see (half degrees),
+  at most every 15 s (`follow_me_min_gap`; a change sooner waits and the latest value goes out), and at least
+  every 3 minutes (`follow_me_interval`). It always goes out as the state poll, so it costs no extra frames.
+- Also decided: follow me is on whenever the climate entity has an `external_sensor` with a value; the author
+  wants it always, so a unit that drops it (a mode change) gets the flag again at once, and every set state
+  carries it. A unit that never takes it gets the flag again every `follow_me_interval` only. Without a value
+  (the sensor unavailable) it is ended with set state without the flag, so the unit does not run on a stale
+  temperature for 7 minutes. Follow me switched on by someone else is left alone while ours is not configured.
+  Nothing is sent before the unit has reported its state, since set state is built from it.
 
 ### C-24
 

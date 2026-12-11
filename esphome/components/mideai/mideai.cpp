@@ -98,6 +98,11 @@ void Mideai::on_frame(mideai_link::Direction direction, const uint8_t *data, siz
 void Mideai::on_response(mideai_protocol::ResponseType type) { this->response_callbacks_.call(type); }
 
 bool Mideai::set_state(const mideai_protocol::SetStateCommand &command) {
+  if (this->link_.follow_me_wanted() && !command.follow_me) {
+    mideai_protocol::SetStateCommand with_follow_me = command;
+    with_follow_me.follow_me = true;
+    return this->link_.request(with_follow_me.to_frame(this->link_.next_message_id()));
+  }
   return this->link_.request(command.to_frame(this->link_.next_message_id()));
 }
 

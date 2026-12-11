@@ -38,8 +38,13 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   // answer like any request. False when the queue is full or the body is too long.
   bool send_raw_query(const uint8_t *body, size_t length);
 
-  // Set state, with the next message id, as a request: it waits for its answer and goes ahead of polling. False
-  // when the queue is full.
+  // Follow me (C-22): the unit uses this temperature as the room temperature. See Link::set_follow_me.
+  void set_follow_me(bool enabled) { this->link_.set_follow_me(enabled); }
+  // NAN: none available, which ends follow me until a temperature comes again
+  void set_follow_me_temperature(float temperature) { this->link_.set_follow_me_temperature(temperature); }
+
+  // Set state, with the next message id, as a request: it waits for its answer and goes ahead of polling. While
+  // follow me is wanted it carries the flag, so a change of mode does not end it. False when the queue is full.
   bool set_state(const mideai_protocol::SetStateCommand &command);
   // The entities hear here what a frame from the unit changed; the shell does not know them (D-020).
   void add_on_response_callback(std::function<void(mideai_protocol::ResponseType)> &&callback) {

@@ -74,7 +74,7 @@ inline std::string describe(const std::vector<uint8_t> &frame) {
       if (p[0] == 0x40)
         return "set state";
       if (p[0] == 0x41 && p[1] == 0x81)
-        return "state";
+        return p[4] == 0x01 ? "follow me" : "state";
       if (p[0] == 0x41 && p[1] == 0x21 && p[2] == 0x01)
         return "group " + std::to_string(p[3] - 0x40);
       if (p[0] == 0xB5)
@@ -119,6 +119,16 @@ inline std::vector<uint8_t> group_4() {
   return from_hex("AA 20 AC 00 00 00 00 00 02 03 C1 21 01 44 00 4E 19 30 64 00 00 00 00 00 60 00 00 00 00 00 3E B5 BA");
 }
 }  // namespace authors_first_dimstal_unit
+
+// `frame`, a state answer (C0), with the follow me flag (byte 8 bit 7) set or cleared, CRC-8 and checksum
+// recomputed.
+inline std::vector<uint8_t> with_follow_me(const std::vector<uint8_t> &frame, bool on) {
+  std::vector<uint8_t> payload(frame.begin() + 10, frame.end() - 2);
+  payload[8] = on ? (payload[8] | 0x80) : (payload[8] & 0x7F);
+  payload.push_back(crc8(payload.data(), payload.size()));
+  return bytes_of(build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, static_cast<FrameType>(frame[9]), payload.data(),
+                              payload.size()));
+}
 
 // A C1 group answer for `selector` (0x40 | group, or a plain 3), all values zero, with a valid CRC-8 (synthetic).
 inline std::vector<uint8_t> group_answer(uint8_t selector) {

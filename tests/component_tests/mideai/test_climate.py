@@ -56,3 +56,23 @@ def test_climate_options_as_midea(key: str, value: list[str]) -> None:
     """Only what midea offers: a mode, preset or fan mode the protocol has no way to send is refused."""
     with pytest.raises(cv.Invalid):
         mideai_climate.CONFIG_SCHEMA({"name": "x", key: value})
+
+
+def test_climate_external_sensor(
+    generate_main: Callable[[str | Path], str],
+    component_config_path: Callable[[str], Path],
+) -> None:
+    """The external sensor reaches the entity, which uses it for follow me."""
+    main_cpp = generate_main(component_config_path("climate_external_sensor.yaml"))
+
+    assert "ac_climate->set_external_sensor(room_temperature);" in main_cpp
+
+
+def test_climate_without_external_sensor(
+    generate_main: Callable[[str | Path], str],
+    component_config_path: Callable[[str], Path],
+) -> None:
+    """No external sensor, no follow me."""
+    main_cpp = generate_main(component_config_path("climate_defaults.yaml"))
+
+    assert "set_external_sensor" not in main_cpp

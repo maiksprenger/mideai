@@ -5,6 +5,7 @@
 // UART itself, so the tests drive it with any time they like. How it talks to the unit is D-018.
 
 #include <cstddef>
+#include <cmath>
 #include <cstdint>
 
 #include "esphome/components/mideai_protocol/capabilities.h"
@@ -23,6 +24,8 @@ using mideai_protocol::FrameError;
 using mideai_protocol::NetworkStatusCommand;
 using mideai_protocol::ParseOptions;
 using mideai_protocol::ResponseType;
+using mideai_protocol::SetFollowMeTemperatureCommand;
+using mideai_protocol::SetStateCommand;
 using mideai_protocol::State;
 
 // The UART runs at 9600 baud, 8N1: ten bits a byte.
@@ -63,6 +66,12 @@ struct LinkConfig {
   // How often group 4 (power and energy) is asked for, when poll_power is set.
   uint32_t power_interval_ms{30000};
   bool poll_power{false};
+  // How often the follow me temperature is resent unchanged, and a follow me the unit did not take is tried
+  // again (C-22). Midea's wall controller resends about every 3 minutes; units drop follow me after about 7
+  // without one.
+  uint32_t follow_me_interval_ms{180000};
+  // The least time between two follow me temperatures: a change sooner waits, then goes out as the latest value.
+  uint32_t follow_me_min_gap_ms{15000};
   // A partial frame with no new byte for this long is given up: the line has gone quiet.
   uint32_t line_quiet_ms{50};
   ParseOptions parse_options{};
@@ -119,12 +128,23 @@ class Link {
   // The message id for the next frame that carries one. Each call gives a new one.
   uint8_t next_message_id();
 
+  // Follow me (C-22): while enabled and given a temperature, the unit uses it as the room temperature. The link
+  // switches it on with set state once the unit's state is known, sends the temperature with the state poll
+  // right after, when it changes (at most every follow_me_min_gap) and every follow_me_interval, and switches it on
+  // again when the unit drops it (a mode change does). Disabling it, or a temperature of NAN (none available), ends it.
+  void set_follow_me(bool enabled);
+  void set_follow_me_temperature(float temperature);
+  // Enabled, with a temperature: every set state should carry the follow me flag.
+  bool follow_me_wanted() const;
+
   // What the network status says, from the next one sent on.
   void set_network_status(const NetworkStatusCommand &status);
 
   const State &state() const { return this->state_; }
   const Capabilities &capabilities() const { return this->capabilities_; }
   const ApplianceInfo &appliance_info() const { return this->appliance_info_; }
+  // True once the unit has reported its state, so set state can be built from it.
+  bool state_known() const { return this->state_known_; }
   // True once the start-up is done and polling has begun.
   bool started() const;
   // True while a request waits for its answer.
@@ -168,6 +188,9 @@ class Link {
   // Whether `elapsed` ms have passed since `since`, written to work across the clock's wrap.
   static bool passed_(uint32_t now, uint32_t since, uint32_t elapsed) { return now - since >= elapsed; }
   NetworkStatusCommand network_status_(bool answer) const;
+  // The follow me request due, if any (C-22).
+  bool next_follow_me_request_(uint32_t now, Request &request);
+  void follow_me_changed_(bool was_wanted);
 
   LinkListener *listener_;
   LinkConfig config_;
@@ -204,6 +227,22 @@ class Link {
   bool power_polled_{false};
 
   uint8_t message_id_{0};
+
+  bool state_known_{false};
+  bool follow_me_enabled_{false};
+  float follow_me_temperature_{NAN};
+  // Set state with the flag sent, and when
+  bool follow_me_flag_sent_{false};
+  uint32_t follow_me_flag_at_{0};
+  // The unit showed follow me on since the flag was sent: if it drops it now, it is sent again at once
+  bool follow_me_confirmed_{false};
+  // Follow me was wanted and no longer is: end it, if the unit has it on
+  bool follow_me_end_pending_{false};
+  // The temperature last sent, encoded (0 for none), and when
+  uint8_t follow_me_sent_value_{0};
+  uint32_t follow_me_sent_at_{0};
+  // The temperature goes out with the next request, whatever the gap: the flag was just sent
+  bool follow_me_due_{false};
 };
 
 }  // namespace esphome::mideai_link

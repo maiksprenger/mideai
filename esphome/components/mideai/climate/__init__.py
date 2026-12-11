@@ -1,6 +1,6 @@
 # The climate entity (layer 3): midea's options (D-006), pointing at the mideai hub.
 import esphome.codegen as cg
-from esphome.components import climate
+from esphome.components import climate, sensor
 from esphome.components.climate import (
     CLIMATE_MODES,
     CLIMATE_PRESETS,
@@ -20,6 +20,9 @@ from esphome.const import (
 from .. import CONF_MIDEAI_ID, Mideai, mideai_ns
 
 DEPENDENCIES = ["mideai"]
+AUTO_LOAD = ["sensor"]
+
+CONF_EXTERNAL_SENSOR = "external_sensor"
 
 MideaiClimate = mideai_ns.class_(
     "MideaiClimate", climate.Climate, cg.Component, cg.Parented.template(Mideai)
@@ -57,6 +60,8 @@ CONFIG_SCHEMA = (
             cv.Optional(CONF_CUSTOM_PRESETS): cv.ensure_list(
                 cv.one_of(*CUSTOM_PRESETS, upper=True)
             ),
+            # The room temperature for the unit to use instead of its own sensor (follow me)
+            cv.Optional(CONF_EXTERNAL_SENSOR): cv.use_id(sensor.Sensor),
             cv.Optional(CONF_CUSTOM_FAN_MODES): cv.ensure_list(
                 cv.one_of(*CUSTOM_FAN_MODES, upper=True)
             ),
@@ -77,5 +82,8 @@ async def to_code(config):
         var.set_supported_swing_modes, config.get(CONF_SUPPORTED_SWING_MODES)
     )
     cg.add_optional(var.set_supported_presets, config.get(CONF_SUPPORTED_PRESETS))
+    if CONF_EXTERNAL_SENSOR in config:
+        external_sensor = await cg.get_variable(config[CONF_EXTERNAL_SENSOR])
+        cg.add(var.set_external_sensor(external_sensor))
     climate.set_custom_presets(var, config.get(CONF_CUSTOM_PRESETS, []))
     climate.set_custom_fan_modes(var, config.get(CONF_CUSTOM_FAN_MODES, []))
