@@ -42,7 +42,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-21](#c-21) | Network status: CRC-8 or not | decided |
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | decided: set state with the flag, then `41 81` |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | decided: not decoded, meaning unknown |
-| [C-24](#c-24) | Set state byte 19: target humidity bit 7 | open |
+| [C-24](#c-24) | Set state byte 19: target humidity bit 7 | decided, untested: as Midea's Lua |
 | [C-25](#c-25) | A0 queries: frame type 0xA0 or a 0x03 query | decided: frame type 0xA0, short and long |
 | [C-26](#c-26) | Display toggle: byte 1 and the beep | decided: `41 61`, no beep option |
 | [C-27](#c-27) | State response: payload length for target humidity | decided: 21, as smart dry and Midea's Lua |
@@ -330,8 +330,22 @@ hvacshark bus adapter send `00 00 00`.
 **Set state byte 19: target humidity bit 7.** msmart-ng sends the target humidity masked to 7 bits; midea-lan
 leaves the byte 0. Midea's own Wi-Fi module sends `9e` in all 71 of its set state frames: bit 7 and 30.
 
-- Tests: none yet. We send msmart-ng's form.
-- Open: what bit 7 means, and whether 30 is that unit's target or a default.
+- Tests: none. node-mideahvac's "humidity 40 %" set state case was removed: it checked only its own encoder,
+  not a unit.
+- Midea's 2024 Lua plugin: bits 0 to 6 are the smart dry target humidity, sent only in dry and smart dry
+  mode (30 to 101 %). Bit 7 is `swingLRUnderSwitch`, "this command sets the lower horizontal swing", with
+  byte 20 bit 7 as on or off; it is set only when that swing changes. node-mideahvac also calls bit 7 a swing
+  bit.
+- MideaUART (what ESPHome's `midea` sends), midea-lan and midea-local always send 0. node-mideahvac and
+  midea-uart echo the unit's own byte 19. msmart-ng sends the target in every mode, default 40.
+- The module's `9e` does not follow the Lua: it is sent in every mode, with byte 20 mostly 00, and on a unit
+  with lower louvres it may switch them off. Its own unit reports 00 in bytes 19 and 20 in all 247 state
+  replies.
+- Haupthaus does not support a target humidity (capability 0x021F is 0); Schlafhaus does not report it. Both
+  report 00 in bytes 19 and 20. No unit of ours can show a difference, so this was not tested.
+- Decided, untested: as the Lua. The target humidity in dry and smart dry mode only, bit 7 never set, as we
+  do not support a lower swing. A unit with lower louvres or humidity sensing would settle it
+  ([devices.md](devices.md#wanted-for-testing)).
 
 ### C-25
 

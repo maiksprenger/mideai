@@ -17,3 +17,12 @@ Status values:
 
 Interface is the dongle or board the unit is driven through, for example the UART port with an ESP8266 or ESP32, or a Wi-Fi
 module.
+
+## Wanted for testing
+
+Units we would really like traces from, because `mideai` sends something there that none of our units can
+check. If you have one, please open an issue.
+
+- A unit with lower louvres (a second, lower horizontal swing) or humidity sensing (a target humidity in dry
+  or smart dry mode). They would settle what set state byte 19 should be (C-24 in
+  [CONFLICTS.md](CONFLICTS.md)).

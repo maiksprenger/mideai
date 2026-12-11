@@ -37,6 +37,8 @@ Not taken:
 - The serial bridge status response fixture (`getStatusResponse`): its length byte says one byte more than
   it has, and node-mideahvac's tests do not use it.
 - The "get capabilities when not supported" timeout test: device layer.
+- The "humidity 40 %" set state case: it sends the humidity in mode 0, which the Lua does not (C-24), and
+  it comes from node-mideahvac's encoder, not a capture.
 
 ## Conflicts
 

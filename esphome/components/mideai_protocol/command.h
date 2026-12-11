@@ -225,7 +225,7 @@ struct SetStateCommand {
   uint8_t operational_mode{0};
   uint8_t fan_speed{0};
   uint8_t swing_mode{0};
-  uint8_t target_humidity{40};
+  uint8_t target_humidity{40};  // sent in dry and smart dry mode only (C-24)
   bool beep_on{true};
   bool power_on{false};
   bool eco{true};

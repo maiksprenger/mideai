@@ -236,7 +236,24 @@ Frame SetStateCommand::to_frame(uint8_t message_id) const {
             (this->aux_heat ? 0x08 : 0) | (this->dry ? 0x04 : 0) | (this->smart_eye ? 0x01 : 0);
   body[10] = (this->fahrenheit ? 0x04 : 0) | (this->turbo ? 0x02 : 0) | (this->sleep ? 0x01 : 0);
   body[17] = this->natural_wind ? 0x40 : 0;
-  body[19] = this->target_humidity & 0x7F;
+  // Byte 19 (C-24), as Midea's 2024 Lua plugin builds it. UNTESTED: none of our units can show the difference,
+  // and we are not sure this is right.
+  //
+  // - Bits 0 to 6 are the smart dry target humidity. The Lua sets them only in dry (3) and smart dry (6) mode,
+  //   from 30 to 101 %, and leaves them 0 otherwise. msmart-ng sends the target in every mode (default 40);
+  //   MideaUART, midea-lan and midea-local always send 0; node-mideahvac and midea-uart echo what the unit
+  //   reported.
+  // - Bit 7 is `swingLRUnderSwitch`: "this command sets the lower horizontal swing", with byte 20 bit 7 as on
+  //   or off. The Lua sets it only when the lower swing is changed; node-mideahvac also calls it a swing bit.
+  //   We do not support a lower swing, so it stays 0.
+  // - Midea's original Wi-Fi module sends 9e (bit 7 and 30 %) in every one of its 71 set state frames, in all
+  //   modes, with byte 20 mostly 00: it does not follow the Lua, and on a unit with lower louvres that may
+  //   switch them off with every command.
+  // - Haupthaus does not support a target humidity (capability 0x021F is 0), Schlafhaus does not report it,
+  //   and neither has a lower swing: both report 00 in bytes 19 and 20. A unit with lower louvres or humidity
+  //   sensing would settle this (docs/devices.md).
+  if (this->operational_mode == 3 || this->operational_mode == 6)
+    body[19] = this->target_humidity & 0x7F;
   body[21] = this->freeze_protection ? 0x80 : 0;
   body[22] = (this->independent_aux_heat ? 0x08 : 0) | (this->comfort_mode ? 0x01 : 0);
   return build_command_frame(FrameType::FRAME_TYPE_CONTROL, body.data(), body.size(), message_id);

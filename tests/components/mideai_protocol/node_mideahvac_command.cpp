@@ -146,8 +146,6 @@ INSTANTIATE_TEST_SUITE_P(
         SetStateCase{"heat, freeze protection on",
                      with([](auto &c) { c.operational_mode = 4; c.freeze_protection = true; }),
                      "404280007f7f003000000000000000000000000000800000"},
-        SetStateCase{"humidity 40 %", with([](auto &c) { c.target_humidity = 40; }),
-                     "404200007f7f003000000000000000000000002800000000"},
         SetStateCase{"swing horizontal", with([](auto &c) { c.swing_mode = 0x03; }),
                      "404200007f7f003300000000000000000000000000000000"},
         SetStateCase{"swing vertical", with([](auto &c) { c.swing_mode = 0x0C; }),
