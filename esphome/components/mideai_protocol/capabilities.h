@@ -64,6 +64,9 @@ struct Capabilities {
   bool fahrenheit{false};
   bool flash{false};
   bool fresh_air{false};
+  // The unit has guide strips (louvres of four-way cassette units), which mideai does not support yet: the
+  // device layer warns (C-08)
+  bool guide_strips{false};
   bool out_silent{false};
   bool self_clean{false};
   bool smart_eye{false};

@@ -40,6 +40,10 @@ Open work that is not a failing test.
 - Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as Schlafhaus): send the iECO
   commands anyway and see whether the unit takes them, so `mideai` might unlock it there.
 
+- Guide strips in the device layer (C-08): when `Capabilities::guide_strips` or `State::guide_strips` is
+  set, log a warning once: "This unit reports separately driven louvres (guide strips), which mideai does not
+  support yet. If you have such a unit, please open an issue, we'd love traces from it."
+
 - iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
   from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
 

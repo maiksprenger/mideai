@@ -78,7 +78,7 @@ static std::vector<uint8_t> get_properties(std::initializer_list<PropertyId> ids
 TEST(MideaLanCommandTest, GetDefaultProperties) {
   EXPECT_EQ(to_hex(get_properties({PropertyId::PROPERTY_ID_BREEZE_AWAY, PropertyId::PROPERTY_ID_BREEZELESS,
                                    PropertyId::PROPERTY_ID_INDOOR_HUMIDITY, PropertyId::PROPERTY_ID_SCREEN_DISPLAY,
-                                   PropertyId::PROPERTY_ID_FRESH_AIR_ALT, PropertyId::PROPERTY_ID_FRESH_AIR,
+                                   PropertyId::PROPERTY_ID_GUIDE_STRIP_TYPE, PropertyId::PROPERTY_ID_FRESH_AIR,
                                    PropertyId::PROPERTY_ID_SWING_LR_ANGLE, PropertyId::PROPERTY_ID_SWING_UD_ANGLE})),
             "b108420018001500170033024b000a000900");
 }

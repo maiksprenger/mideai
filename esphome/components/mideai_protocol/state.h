@@ -126,6 +126,9 @@ struct State {
   bool ieco{false};
   bool out_silent{false};
   bool sound{false};
+  // The unit reported guide strips (louvres of four-way cassette units), which mideai does not support yet:
+  // the device layer warns (C-08)
+  bool guide_strips{false};
   // midea-lan
   bool degerming{false};
   bool light_sensitive{false};

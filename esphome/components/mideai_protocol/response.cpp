@@ -344,6 +344,14 @@ static void read_capability(uint16_t id, const uint8_t *data, uint8_t size, Capa
     case CapabilityId::CAPABILITY_ID_WIND_ON_ME:
       c.wind_on_me = v == 1;
       break;
+    case CapabilityId::CAPABILITY_ID_MAIN_HORIZONTAL_GUIDE_STRIP:
+    case CapabilityId::CAPABILITY_ID_SUP_HORIZONTAL_GUIDE_STRIP:
+    case CapabilityId::CAPABILITY_ID_GUIDE_STRIP_TYPE:
+      // Four bytes for the strips, one for the type, as Midea's Lua reads them. Not supported; noted so the
+      // device layer can warn (C-08). Any byte not 0 counts, as what the values mean is not known.
+      for (uint8_t i = 0; i < size; i++)
+        c.guide_strips = c.guide_strips || data[i] != 0;
+      break;
     case CapabilityId::CAPABILITY_ID_TEMPERATURES:
       // Limits in half degrees: cool, auto, heat, each a minimum and a maximum
       if (size < TEMPERATURES_SHORT_LENGTH)
@@ -542,12 +550,12 @@ void parse_properties(const uint8_t *payload, size_t length, State &state, const
           state.fresh_air = v ? data[1] : 0;
         }
         break;
-      case PropertyId::PROPERTY_ID_FRESH_AIR_ALT:
-        // CONFLICT C-08: msmart-ng names this id as a capability, the guide strip type. Power is 2, then the speed.
-        if (entry.length >= 2) {
-          state.fresh_air_power = v == 2;
-          state.fresh_air = v == 2 ? data[1] : 0;
-        }
+      case PropertyId::PROPERTY_ID_MAIN_HORIZONTAL_GUIDE_STRIP:
+      case PropertyId::PROPERTY_ID_SUP_HORIZONTAL_GUIDE_STRIP:
+      case PropertyId::PROPERTY_ID_GUIDE_STRIP_TYPE:
+        // Not decoded, only noted, so the device layer can warn. Units without them answer these ids with no
+        // value, which the reader skips. midea-lan reads 0x0233 as fresh air (C-08).
+        state.guide_strips = true;
         break;
       case PropertyId::PROPERTY_ID_STATUS_PAYLOAD:
         parse_status_payload(data, entry.length, state, options);

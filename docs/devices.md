@@ -26,3 +26,5 @@ check. If you have one, please open an issue.
 - A unit with lower louvres (a second, lower horizontal swing) or humidity sensing (a target humidity in dry
   or smart dry mode). They would settle what set state byte 19 should be (C-24 in
   [CONFLICTS.md](CONFLICTS.md)).
+- A four-way cassette unit, whose louvres (guide strips) can be set one by one. `mideai` reads their state
+  but does not support them yet (C-08).

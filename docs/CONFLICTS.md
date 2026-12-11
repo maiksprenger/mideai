@@ -26,7 +26,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-05](#c-05) | Capability sound: by presence or by value | decided: value 1 only, as Midea's app |
 | [C-06](#c-06) | Capability and property out silent: which values are on | decided: as Midea's app; 1, 2 or 3, on when not 0 |
 | [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
-| [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
+| [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | decided: guide strip type, as Midea's Lua and app |
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
 | [C-10](#c-10) | Get state command: data bytes | decided: `41 81 00 ff` and zeros |
 | [C-11](#c-11) | Group data query: length and message id | decided: 20 bytes and a message id |
@@ -155,7 +155,20 @@ msmart-ng takes only 3 as on.
 
 **Property `0x0233`.** Fresh air in midea-lan, guide strip type in msmart-ng.
 
-- Tests: `MideaLanPropertiesTest.Notification` (the fresh air entry). No test comment yet.
+- Tests: `MideaLanPropertiesTest.Notification` (the 0x0233 entry), `GuideStripsTest`.
+- Midea's 2024 Lua reads `0x0233` as `guide_strip_type`, one byte, in property replies and capabilities.
+  Fresh air is `0x004B` (power, fan speed, temperature). Midea's app plugins name it
+  `QUERYB5GUIDESTRIPTYPE` and fresh air `FRESHAIR` (`0x004b`); a commented-out line calls `0x0233` a marker
+  of one Midea product line. msmart-ng has the guide strip type on the same id.
+- Guide strips are the separately driven louvres of four-way cassette units: four on the main unit
+  (`0x0230`) and four on a twin's second unit (`0x0231`), one byte each. The app takes 102 as a strip that
+  swings and 0 as one that stands still; other values are not known.
+- midea-lan and midea-local read `0x0233` as `fresh_air_1`, on when the first byte is 2. No capture or issue
+  backs this. In midea-lan's captures, units without guide strips answer the id with no value.
+- Decided: as Midea's Lua and app. `0x0233` is not fresh air. Guide strips are not supported: a unit that
+  reports them (`0x0230`, `0x0231` or `0x0233` with a value in a property reply, or a byte not 0 in its
+  capabilities) sets `State::guide_strips` or `Capabilities::guide_strips`, and the device layer warns.
+  A cassette unit would settle it ([devices.md](devices.md#wanted-for-testing)).
 
 ### C-09
 

@@ -120,8 +120,13 @@ enum class PropertyId : uint16_t {
   PROPERTY_ID_LIGHT_SENSITIVE = 0x0208,  // midea-lan
   PROPERTY_ID_ANION = 0x021E,
   PROPERTY_ID_SOUND = 0x022C,
-  // midea-lan calls it fresh_air_1. msmart-ng has CAPABILITY_ID_GUIDE_STRIP_TYPE on the same id.
-  PROPERTY_ID_FRESH_AIR_ALT = 0x0233,
+  // Guide strips: the separately driven louvres of four-way cassette units, four on the main unit (0x0230)
+  // and four on a twin's second unit (0x0231), one byte each, as Midea's Lua and app read them. 0x0233 is one
+  // byte, the guide strip type. Not supported; a unit that reports them sets State::guide_strips (C-08).
+  PROPERTY_ID_MAIN_HORIZONTAL_GUIDE_STRIP = 0x0230,
+  PROPERTY_ID_SUP_HORIZONTAL_GUIDE_STRIP = 0x0231,
+  // midea-lan reads this id as fresh air (fresh_air_1); Midea's Lua and app as the guide strip type (C-08)
+  PROPERTY_ID_GUIDE_STRIP_TYPE = 0x0233,
 };
 
 // One property value to write. ieco_number is only used by PROPERTY_ID_IECO: the unit's iECO variant,

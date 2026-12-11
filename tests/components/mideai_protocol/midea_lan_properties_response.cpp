@@ -51,7 +51,8 @@ TEST(MideaLanPropertiesTest, Notification) {
                                            {17, 0x17},
                                            {20, 0x01},
                                            {21, 0x01},  // screen display on
-                                           // fresh air (0x0233, midea-lan fresh_air_1): power, speed 10
+                                           // midea-lan fresh_air_1: power, speed 10. Id 0x0233 is the
+                                           // guide strip type (C-08).
                                            {22, 0x33},
                                            {23, 0x02},
                                            {25, 0x02},
@@ -64,8 +65,11 @@ TEST(MideaLanPropertiesTest, Notification) {
   EXPECT_TRUE(state.breezeless);
   // midea-lan sets screen_display_alternate and screen_display_new; here that is display_on
   EXPECT_TRUE(state.display_on);
-  EXPECT_TRUE(state.fresh_air_power);
-  EXPECT_EQ(state.fresh_air, 10);
+  // CONFLICT (C-08, decided for Midea's Lua and app): midea-lan reads id 0x0233 as fresh air on at speed 10.
+  // Here it only says the unit has guide strips.
+  EXPECT_FALSE(state.fresh_air_power);
+  EXPECT_EQ(state.fresh_air, 0);
+  EXPECT_TRUE(state.guide_strips);
 
   // The same with fresh air on id 0x004B (midea-lan fresh_air_2): power, speed 20
   body[22] = 0x4B;
