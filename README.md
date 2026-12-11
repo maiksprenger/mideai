@@ -20,6 +20,8 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ## Development
 
+Current state: early alpha, testing not yet possible. First draft of protocol layer is complete, with 400+ tests. 
+
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
