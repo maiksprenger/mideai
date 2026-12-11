@@ -119,6 +119,23 @@ TEST(FrameTest, RacSerialAsTheOriginalModule) {
                                                                  "9c");
 }
 
+// The answer to the unit's network status query (0x63): the network status data with frame type 0x63, as the
+// original module sends it (C-17: byte 3 is the length XOR the device type; C-16: version 2) and midea-uart.
+TEST(FrameTest, NetworkStatusAnswerAsTheOriginalModule) {
+  NetworkStatusCommand status;
+  const Frame plain = status.to_frame();
+  status.answer = true;
+  const Frame answer = status.to_frame();
+  ASSERT_EQ(answer.size, plain.size);
+  EXPECT_EQ(answer.data[9], 0x63);
+  EXPECT_EQ(answer.data[3], answer.data[1] ^ 0xAC);
+  EXPECT_EQ(answer.data[8], 2);
+  for (size_t i = 10; i + 1 < plain.size; i++)
+    EXPECT_EQ(answer.data[i], plain.data[i]) << "byte " << i;
+  EXPECT_EQ(validate_frame(answer.data.data(), answer.size, DeviceType::DEVICE_TYPE_AIR_CONDITIONER),
+            FrameError::FRAME_ERROR_NONE);
+}
+
 // The unit's answer to it (session 4 at 15.43 s): device type 0xAC, no CRC-8. Valid, nothing to decode.
 TEST(FrameTest, RacSerialAnswerIsAccepted) {
   const std::vector<uint8_t> frame = from_hex("aa20ac00000000000265"

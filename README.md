@@ -22,7 +22,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ## Development
 
-Current state: early alpha, testing not yet possible. First draft of protocol layer is complete, with 400+ tests. 
+Current state: early alpha, testing not yet possible. First draft of protocol layer is complete, with 400+ tests. The device layer's tests are written first and fail until it is implemented, so CI is red for now (D-020).
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 

@@ -1,6 +1,7 @@
 # TODO
 
-Open work that is not a failing test.
+Open work that is not a failing test. The failing tests are the rest of the list: the device layer is written
+tests first, and its tests fail until it is implemented (D-020).
 
 ## Docs
 
@@ -18,11 +19,18 @@ Open work that is not a failing test.
 - Port the real frames from midea_ac_lan (group 5 diagnostics, follow me in the state response).
 - Port midea-lan's device-layer tests (`device_ac_test.py`, `person_capabilities_test.py`) once there is a
   device layer.
-- Write tests for the unit's network status query (0x63) and the answer to it; midea-uart answers with a
-  network status in frame type 0x63. The electronic id query and the network status (0x0D) come from
-  node-mideahvac.
 
 ## Features
+
+- Make the device layer as quick as the units allow (D-018). `timeout` and `frame_gap` start at 300 ms, a
+  guess from the original module's timing, and fixed thresholds like these add delay: MideaUART's 1 s between
+  frames is noticeable. Measure on Haupthaus and Schlafhaus with `log_frames` how soon each unit answers and
+  how soon it takes the next frame, then try a much shorter gap and a timeout taken from the reply times seen
+  (for example a few times the slowest), and send a user command at once when nothing is waiting for an
+  answer. The aim is that a change in Home Assistant reaches the unit as fast as the unit can take it.
+
+- Give the network status the dongle's real address and Wi-Fi signal (`Link::set_network_status`), from
+  ESPHome's Wi-Fi component when it is there.
 
 - On the first flash of mideai on Haupthaus (D-018): after the module's start-up (0x07, 0x65, A0), does the
   unit send 0x63, 0x05 notifications or 0x04 reports on its own? With midea's start-up it sends none.

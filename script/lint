@@ -7,7 +7,8 @@ dev="$root/.esphome-dev"
 [ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
 cd "$dev"
 source venv/bin/activate
-dirs=(esphome/components/mideai esphome/components/mideai_protocol tests/components/mideai tests/components/mideai_protocol)
+dirs=(esphome/components/mideai esphome/components/mideai_protocol esphome/components/mideai_link tests/components/mideai
+  tests/components/mideai_protocol tests/components/mideai_link)
 ruff check --config pyproject.toml "${dirs[@]}"
 ruff format --config pyproject.toml --check "${dirs[@]}"
 find -L "${dirs[@]}" \( -name '*.h' -o -name '*.cpp' \) -print0 |

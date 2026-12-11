@@ -295,6 +295,9 @@ struct GetRacSerialCommand {
 struct NetworkStatusCommand {
   std::array<uint8_t, 4> ip{127, 0, 0, 1};
   uint8_t signal_strength{4};  // 0 none to 4 strong, 0xFF no Wi-Fi
+  // The answer to the unit's network status query: the same data with frame type 0x63, as the original module
+  // and midea-uart send it (C-16, C-17).
+  bool answer{false};
 
   Frame to_frame() const;
 };

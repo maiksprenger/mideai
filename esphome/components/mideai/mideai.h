@@ -1,0 +1,51 @@
+#pragma once
+
+// The device layer's ESPHome shell (D-020): moves bytes between the UART and mideai_link, gives it the loop
+// clock, logs frames, and offers the raw actions. Everything else is in mideai_link.
+
+#include <cstddef>
+#include <cstdint>
+
+#include "esphome/components/mideai_link/link.h"
+#include "esphome/components/uart/uart.h"
+#include "esphome/core/component.h"
+
+namespace esphome::mideai {
+
+class Mideai : public Component, public uart::UARTDevice, public mideai_link::LinkListener {
+ public:
+  void setup() override;
+  void loop() override;
+  void dump_config() override;
+  float get_setup_priority() const override;
+
+  void set_timeout(uint32_t timeout_ms);
+  void set_frame_gap(uint32_t frame_gap_ms);
+  void set_num_attempts(uint8_t num_attempts);
+  void set_update_interval(uint32_t update_interval_ms);
+  void set_poll_power(bool poll_power);
+  void set_log_frames(bool log_frames);
+
+  // raw_frame: sends the bytes as they are, ahead of polling. False when the queue is full.
+  bool send_raw_frame(const uint8_t *data, size_t length);
+  // raw_query: a query (frame type 0x03) with this body, the next message id and the CRC-8. Waits for the
+  // answer like any request. False when the queue is full or the body is too long.
+  bool send_raw_query(const uint8_t *body, size_t length);
+
+  mideai_link::Link &link() { return this->link_; }
+
+  // mideai_link::LinkListener
+  void write(const uint8_t *data, size_t length) override;
+  void on_frame(mideai_link::Direction direction, const uint8_t *data, size_t length,
+                mideai_protocol::FrameError error) override;
+  void on_response(mideai_protocol::ResponseType type) override;
+  void on_request_done(const mideai_protocol::Frame &request, mideai_link::RequestResult result,
+                       uint32_t reply_ms) override;
+
+ protected:
+  mideai_link::LinkConfig config_{};
+  mideai_link::Link link_{this};
+  bool log_frames_{false};
+};
+
+}  // namespace esphome::mideai

@@ -7,4 +7,4 @@ dev="$root/.esphome-dev"
 [ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
 cd "$dev"
 source venv/bin/activate
-python "$root/script/coverage.py" mideai_protocol mideai "$@"
+python "$root/script/coverage.py" mideai_protocol mideai_link mideai "$@"

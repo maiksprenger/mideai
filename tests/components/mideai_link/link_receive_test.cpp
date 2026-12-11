@@ -1,0 +1,192 @@
+// What comes from the unit: finding frames in the byte stream (D-014), and the frames the unit sends unasked
+// (D-018).
+
+#include "link_test_helpers.h"
+
+namespace esphome::mideai_link::testing {
+
+using ::testing::ElementsAre;
+
+class LinkReceiveTest : public LinkTest {
+ protected:
+  size_t received_frames_() const {
+    size_t n = 0;
+    for (const auto &f : this->listener_.frames)
+      n += f.direction == Direction::DIRECTION_RECEIVED;
+    return n;
+  }
+};
+MIDEAI_LINK_TEST_SUITE(LinkReceiveTest);
+
+// Finding frames
+
+TEST_P(LinkReceiveTest, FrameInPieces) {
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  std::vector<uint8_t> answer = rac_serial_answer();
+  this->unit_sends(end + 50, std::vector<uint8_t>(answer.begin(), answer.begin() + 1));
+  this->unit_sends(end + 52, std::vector<uint8_t>(answer.begin() + 1, answer.begin() + 2));
+  this->unit_sends(end + 60, std::vector<uint8_t>(answer.begin() + 2, answer.end()));
+  EXPECT_EQ(this->received_frames_(), 1u);
+  EXPECT_FALSE(this->link().busy());
+}
+
+TEST_P(LinkReceiveTest, TwoFramesAtOnce) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  std::vector<uint8_t> bytes = haupthaus::state();
+  std::vector<uint8_t> report = sensor_report();
+  bytes.insert(bytes.end(), report.begin(), report.end());
+  size_t frames = this->received_frames_();
+  size_t responses = this->listener_.responses.size();
+  this->unit_sends(this->now_ - this->t0_ + 1, bytes);
+  EXPECT_EQ(this->received_frames_(), frames + 2);
+  EXPECT_THAT(std::vector<ResponseType>(this->listener_.responses.begin() + responses, this->listener_.responses.end()),
+              ElementsAre(ResponseType::RESPONSE_TYPE_STATE, ResponseType::RESPONSE_TYPE_SENSOR_REPORT));
+}
+
+TEST_P(LinkReceiveTest, NoiseBeforeAFrameIsSkipped) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  std::vector<uint8_t> bytes = {0x00, 0xFF, 0x12, 0xAA};
+  std::vector<uint8_t> state = haupthaus::state();
+  bytes.insert(bytes.end(), state.begin(), state.end());
+  size_t responses = this->listener_.responses.size();
+  this->unit_sends(this->now_ - this->t0_ + 1, bytes);
+  ASSERT_GT(this->listener_.responses.size(), responses);
+  EXPECT_EQ(this->listener_.responses.back(), ResponseType::RESPONSE_TYPE_STATE);
+}
+
+TEST_P(LinkReceiveTest, FrameWithABadChecksumIsLoggedAndDropped) {
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  std::vector<uint8_t> answer = rac_serial_answer();
+  answer.back() ^= 0xFF;
+  this->unit_sends(end + 60, answer);
+  ASSERT_EQ(this->received_frames_(), 1u);
+  EXPECT_EQ(this->listener_.frames.back().error, FrameError::FRAME_ERROR_CHECKSUM);
+  EXPECT_TRUE(this->link().busy());  // not an answer: the wait goes on
+  this->run_until(end + 300);
+  EXPECT_EQ(this->times_of("rac serial").size(), 2u);
+}
+
+// A frame for another kind of appliance is not ours.
+TEST_P(LinkReceiveTest, FrameOfAnotherDeviceTypeIsDropped) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  std::vector<uint8_t> state = haupthaus::state();
+  state[2] = 0xCC;
+  size_t responses = this->listener_.responses.size();
+  this->unit_sends(this->now_ - this->t0_ + 1, state);
+  EXPECT_EQ(this->listener_.responses.size(), responses);
+  EXPECT_EQ(this->listener_.frames.back().error, FrameError::FRAME_ERROR_DEVICE_TYPE);
+}
+
+// The frames after a corrupt length byte are not lost: a length that runs past them is given up when the line
+// goes quiet, and the bytes after its start are searched again.
+TEST_P(LinkReceiveTest, FrameBehindACorruptLengthIsFound) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  std::vector<uint8_t> bytes = {0xAA, 0xF0};
+  std::vector<uint8_t> state = haupthaus::state();
+  bytes.insert(bytes.end(), state.begin(), state.end());
+  size_t responses = this->listener_.responses.size();
+  uint32_t at = this->now_ - this->t0_ + 1;
+  this->unit_sends(at, bytes);
+  this->run_until(at + 100);
+  ASSERT_GT(this->listener_.responses.size(), responses);
+  EXPECT_EQ(this->listener_.responses[responses], ResponseType::RESPONSE_TYPE_STATE);
+}
+
+TEST_P(LinkReceiveTest, EveryFrameIsLoggedBothWays) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  size_t sent = 0;
+  for (const auto &f : this->listener_.frames)
+    sent += f.direction == Direction::DIRECTION_SENT;
+  EXPECT_EQ(sent, this->listener_.written.size());
+  EXPECT_GE(this->received_frames_(), 5u);
+  ASSERT_FALSE(this->listener_.frames.empty());
+  EXPECT_EQ(this->listener_.frames.front().bytes, this->listener_.written.front().bytes);
+}
+
+// A frame of the right type that is not the answer: the unit's reports do not end a wait.
+TEST_P(LinkReceiveTest, ReportDoesNotEndAWait) {
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  this->unit_sends(end + 60, sensor_report());
+  EXPECT_TRUE(this->link().busy());
+}
+
+// Frames the unit sends unasked
+
+TEST_P(LinkReceiveTest, NetworkStatusQueryIsAnsweredAtOnce) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  size_t before = this->listener_.written.size();
+  uint32_t at = this->now_ - this->t0_ + 1;
+  this->unit_sends(at, network_status_query());
+  ASSERT_EQ(this->listener_.written.size(), before + 1);
+  EXPECT_EQ(describe(this->listener_.written[before].bytes), "network status answer");
+  EXPECT_EQ(this->listener_.written[before].at, at);
+}
+
+// Even while a request waits, and without the gap.
+TEST_P(LinkReceiveTest, NetworkStatusQueryIsAnsweredWhileWaiting) {
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  this->unit_sends(end + 20, network_status_query());
+  EXPECT_EQ(this->written().back(), "network status answer");
+  EXPECT_EQ(this->listener_.written.back().at, end + 20);
+  EXPECT_TRUE(this->link().busy());
+}
+
+// The network status sent every 2 minutes and the answer to the query both carry what the device was given.
+TEST_P(LinkReceiveTest, NetworkStatusSaysWhatItWasGiven) {
+  NetworkStatusCommand status;
+  status.ip = {192, 168, 1, 7};
+  status.signal_strength = 2;
+  this->link().set_network_status(status);
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  bool found = false;
+  for (const auto &w : this->listener_.written) {
+    if (describe(w.bytes) == "network status") {
+      EXPECT_EQ(w.bytes, bytes_of(status.to_frame()));
+      found = true;
+    }
+  }
+  EXPECT_TRUE(found);
+  this->unit_sends(this->now_ - this->t0_ + 1, network_status_query());
+  status.answer = true;
+  EXPECT_EQ(this->listener_.written.back().bytes, bytes_of(status.to_frame()));
+}
+
+TEST_P(LinkReceiveTest, NotificationIsEchoedAtOnce) {
+  uint32_t end = 0;
+  ASSERT_NO_FATAL_FAILURE(this->rac_serial_out_(end));
+  this->unit_sends(end + 20, notification());
+  EXPECT_EQ(this->listener_.written.back().bytes, notification());
+  EXPECT_EQ(this->listener_.written.back().at, end + 20);
+  EXPECT_TRUE(this->link().busy());
+}
+
+TEST_P(LinkReceiveTest, ReportIsParsedAndNotAnswered) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  size_t before = this->listener_.written.size();
+  size_t responses = this->listener_.responses.size();
+  uint32_t at = this->now_ - this->t0_ + 1;
+  this->unit_sends(at, sensor_report());
+  ASSERT_GT(this->listener_.responses.size(), responses);
+  EXPECT_EQ(this->listener_.responses[responses], ResponseType::RESPONSE_TYPE_SENSOR_REPORT);
+  // Nothing goes out in answer
+  for (size_t i = before; i < this->listener_.written.size(); i++)
+    EXPECT_GT(this->listener_.written[i].at, at);
+}
+
+// The next frame after an answer or an echo still keeps the gap: they are frames we sent.
+TEST_P(LinkReceiveTest, GapCountsFromAnEchoToo) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  size_t last = this->listener_.written.size() - 1;
+  uint32_t at = this->end_of(last) + 200;
+  this->unit_sends(at, notification());
+  size_t echo = this->listener_.written.size() - 1;
+  this->run_until(at + 2000);
+  ASSERT_GT(this->listener_.written.size(), echo + 1);
+  EXPECT_GE(this->listener_.written[echo + 1].at, this->end_of(echo) + 300);
+}
+
+}  // namespace esphome::mideai_link::testing

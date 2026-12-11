@@ -325,3 +325,38 @@ a measurement shows what they miss.
 **Exceptions** are marked in the code (`// GCOVR_EXCL_LINE` and its kin) with the reason, for example a
 branch the compiler adds that no input can take, and listed in review.
 
+
+## D-020: The device layer is a core without ESPHome and a thin shell, written tests first
+
+The device layer (D-018) is split in two:
+
+- **`mideai_link`**, its core, a component of its own like `mideai_protocol` (D-015): the start-up, the request
+  queue, timeouts, retries, the gap between frames, polling, answering 0x63, echoing 0x05, and finding frames in
+  the byte stream. It is given the bytes that came in and the time, and hands the frames to write and what
+  changed to a listener (`Link`, `LinkListener` in `link.h`). It never reads a clock or a UART itself.
+- **`mideai`**, its shell: the `Component` and `UARTDevice` that moves bytes between the UART and the link, gives
+  it the loop clock, logs frames (`log_frames`) and offers the raw actions. It holds no protocol logic.
+
+**Why:** most of what can go wrong is timing: a lost reply, a reply cut in two, a frame from the unit while a
+request waits, the millisecond clock wrapping. With the clock and the bytes in the test's hands, each of these is
+a few lines of test, and every test runs twice, once from shortly before the clock wraps. The shell is small
+enough to test with ESPHome's mock UART and the loop clock, as ESPHome's own components are.
+
+**The frame reader** (D-014) is ESPHome's, but plain C++: `esphome/core/frame_reader.h` uses nothing but the
+C++ standard library. The core uses it, so the core also knows when an answer is half in, which the timeout
+needs (D-018). It is the one ESPHome header the core may include.
+
+**How the split is enforced,** as for the protocol (D-015): `script/check-layers` fails if `mideai_link` includes
+an ESPHome header other than the frame reader, the protocol's and its own, and if the protocol or the link
+include anything in angle brackets but a C++ standard header (no Arduino, ESP-IDF or FreeRTOS). `script/test`
+builds each component's tests on their own, so the link's tests do not compile if it uses the shell.
+
+**Tests first:** the tests of the whole device layer up to the first flash are written before the code, against
+an interface whose functions do nothing yet. They fail until each part is implemented, and CI and the coverage
+gate (D-019) fail with them; the failing tests are the to-do list. Up to the first flash that is: start-up,
+sending and timing, polling, frames from the unit, the raw actions and frame logging. Then a minimal climate
+entity, then the first flash on Haupthaus.
+
+**The network status gets no answer to wait for**, as the electronic id query: Haupthaus never answered it in
+two days of logs (`own_captures.md`). The unit's network status query (0x63) is answered with the network status
+data in a frame of type 0x63, as the original module (C-16, C-17) and midea-uart do.
