@@ -3,6 +3,10 @@
 How `mideai` is developed. The rules behind it are in [DECISIONS.md](DECISIONS.md), the structure in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+The component was developed TDD-style. First, hundreds of tests were ported from other libraries implementing the Midea UART protocol. 
+Only once we had all those tests was the actual code worked on, layer by layer. Anytime there was a gap in the test coverage or there
+were differing implementations, the behavior was tested with @maiksprenger's three aircons. 
+
 ## Test first
 
 Every behaviour starts as a failing test (D-004). The test says what bytes go in and what comes out, and the code
