@@ -2,7 +2,7 @@
 
 AI-built feature-complete native esphome component to drive Midea-built aircons, built and tested against hundreds of traces.
 
-A successor to ESPHome's `midea` component that does not depend on external libraries. It keeps every feature of
+An alternative to ESPHome's `midea` component that does not depend on external libraries. It keeps every feature of
 `midea`, but its YAML is laid out differently (see [TODO.md](TODO.md) for the migration notes still to write). The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 and why in [docs/DECISIONS.md](docs/DECISIONS.md). How it is developed (tests first, protocol first, frames from other
 projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known to work are in
@@ -13,11 +13,12 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - 100% test coverage, and CI
 - native ESPhome component
 - iECO support
-- all data available that we're aware of (e.g. actual and target outside fan speed)
-- Energy readings in decimal and BCD
-- Temperature readings in tenths of degrees
+- all data available that we're aware of, e.g.
+  . actual and target outside fan speed,
+  . energy readings where available
+  . temperature readings in tenths of degrees
+  . auto-off/-on timers set via remote (let me know if you want to also be able to set them)
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
-- Reading timers set via remote. Happy to add support for writing timers from ESPHome if that's useful
 - Runs on ESP32 (Arduino and ESP-IDF) and ESP8266, as `midea` does
 
 ## Development
