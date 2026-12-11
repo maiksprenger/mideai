@@ -1,36 +1,112 @@
 #include "mideai.h"
 
-// Stubs: the interface the tests are written against (D-020). Each is implemented as its tests come up.
+#include <algorithm>
+
+#include "esphome/components/mideai_protocol/command.h"
+#include "esphome/core/application.h"
+#include "esphome/core/helpers.h"
+#include "esphome/core/log.h"
 
 namespace esphome::mideai {
 
-void Mideai::setup() {}
+static const char *const TAG = "mideai";
 
-void Mideai::loop() {}
+// Bytes read from the UART at a time; a whole frame is at most 256.
+static constexpr size_t READ_CHUNK = 64;
 
-void Mideai::dump_config() {}
+void Mideai::setup() {
+  this->link_.configure(this->config_);
+  this->link_.start(App.get_loop_component_start_time());
+}
+
+void Mideai::loop() {
+  const uint32_t now = App.get_loop_component_start_time();
+  uint8_t buf[READ_CHUNK];
+  size_t available = this->available();
+  while (available != 0) {
+    const size_t length = std::min(available, READ_CHUNK);
+    if (!this->read_array(buf, length))
+      break;
+    this->link_.receive(buf, length, now);
+    available -= length;
+  }
+  this->link_.loop(now);
+}
+
+void Mideai::dump_config() {
+  ESP_LOGCONFIG(TAG,
+                "Midea air conditioner:\n"
+                "  Timeout: %" PRIu32 " ms\n"
+                "  Frame gap: %" PRIu32 " ms\n"
+                "  Attempts: %u\n"
+                "  Update interval: %" PRIu32 " ms\n"
+                "  Power polling: %s\n"
+                "  Log frames: %s",
+                this->config_.timeout_ms, this->config_.frame_gap_ms, this->config_.num_attempts,
+                this->config_.update_interval_ms, YESNO(this->config_.poll_power), YESNO(this->log_frames_));
+  this->check_uart_settings(9600);
+}
 
 float Mideai::get_setup_priority() const { return setup_priority::DATA; }
 
-void Mideai::set_timeout(uint32_t timeout_ms) {}
-void Mideai::set_frame_gap(uint32_t frame_gap_ms) {}
-void Mideai::set_num_attempts(uint8_t num_attempts) {}
-void Mideai::set_update_interval(uint32_t update_interval_ms) {}
-void Mideai::set_poll_power(bool poll_power) {}
-void Mideai::set_log_frames(bool log_frames) {}
+void Mideai::set_timeout(uint32_t timeout_ms) { this->config_.timeout_ms = timeout_ms; }
+void Mideai::set_frame_gap(uint32_t frame_gap_ms) { this->config_.frame_gap_ms = frame_gap_ms; }
+void Mideai::set_num_attempts(uint8_t num_attempts) { this->config_.num_attempts = num_attempts; }
+void Mideai::set_update_interval(uint32_t update_interval_ms) { this->config_.update_interval_ms = update_interval_ms; }
+void Mideai::set_poll_power(bool poll_power) { this->config_.poll_power = poll_power; }
+void Mideai::set_log_frames(bool log_frames) { this->log_frames_ = log_frames; }
 
-bool Mideai::send_raw_frame(const uint8_t *data, size_t length) { return false; }
+bool Mideai::send_raw_frame(const uint8_t *data, size_t length) {
+  mideai_protocol::Frame frame;
+  if (length == 0 || length > frame.data.size())
+    return false;
+  std::copy(data, data + length, frame.data.begin());
+  frame.size = length;
+  // Sent once, as given: the answer, if any, is logged and parsed like any other frame
+  return this->link_.request(frame, false);
+}
 
-bool Mideai::send_raw_query(const uint8_t *body, size_t length) { return false; }
+bool Mideai::send_raw_query(const uint8_t *body, size_t length) {
+  const mideai_protocol::Frame frame = mideai_protocol::build_command_frame(
+      mideai_protocol::FrameType::FRAME_TYPE_QUERY, body, length, this->link_.next_message_id());
+  if (frame.size == 0)
+    return false;
+  return this->link_.request(frame);
+}
 
-void Mideai::write(const uint8_t *data, size_t length) {}
+void Mideai::write(const uint8_t *data, size_t length) { this->write_array(data, length); }
 
 void Mideai::on_frame(mideai_link::Direction direction, const uint8_t *data, size_t length,
-                      mideai_protocol::FrameError error) {}
+                      mideai_protocol::FrameError error) {
+  if (!this->log_frames_)
+    return;
+  const char *arrow = direction == mideai_link::Direction::DIRECTION_SENT ? ">>>" : "<<<";
+  char hex[format_hex_pretty_size(mideai_protocol::MAX_FRAME_LENGTH)];
+  format_hex_pretty_to(hex, data, length, ' ');
+  if (error == mideai_protocol::FrameError::FRAME_ERROR_NONE) {
+    ESP_LOGD(TAG, "%s %s", arrow, hex);
+  } else {
+    ESP_LOGW(TAG, "%s %s (invalid, error %u)", arrow, hex, static_cast<unsigned>(error));
+  }
+}
 
-void Mideai::on_response(mideai_protocol::ResponseType type) {}
+void Mideai::on_response(mideai_protocol::ResponseType type) {
+  // The entities subscribe here once they exist (layer 3)
+}
 
 void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link::RequestResult result,
-                             uint32_t reply_ms) {}
+                             uint32_t reply_ms) {
+  const uint8_t type = request.size > 9 ? request.data[9] : 0;
+  switch (result) {
+    case mideai_link::RequestResult::REQUEST_RESULT_ANSWERED:
+      ESP_LOGV(TAG, "Frame type %02X answered in %" PRIu32 " ms", type, reply_ms);
+      break;
+    case mideai_link::RequestResult::REQUEST_RESULT_GIVEN_UP:
+      ESP_LOGW(TAG, "Frame type %02X: no answer after %u attempts", type, this->config_.num_attempts);
+      break;
+    case mideai_link::RequestResult::REQUEST_RESULT_SENT:
+      break;
+  }
+}
 
 }  // namespace esphome::mideai
