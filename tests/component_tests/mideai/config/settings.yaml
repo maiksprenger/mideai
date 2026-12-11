@@ -1,0 +1,22 @@
+esphome:
+  name: test
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+uart:
+  id: ac_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 9600
+
+mideai:
+  id: ac
+  uart_id: ac_uart
+  timeout: 150ms
+  frame_gap: 80ms
+  num_attempts: 5
+  update_interval: 2s
+  log_frames: true

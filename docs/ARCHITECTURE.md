@@ -73,7 +73,7 @@ behaves, not ported from another library. It comes in two parts (D-020):
 - Parses the reports the unit sends unasked (0x04: A1, A2, A3, A5, A6) into the state.
 - Keeps the current `State`, `Capabilities` and appliance info and tells the entities what changed, by the
   type of response that came in.
-- Can log every frame as hex (`log_frames`) and offers `raw_query` and `raw_frame` actions (`raw_actions`),
+- Can log every frame as hex (`log_frames`) and offers `mideai.raw_query` and `mideai.raw_frame` actions,
   so the first firmware is a test tool on its own (docs/UART-TESTS.md).
 
 **Rules:** follows ESPHome's rules for components (D-003): no heap after `setup()`, no blocking, timing from

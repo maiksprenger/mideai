@@ -27,4 +27,9 @@ for component in mideai mideai_protocol mideai_link; do
   ln -sfn "$root/esphome/components/$component" "$dev/esphome/components/$component"
   ln -sfn "$root/tests/components/$component" "$dev/tests/components/$component"
 done
+# Our build tests include ESPHome's shared files by the path they will have upstream, which resolves through the
+# links above into this repository (gitignored)
+ln -sfn "$dev/tests/test_build_components" "$root/tests/test_build_components"
+# The hub's YAML tests (pytest, ESPHome's component_tests)
+ln -sfn "$root/tests/component_tests/mideai" "$dev/tests/component_tests/mideai"
 echo "Ready. Run script/test to run the unit tests."

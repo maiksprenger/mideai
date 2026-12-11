@@ -1,0 +1,17 @@
+esphome:
+  on_boot:
+    then:
+      - mideai.raw_frame:
+          id: mideai_hub
+          data: [0xAA, 0x0B, 0xAC, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00]
+      - mideai.raw_query: [0x41, 0x21, 0x01, 0x45]
+      - mideai.raw_query: !lambda return {0x41, 0x21, 0x01, 0x44};
+
+mideai:
+  id: mideai_hub
+  uart_id: uart_bus
+  timeout: 300ms
+  frame_gap: 300ms
+  num_attempts: 3
+  update_interval: 1s
+  log_frames: true

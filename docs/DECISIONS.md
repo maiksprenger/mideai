@@ -243,18 +243,25 @@ node-mideahvac, msmart-ng and midea-lan, and Midea's own Wi-Fi module from its l
 (blaueis-hvacshark-traces, cold boot in session 4, timing over 12 sessions in
 `data-analysis/midea/uart/timing-analysis.md`). The module wins where it is known (D-017).
 
-**YAML:** a hub (D-006). Sketch, names to be settled with the schema:
+**YAML:** a hub (D-006). The values shown are the defaults, except `log_frames`, which is off by default:
 
 ```yaml
 mideai:
   id: authors_first_dimstal_unit
-  uart_id: ac_uart
+  uart_id: ac_uart        # 9600 baud, 8N1, checked at validation
   timeout: 300ms
   frame_gap: 300ms
-  num_attempts: 3
+  num_attempts: 3         # 1 to 10
   update_interval: 1s
   log_frames: true
-  raw_actions: true
+
+esphome:
+  on_boot:
+    then:
+      # Sent once as given; the answer, if any, is logged and parsed
+      - mideai.raw_frame: [0xAA, 0x0B, 0xAC, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00]
+      # A query body: message id and CRC-8 added, waits for its answer
+      - mideai.raw_query: [0x41, 0x21, 0x01, 0x45]
 
 climate:
   - platform: mideai

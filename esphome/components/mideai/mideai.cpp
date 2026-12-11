@@ -44,7 +44,6 @@ void Mideai::dump_config() {
                 "  Log frames: %s",
                 this->config_.timeout_ms, this->config_.frame_gap_ms, this->config_.num_attempts,
                 this->config_.update_interval_ms, YESNO(this->config_.poll_power), YESNO(this->log_frames_));
-  this->check_uart_settings(9600);
 }
 
 float Mideai::get_setup_priority() const { return setup_priority::DATA; }
