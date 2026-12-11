@@ -74,6 +74,7 @@ This component stands on years of reverse engineering by other people. Thank you
   [midea-msmart](https://github.com/mill1000/midea-msmart/issues) and
   [midea-ac-py](https://github.com/mill1000/midea-ac-py/issues). Each test names the issue its frame came from.
 - **[ESPHome](https://esphome.io)** and its maintainers, for the framework and the test and lint tooling we reuse.
+- [smlight](https://smlight.tech/) for their amazing SLWF-01 dongle that got me hooked on all this.
 
 Planned test source, to be thanked once used: [midea_ac_lan](https://github.com/wuwentao/midea_ac_lan).
 [midea-local](https://github.com/chemelli74/midea-local), thanked above with midea-lan, was read for the frame
