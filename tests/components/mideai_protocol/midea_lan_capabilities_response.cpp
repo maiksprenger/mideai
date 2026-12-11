@@ -236,6 +236,17 @@ TEST_P(MideaLanOutSilentValueTest, KeepsRawValue) {
 
 INSTANTIATE_TEST_SUITE_P(Values, MideaLanOutSilentValueTest, ::testing::Values(0x00, 0x01, 0x02, 0x03));
 
+// C-06: Midea's app offers out silent for 1 (indoor unit), 2 (outdoor unit) and 3 (both); msmart-ng only for
+// 1 and 3.
+TEST(MideaLanCapabilitiesTest, OutSilentSupported) {
+  for (uint8_t value : {0x00, 0x01, 0x02, 0x03, 0x04}) {
+    const std::vector<uint8_t> payload{0xB5, 0x01, 0xCD, 0x00, 0x01, value};
+    Capabilities c;
+    parse_capabilities(payload.data(), payload.size(), c);
+    EXPECT_EQ(c.out_silent, value >= 1 && value <= 3) << int(value);
+  }
+}
+
 // TestCapabilityBodyParsing.test_b5_sound_presence_yields_true_capability: the entry being there is
 // enough.
 // CONFLICT (C-05, decided for Midea's app): msmart-ng and Midea's app plugins support sound only for the

@@ -101,7 +101,8 @@ std::optional<uint8_t> decode_property(PropertyId id, const uint8_t *data, size_
       // number, switch
       return data[1] != 0;
     case PropertyId::PROPERTY_ID_OUT_SILENT:
-      return data[0] == 3;
+      // 1 indoor, 2 outdoor, 3 both; on whenever it is not 0 (C-06)
+      return data[0] != 0;
     case PropertyId::PROPERTY_ID_BREEZE_CONTROL:
     case PropertyId::PROPERTY_ID_BREEZE_AWAY_DIRECTION:
     case PropertyId::PROPERTY_ID_RATE_SELECT:

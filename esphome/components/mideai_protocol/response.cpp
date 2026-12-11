@@ -299,9 +299,10 @@ static void read_capability(uint16_t id, const uint8_t *data, uint8_t size, Capa
       c.aux_mode = is_one_of(v, {9, 10, 11, 13, 14, 15});
       break;
     case CapabilityId::CAPABILITY_ID_OUT_SILENT:
-      // CONFLICT C-06: midea-lan reads anything but 0 as on. The raw value is the byte to send for on.
+      // Midea's app: 1 silences the indoor unit, 2 the outdoor unit, 3 both. The value is the byte to send
+      // for on (C-06).
       c.out_silent_value = v;
-      c.out_silent = is_one_of(v, {1, 3});
+      c.out_silent = is_one_of(v, {1, 2, 3});
       break;
     case CapabilityId::CAPABILITY_ID_PRESET_ECO:
       c.eco = is_one_of(v, {1, 2});
@@ -531,8 +532,8 @@ void parse_properties(const uint8_t *payload, size_t length, State &state, const
         state.sound = v != 0;
         break;
       case PropertyId::PROPERTY_ID_OUT_SILENT:
-        // CONFLICT C-06: midea-lan reads anything but 0 as on
-        state.out_silent = v == 3;
+        // On whatever was silenced (1, 2 or 3), as Midea's app and midea-lan (C-06)
+        state.out_silent = v != 0;
         break;
       case PropertyId::PROPERTY_ID_FRESH_AIR:
         // power, fan speed

@@ -86,7 +86,7 @@ TEST(MideaLanPropertiesTest, RateSelect) {
 }
 
 // test_message_notify2_b0_out_silent: any value but 0 is on.
-// CONFLICT: msmart-ng takes only 0x03 as on, so 0x01 and 0x02 are off there.
+// CONFLICT (C-06, decided for Midea's app and midea-lan): msmart-ng takes only 0x03 as on.
 struct OutSilentCase {
   uint8_t raw;
   bool expected;

@@ -24,7 +24,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-03](#c-03) | State response: payload length for freeze protection | decided: 23, as midea-lan and Midea's Lua |
 | [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
 | [C-05](#c-05) | Capability sound: by presence or by value | decided: value 1 only, as Midea's app |
-| [C-06](#c-06) | Capability and property out silent: which values are on | open |
+| [C-06](#c-06) | Capability and property out silent: which values are on | decided: as Midea's app; 1, 2 or 3, on when not 0 |
 | [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
 | [C-08](#c-08) | Property `0x0233`: fresh air or guide strip type | open |
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
@@ -124,7 +124,15 @@ monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 **Capability and property out silent.** midea-lan keeps the raw value and reads anything but 0 as on;
 msmart-ng takes only 3 as on.
 
-- Tests: `MideaLanOutSilentTest`, `MideaLanOutSilentValueTest`.
+- Tests: `MideaLanOutSilentTest`, `MideaLanOutSilentValueTest`, `MideaLanCapabilitiesTest.OutSilentSupported`.
+- msmart-ng wrote it for PortaSplit units, with a TODO about three levels. ESPHome's `midea_portasplit` does
+  not handle 0x00CD.
+- Midea's app plugin (T0xAC 3.5.260526 Q11, `b5_mute`): the capability is 1 indoor unit, 2 outdoor unit, 3
+  both ("Super Silent"); to switch on it sends the capability's value; the switch shows on whenever `mute`
+  is not 0.
+- One capability frame in our tests has the entry, with 3. Haupthaus and Schlafhaus do not report it.
+- Decided: as Midea's app. Supported for 1, 2 or 3, on is the capability's value, and any value but 0 reads
+  as on. msmart-ng's tests (3 on, 0 off) still hold.
 
 ### C-07
 
