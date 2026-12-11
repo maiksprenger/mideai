@@ -2,7 +2,7 @@
 
 How to send frames to a real unit and capture what it answers, to settle a conflict
 ([CONFLICTS.md](CONFLICTS.md)) or fill a gap in the test frames ([APPROACH.md](APPROACH.md), "Our own
-captures"). Both units in [devices.md](devices.md), "Haupthaus" and "Schlafhaus", are set up for it.
+captures"). Both units in [devices.md](devices.md), `authors_first_dimstal_unit` and `authors_comfee_unit`, are set up for it.
 
 ## Setup
 

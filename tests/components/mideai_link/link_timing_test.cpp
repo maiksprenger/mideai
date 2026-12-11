@@ -19,7 +19,7 @@ TEST_P(LinkTimingTest, WireTime) {
 }
 
 TEST_P(LinkTimingTest, AnswerEndsTheWait) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(1000);
   ASSERT_GE(this->listener_.done.size(), 2u);
@@ -31,7 +31,7 @@ TEST_P(LinkTimingTest, AnswerEndsTheWait) {
 
 // The timeout counts from the end of the sent frame: an answer that is whole exactly timeout_ms after it counts.
 TEST_P(LinkTimingTest, AnswerWhoseLastByteComesAtTheTimeoutCounts) {
-  this->unit_like_haupthaus(300 - wire_time_ms(rac_serial_answer().size()));
+  this->unit_like_authors_first_dimstal_unit(300 - wire_time_ms(rac_serial_answer().size()));
   this->start();
   this->run_until(2000);
   EXPECT_EQ(this->times_of("rac serial").size(), 1u);
@@ -108,7 +108,7 @@ TEST_P(LinkTimingTest, PartialFrameEarlyDoesNotHoldTheWait) {
 }
 
 TEST_P(LinkTimingTest, FrameGapIsKept) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(10000);
   const auto &w = this->listener_.written;
@@ -180,7 +180,7 @@ TEST_P(LinkTimingTest, ListenerNeedsOnlyWrite) {
   } listener;
   Link link(&listener);
   link.start(this->t0_);
-  std::vector<uint8_t> state = haupthaus::state();
+  std::vector<uint8_t> state = authors_first_dimstal_unit::state();
   link.receive(state.data(), state.size(), this->t0_ + 10);
   EXPECT_GT(listener.bytes, 0u);
   EXPECT_FLOAT_EQ(link.state().target_temperature, 22.0f);

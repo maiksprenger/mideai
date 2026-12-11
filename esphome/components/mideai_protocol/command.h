@@ -224,7 +224,7 @@ struct GetGroupDataCommand {
 // Set state, msmart-ng's layout with midea-lan's extra fields. As Midea's own Wi-Fi module, byte 1 has the
 // control source bit 0x02 (C-12) and byte 22 has no 0x80 (C-19). Timers are left alone: the timer flag (byte
 // 3 bit 7) is never set, so the unit ignores bytes 4 to 6 and keeps a timer set with the remote (C-13,
-// tested on Haupthaus). Timers are read from the state, not written.
+// tested on authors_first_dimstal_unit). Timers are read from the state, not written.
 struct SetStateCommand {
   float target_temperature{25.0f};
   uint8_t operational_mode{0};
@@ -304,7 +304,7 @@ struct NetworkStatusCommand {
 
 // Asks for the appliance info (frame type 0xA0): device type and sub type. As Midea's 2024 Lua plugin
 // (a0_query, a0_query_long) and its Wi-Fi module send it (C-25): no payload, or 20 zero bytes; no message
-// id or CRC-8. Haupthaus answers only the long form.
+// id or CRC-8. authors_first_dimstal_unit answers only the long form.
 struct GetApplianceInfoCommand {
   bool long_form{true};
 

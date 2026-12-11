@@ -41,13 +41,14 @@ TEST_P(LinkRequestTest, WaitsForTheGapOnly) {
 }
 
 TEST_P(LinkRequestTest, GoesAheadOfTheStartUp) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(10);
   ASSERT_TRUE(this->link().request(this->set_state_()));
   this->run_until(2000);
   ASSERT_GE(this->listener_.written.size(), 3u);
-  EXPECT_THAT(std::vector<std::string>(this->written().begin(), this->written().begin() + 3),
+  const std::vector<std::string> written = this->written();
+  EXPECT_THAT(std::vector<std::string>(written.begin(), written.begin() + 3),
               ElementsAre("electronic id", "set state", "rac serial"));
 }
 
@@ -79,19 +80,29 @@ TEST_P(LinkRequestTest, RoomAgainOnceSent) {
   EXPECT_TRUE(this->link().request(this->group_(1)));
 }
 
+// Not waited for: done once written, and the request behind it follows after the gap.
 TEST_P(LinkRequestTest, WithoutAnswerIsDoneOnceWritten) {
   ASSERT_NO_FATAL_FAILURE(this->started_());
-  size_t before = this->listener_.written.size();
   size_t done_before = this->listener_.done.size();
   ASSERT_TRUE(this->link().request(this->group_(5), false));
-  this->run_until(this->now_ - this->t0_ + 1000);
-  ASSERT_GT(this->listener_.written.size(), before + 1);
-  EXPECT_EQ(describe(this->listener_.written[before].bytes), "group 5");
-  // Not waited for: the next frame follows after the gap
-  EXPECT_EQ(this->listener_.written[before + 1].at, this->end_of(before) + 300);
-  ASSERT_GT(this->listener_.done.size(), done_before);
-  EXPECT_EQ(this->listener_.done[done_before].what, "group 5");
-  EXPECT_EQ(this->listener_.done[done_before].result, RequestResult::REQUEST_RESULT_SENT);
+  ASSERT_TRUE(this->link().request(this->group_(1)));
+  this->run_until(this->now_ - this->t0_ + 2000);
+  auto group_5 = this->times_of("group 5");
+  auto group_1 = this->times_of("group 1");
+  ASSERT_EQ(group_5.size(), 1u);
+  ASSERT_EQ(group_1.size(), 1u);
+  const auto &w = this->listener_.written;
+  size_t n =
+      std::find_if(w.begin(), w.end(), [](const Written &x) { return describe(x.bytes) == "group 5"; }) - w.begin();
+  EXPECT_EQ(group_1[0], this->end_of(n) + 300);
+  bool found = false;
+  for (size_t i = done_before; i < this->listener_.done.size(); i++) {
+    if (this->listener_.done[i].what == "group 5") {
+      EXPECT_EQ(this->listener_.done[i].result, RequestResult::REQUEST_RESULT_SENT);
+      found = true;
+    }
+  }
+  EXPECT_TRUE(found);
 }
 
 TEST_P(LinkRequestTest, IsSentAsGiven) {

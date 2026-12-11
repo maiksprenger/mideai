@@ -71,7 +71,8 @@ TEST(MideaLanStateTest, Fields) {
 // CONFLICT (C-01, decided for midea-lan): the Fahrenheit bit is set in this body, and midea-lan adds the tenths
 // anyway (25.2, 25.3). msmart-ng and MideaUART only add tenths in Celsius, and in
 // Fahrenheit round to the half degree only when the tenths are 5 or more, giving 25.0 and 25.0 here, and -5.0
-// and -5.0 below. The unit sends Celsius with tenths in both (OwnCapturesHaupthausTest.TemperaturesInFahrenheit).
+// and -5.0 below. The unit sends Celsius with tenths in both
+// (OwnCapturesAuthorsFirstDimstalUnitTest.TemperaturesInFahrenheit).
 TEST(MideaLanStateTest, Temperatures) {
   std::vector<uint8_t> body = c0_body();
   State state;

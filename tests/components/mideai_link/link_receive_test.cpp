@@ -33,7 +33,7 @@ TEST_P(LinkReceiveTest, FrameInPieces) {
 
 TEST_P(LinkReceiveTest, TwoFramesAtOnce) {
   ASSERT_NO_FATAL_FAILURE(this->started_());
-  std::vector<uint8_t> bytes = haupthaus::state();
+  std::vector<uint8_t> bytes = authors_first_dimstal_unit::state();
   std::vector<uint8_t> report = sensor_report();
   bytes.insert(bytes.end(), report.begin(), report.end());
   size_t frames = this->received_frames_();
@@ -47,7 +47,7 @@ TEST_P(LinkReceiveTest, TwoFramesAtOnce) {
 TEST_P(LinkReceiveTest, NoiseBeforeAFrameIsSkipped) {
   ASSERT_NO_FATAL_FAILURE(this->started_());
   std::vector<uint8_t> bytes = {0x00, 0xFF, 0x12, 0xAA};
-  std::vector<uint8_t> state = haupthaus::state();
+  std::vector<uint8_t> state = authors_first_dimstal_unit::state();
   bytes.insert(bytes.end(), state.begin(), state.end());
   size_t responses = this->listener_.responses.size();
   this->unit_sends(this->now_ - this->t0_ + 1, bytes);
@@ -71,8 +71,9 @@ TEST_P(LinkReceiveTest, FrameWithABadChecksumIsLoggedAndDropped) {
 // A frame for another kind of appliance is not ours.
 TEST_P(LinkReceiveTest, FrameOfAnotherDeviceTypeIsDropped) {
   ASSERT_NO_FATAL_FAILURE(this->started_());
-  std::vector<uint8_t> state = haupthaus::state();
+  std::vector<uint8_t> state = authors_first_dimstal_unit::state();
   state[2] = 0xCC;
+  state.back() = frame_checksum(state.data() + 1, state.size() - 2);
   size_t responses = this->listener_.responses.size();
   this->unit_sends(this->now_ - this->t0_ + 1, state);
   EXPECT_EQ(this->listener_.responses.size(), responses);
@@ -84,7 +85,7 @@ TEST_P(LinkReceiveTest, FrameOfAnotherDeviceTypeIsDropped) {
 TEST_P(LinkReceiveTest, FrameBehindACorruptLengthIsFound) {
   ASSERT_NO_FATAL_FAILURE(this->started_());
   std::vector<uint8_t> bytes = {0xAA, 0xF0};
-  std::vector<uint8_t> state = haupthaus::state();
+  std::vector<uint8_t> state = authors_first_dimstal_unit::state();
   bytes.insert(bytes.end(), state.begin(), state.end());
   size_t responses = this->listener_.responses.size();
   uint32_t at = this->now_ - this->t0_ + 1;

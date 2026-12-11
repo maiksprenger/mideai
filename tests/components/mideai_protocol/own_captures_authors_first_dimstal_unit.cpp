@@ -1,4 +1,5 @@
-// Captures from our own "Haupthaus" unit (docs/devices.md), see own_captures.md and docs/UART-TESTS.md.
+// Captures from our own `authors_first_dimstal_unit` unit (docs/devices.md), see own_captures.md and
+// docs/UART-TESTS.md.
 //
 // Group data queries sent with the raw_query test action, replies logged by ESPHome's uart debug. The unit
 // was off, then switched to heat at 30 C with the room at 21 C and polled every 3 s for 12 minutes
@@ -26,7 +27,7 @@ static ParseResult parse(const char *hex, State &state) {
 // message id last. Off: no fan, no compressor. Byte 4 (humidity) is 0, this unit has no sensor.
 // Bytes 14 and 15 (53 0e) read as 3667 compressor hours in midea-lan's model. Unverified: bytes 4 to 14
 // of this reply equal the group 4 power reply byte for byte.
-TEST(OwnCapturesHaupthausTest, GroupFiveOff) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, GroupFiveOff) {
   State state;
   ParseResult result = parse("aa20ac00000000000203c12101450042fa2f000000000000530e00be8700c37fb4", state);
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
@@ -42,7 +43,7 @@ TEST(OwnCapturesHaupthausTest, GroupFiveOff) {
 // About 10 s after switching to heat, byte 8 jumped from 0 to 100 (800 RPM) in one step and stayed there
 // for the 12 minutes, while group 3 byte 10 ramped 15, 96, 99 (see GroupThree). A value that is there at
 // once and does not move is the target, as midea-lan names it (C-09).
-TEST(OwnCapturesHaupthausTest, GroupFiveHeating) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, GroupFiveHeating) {
   State state;
   ParseResult result = parse("aa20ac00000000000203c1210145005efa2f640000000000530e00be8700ce3573", state);
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
@@ -55,7 +56,7 @@ TEST(OwnCapturesHaupthausTest, GroupFiveHeating) {
 
 // Byte 13 counted up by one about every 64 s while heating, as midea-lan's compressor runtime in 64 s
 // steps: 10 after about 11 minutes.
-TEST(OwnCapturesHaupthausTest, GroupFiveRuntime) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, GroupFiveRuntime) {
   State state;
   ParseResult result = parse("aa20ac00000000000203c1210145005afb2f64000000000a530e00be870041d658", state);
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
@@ -74,9 +75,9 @@ struct GroupThreeCase {
 
 static void PrintTo(const GroupThreeCase &c, std::ostream *os) { *os << c.name; }
 
-class OwnCapturesHaupthausGroupThreeTest : public ::testing::TestWithParam<GroupThreeCase> {};
+class OwnCapturesAuthorsFirstDimstalUnitGroupThreeTest : public ::testing::TestWithParam<GroupThreeCase> {};
 
-TEST_P(OwnCapturesHaupthausGroupThreeTest, Decodes) {
+TEST_P(OwnCapturesAuthorsFirstDimstalUnitGroupThreeTest, Decodes) {
   const GroupThreeCase &c = GetParam();
   State state;
   ParseResult result = parse(c.frame, state);
@@ -86,7 +87,7 @@ TEST_P(OwnCapturesHaupthausGroupThreeTest, Decodes) {
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    FanRamp, OwnCapturesHaupthausGroupThreeTest,
+    FanRamp, OwnCapturesAuthorsFirstDimstalUnitGroupThreeTest,
     ::testing::Values(
         GroupThreeCase{"off", "aa20ac00000000000203c1210103000000000000000000ad000000000000c49a3e", 0},
         GroupThreeCase{"starting, 11 s", "aa20ac00000000000203c12101030000000000080f0072a8b30000000000cd4454", 120},
@@ -111,7 +112,7 @@ static Capabilities parse_capabilities_replies() {
   return capabilities;
 }
 
-TEST(OwnCapturesHaupthausTest, Capabilities) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, Capabilities) {
   Capabilities c = parse_capabilities_replies();
   EXPECT_FALSE(c.additional_capabilities);  // the second reply ends with 00
 
@@ -157,7 +158,7 @@ TEST(OwnCapturesHaupthausTest, Capabilities) {
 // Follow me, sent the official way (C-22), 2026-12-10, unit in heat at 21 C with the room at 24.5 C. Set
 // state with the follow me flag (byte 8 bit 7), then the state query with the temperature. The set state
 // reply (frame type 02) still shows follow me off, as fabcoded saw from the stick and the wall controller.
-TEST(OwnCapturesHaupthausTest, FollowMeFlagAlone) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeFlagAlone) {
   State state;
   ParseResult result = parse("aa23ac00000000000202c00185667f7f000000000063410900950000000000000000b28f", state);
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
@@ -168,7 +169,7 @@ TEST(OwnCapturesHaupthausTest, FollowMeFlagAlone) {
 
 // The temperature as we send it: the state query with byte 4 = 1 and byte 5 = 28 C (0x6a). The unit
 // accepted it from the raw_query test action, which adds the message id and CRC.
-TEST(OwnCapturesHaupthausTest, FollowMeCommand) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeCommand) {
   SetFollowMeTemperatureCommand command;
   command.temperature = 28.0f;
   EXPECT_EQ(slice(command.to_frame(1), 10, -3), from_hex("418100ff016a000200000000000000000000000003"));
@@ -177,7 +178,7 @@ TEST(OwnCapturesHaupthausTest, FollowMeCommand) {
 // The next state reply, within 1 s: follow me active, the indoor temperature is the one sent. Byte 9 stays
 // 0 (C-23: the Bosch Climate 7000i sets its bit 7 with follow me, this unit does not). 41 21 00 ff 01 T
 // (MideaUART) and 41 23 00 ff 01 T (msmart-ng) gave the same, with 29 and 30 C.
-TEST(OwnCapturesHaupthausTest, FollowMeActive) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeActive) {
   const char *hex = "aa23ac00000000000203c00185667f7f00008000006a42090010000000000000008913a1";
   State state;
   ParseResult result = parse(hex, state);
@@ -189,7 +190,7 @@ TEST(OwnCapturesHaupthausTest, FollowMeActive) {
 
 // 41 21 00 ff 01 T alone, without the set state flag, as MideaUART sends it: follow me active at 28 C within
 // 1 s, as on the Bosch Climate 7000i, but byte 9 stays 0 where the Bosch set its bit 7 (C-23).
-TEST(OwnCapturesHaupthausTest, FollowMeWithoutFlag) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeWithoutFlag) {
   const char *hex = "aa23ac00000000000203c00185667f7f00008000006a40090000000000000000003c749f";
   State state;
   ParseResult result = parse(hex, state);
@@ -201,7 +202,7 @@ TEST(OwnCapturesHaupthausTest, FollowMeWithoutFlag) {
 
 // Set state without the flag ends follow me: its reply shows it off at once but still the temperature
 // sent; the next state reply, about 1 s later, the unit's own sensor.
-TEST(OwnCapturesHaupthausTest, FollowMeOff) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeOff) {
   State state;
   parse("aa23ac00000000000202c00185667f7f00000000006a43090090000000000000000086b7", state);
   EXPECT_FALSE(state.follow_me);
@@ -214,7 +215,7 @@ TEST(OwnCapturesHaupthausTest, FollowMeOff) {
 // A mode change ends follow me too, as fabcoded saw from the stick: follow me active at 29 C, then set state
 // switching heat to auto with the flag still set. The reply shows auto with follow me off; the next state
 // reply, 1 s later, the unit's own sensor. No temperature was sent after the change.
-TEST(OwnCapturesHaupthausTest, FollowMeModeChange) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeModeChange) {
   State state;
   parse("aa23ac00000000000202c00125657f7f00000000006c4009003000000000000000000ef1", state);
   EXPECT_EQ(state.operational_mode, 1);  // auto
@@ -229,7 +230,7 @@ TEST(OwnCapturesHaupthausTest, FollowMeModeChange) {
 // bytes, then a CRC-8 (fe). The unit does not answer it and shows the Wi-Fi symbol. We send it without the
 // CRC-8, as the original Midea module does (C-21). Bytes 9 to 11 are 00 (cloud connected, no local client)
 // where we send 01 01 01; the symbol shows either way.
-TEST(OwnCapturesHaupthausTest, NetworkStatus) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, NetworkStatus) {
   std::vector<uint8_t> frame = from_hex("aa1facb300000000020d01010415b2a8c0ff000000000000000000000000fe41");
   EXPECT_EQ(validate_frame(frame.data(), frame.size(), DeviceType::DEVICE_TYPE_AIR_CONDITIONER),
             FrameError::FRAME_ERROR_NONE);
@@ -247,7 +248,7 @@ TEST(OwnCapturesHaupthausTest, NetworkStatus) {
 // C-10: the state query in the original Wi-Fi module's form, 41 81 00 ff and 16 zeros, sent by the
 // dongle with message id e3 (2026-12-11). The unit answered with its full state, as it does for msmart-ng's
 // form: heat at 21 C, the room at 21 C.
-TEST(OwnCapturesHaupthausTest, GetStateModuleForm) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, GetStateModuleForm) {
   EXPECT_EQ(slice(GetStateCommand{}.to_frame(0xE3), 10, -1), from_hex("418100ff00000000000000000000000000000000e3fe"));
   State state;
   ParseResult result = parse("aa23ac00000000000203c00185667f7f00008000005c4109005000000000000000e31415", state);
@@ -263,7 +264,7 @@ TEST(OwnCapturesHaupthausTest, GetStateModuleForm) {
 // minutes, set with the flag; then set state without the flag, bytes 4 to 6 as 7f 7f 00 (msmart-ng) and
 // 00 00 00 (midea-lan), each changing the target by half a degree. The unit took both targets and kept the
 // timer, counting down. Then cancelled with the flag and 7f 7f ff, as Midea's Wi-Fi module sends it.
-TEST(OwnCapturesHaupthausTest, TimerSurvivesSetState) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, TimerSurvivesSetState) {
   State state;
   // The reply to the timer: 60 minutes left
   parse("aa23ac00000000000202c00184667f830000800000583308009000000000000000005f7e", state);
@@ -284,10 +285,10 @@ TEST(OwnCapturesHaupthausTest, TimerSurvivesSetState) {
 
 // C-11, C-15 and C-18: the queries as Midea's own Wi-Fi module and its 2024 plugin send them, header to
 // checksum (2026-12-11, sent with raw_frame). The capabilities queries have no message id. Both units
-// answered them as they answer the other forms (Haupthaus with its two pages, Schlafhaus with its one), and
-// answered the group queries, echoing the message id. Haupthaus answered 10 of 12 more group queries; the
-// other two collided with the dongle's own state poll on the UART.
-TEST(OwnCapturesHaupthausTest, QueriesModuleForm) {
+// answered them as they answer the other forms (authors_first_dimstal_unit with its two pages, authors_comfee_unit with
+// its one), and answered the group queries, echoing the message id. authors_first_dimstal_unit answered 10 of 12 more
+// group queries; the other two collided with the dongle's own state poll on the UART.
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, QueriesModuleForm) {
   EXPECT_EQ(to_hex(to_vector(GetCapabilitiesCommand{}.to_frame())), "aa0eac00000000000303b501004d3d");
   EXPECT_EQ(to_hex(to_vector(GetCapabilitiesCommand{true}.to_frame())), "aa0fac00000000000303b50101012166");
   EXPECT_EQ(to_hex(to_vector(GetGroupDataCommand{4}.to_frame(0x5A))),
@@ -303,7 +304,7 @@ TEST(OwnCapturesHaupthausTest, QueriesModuleForm) {
 // C-25: the reply to the long appliance info query (frame type 0xA0, 20 zero bytes), 2026-12-11: device type
 // 0xAC, sub type 0x0008. The short query (no payload) got no answer. midea-lan's 0x03 "state report" queries
 // got a short frame of type 0x00, with no state.
-TEST(OwnCapturesHaupthausTest, ApplianceInfo) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, ApplianceInfo) {
   std::vector<uint8_t> frame =
       from_hex("aa27ac000000000002a000ac08001600000000000000000000000000000000000000000000fde3e1");
   ApplianceInfo info;
@@ -314,7 +315,7 @@ TEST(OwnCapturesHaupthausTest, ApplianceInfo) {
 
 // C-01: the same temperatures with the display in Celsius and in Fahrenheit, 2026-12-11. Byte 10 has the
 // Fahrenheit bit in the second frame only; bytes 11, 12 and 15 stay Celsius with tenths.
-TEST(OwnCapturesHaupthausTest, TemperaturesInFahrenheit) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, TemperaturesInFahrenheit) {
   for (const char *hex : {"aa23ac00000000000203c00184667f7f00008000005b3308008500000000000000fb5c91",
                           "aa23ac00000000000202c00184667f7f00008000045b3308008500000000000000449f02"}) {
     State state;
@@ -328,7 +329,7 @@ TEST(OwnCapturesHaupthausTest, TemperaturesInFahrenheit) {
 // C-02, C-03: frost protection (8 C heating) switched on with the remote below 16 C, then off and 20 C,
 // 2026-12-11. It is byte 21 bit 0x80; the target bytes keep the 16 C it came from (byte 2 says 17, byte 13
 // says 16).
-TEST(OwnCapturesHaupthausTest, FrostProtection) {
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FrostProtection) {
   State state;
   ASSERT_EQ(parse("aa23ac00000000000203c00181667f7f0000800000593304708500000000008000e89386", state).type,
             ResponseType::RESPONSE_TYPE_STATE);

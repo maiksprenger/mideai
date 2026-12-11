@@ -215,7 +215,8 @@ static std::vector<uint8_t> set_state_body(const SetStateCommand &command) {
 // CONFLICT (C-12 and C-13, decided): midea-lan sends byte 1 as 0x40 (beep) and bytes 4 to 6 as 00 00 00.
 // We also set 0x02 (control source), as Midea's Wi-Fi module, and send 7f 7f 00 as msmart-ng. The timer
 // flag is clear, so the unit ignores bytes 4 to 6 and keeps a timer set with the remote (tested on
-// Haupthaus). midea-lan's set state timer tests (TestCountdownTimers) are not kept: we do not write timers.
+// authors_first_dimstal_unit). midea-lan's set state timer tests (TestCountdownTimers) are not kept: we do not write
+// timers.
 TEST(MideaLanSetStateTest, Defaults) {
   EXPECT_EQ(to_hex(set_state_body(midea_lan_set_state())), "404204667f7f0030000000000000000000000000000000");
 }

@@ -137,7 +137,7 @@ TEST(NodeMideahvacResponseTest, CapabilitiesFrame) {
 // A network status frame (0x0D) from the serial bridge test's fixtures, not used by its tests: the 20
 // bytes of node-mideahvac's network status for 192.168.5.4, followed by a CRC-8.
 // C-21, decided: we send it without the CRC-8, as the original Midea module does; the data bytes are the
-// same. Units take this form too: see OwnCapturesHaupthausTest.NetworkStatus.
+// same. Units take this form too: see OwnCapturesAuthorsFirstDimstalUnitTest.NetworkStatus.
 TEST(NodeMideahvacResponseTest, NetworkStatusFrame) {
   std::vector<uint8_t> frame = from_hex("aa1fac0000000000030d0101040405a8c0ff0001010100000000000000007b31");
   EXPECT_EQ(validate_frame(frame.data(), frame.size(), DeviceType::DEVICE_TYPE_AIR_CONDITIONER),

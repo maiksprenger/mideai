@@ -24,7 +24,7 @@ tests first, and its tests fail until it is implemented (D-020).
 
 - Make the device layer as quick as the units allow (D-018). `timeout` and `frame_gap` start at 300 ms, a
   guess from the original module's timing, and fixed thresholds like these add delay: MideaUART's 1 s between
-  frames is noticeable. Measure on Haupthaus and Schlafhaus with `log_frames` how soon each unit answers and
+  frames is noticeable. Measure on authors_first_dimstal_unit and authors_comfee_unit with `log_frames` how soon each unit answers and
   how soon it takes the next frame, then try a much shorter gap and a timeout taken from the reply times seen
   (for example a few times the slowest), and send a user command at once when nothing is waiting for an
   answer. The aim is that a change in Home Assistant reaches the unit as fast as the unit can take it.
@@ -32,23 +32,23 @@ tests first, and its tests fail until it is implemented (D-020).
 - Give the network status the dongle's real address and Wi-Fi signal (`Link::set_network_status`), from
   ESPHome's Wi-Fi component when it is there.
 
-- On the first flash of mideai on Haupthaus (D-018): after the module's start-up (0x07, 0x65, A0), does the
+- On the first flash of mideai on authors_first_dimstal_unit (D-018): after the module's start-up (0x07, 0x65, A0), does the
   unit send 0x63, 0x05 notifications or 0x04 reports on its own? With midea's start-up it sends none.
 
 - Follow me in the device layer, as decided in C-22 (`docs/CONFLICTS.md`): set state with the flag, then the
   temperature (`SetFollowMeTemperatureCommand`), resent every 60 s; set state without the flag to switch it
   off. Take the flag for set state from the unit's last state, so a mode change ends follow me as on the
   stock stick, and report it as off. Wait for the reply to set state and resend it if none comes: on
-  Haupthaus, set state frames sent right after a state query were lost.
+  authors_first_dimstal_unit, set state frames sent right after a state query were lost.
 
 - Investigate energy readings thoroughly: total energy, energy of this run and real-time power (group 4, and
-  the 0xC1 power formats), and which format each unit uses (the BCD or binary choice). Schlafhaus reports
+  the 0xC1 power formats), and which format each unit uses (the BCD or binary choice). authors_comfee_unit reports
   `0x0216 = 1`, so Midea's app hides energy, yet it answers group 4 with a total that matches its Shelly
   (C-04): find out what else works there, so `mideai` can offer energy on units whose capabilities deny it.
-  The Shelly 1PMs metering the Haupthaus and Schlafhaus supplies give a reference: compare a run's power and
-  energy against them, as `OwnCapturesSchlafhausTest.GroupFourEnergy` did for the total.
+  The Shelly 1PMs metering the authors_first_dimstal_unit and authors_comfee_unit supplies give a reference: compare a run's power and
+  energy against them, as `OwnCapturesAuthorsComfeeUnitTest.GroupFourEnergy` did for the total.
 
-- Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as Schlafhaus): send the iECO
+- Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as authors_comfee_unit): send the iECO
   commands anyway and see whether the unit takes them, so `mideai` might unlock it there.
 
 - Guide strips in the device layer (C-08): when `Capabilities::guide_strips` or `State::guide_strips` is

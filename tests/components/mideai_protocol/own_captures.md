@@ -4,14 +4,14 @@ The files `own_captures_*.cpp` in this folder hold frames captured from our own 
 (`docs/devices.md`), the third source of test frames in `docs/APPROACH.md`. How they are captured is in
 `docs/UART-TESTS.md`. Each file is one unit; each test says what the unit was doing.
 
-Frames are kept as received. Personal data does not occur in them; the dongle's addresses stay out, except the Haupthaus dongle's
+Frames are kept as received. Personal data does not occur in them; the dongle's addresses stay out, except the authors_first_dimstal_unit dongle's
 private LAN address in the network status frame, kept as captured.
 
 ## Captures
 
-### `own_captures_haupthaus.cpp`
+### `own_captures_authors_first_dimstal_unit.cpp`
 
-- Unit: "Haupthaus" in `docs/devices.md`, through an SMLIGHT SLWF-01 Pro on the UART.
+- Unit: `authors_first_dimstal_unit` in `docs/devices.md`, through an SMLIGHT SLWF-01 Pro on the UART.
 - 2026-12-10, for C-09: group 3 and group 5 queries, first with the unit off, then every 3 s for 12 minutes
   after switching to heat at 30 C (room 21 C, no defrost). The full log is not kept; the tests hold the
   frames where something changed.
@@ -59,13 +59,13 @@ private LAN address in the network status frame, kept as captured.
   next poll only. It answers the first poll without any start-up, and never the 0x0D network status. Replies
   come 80 to 96 ms after the request, as the dongle logs them. Frames not kept as tests: none is new.
 
-### `own_captures_schlafhaus.cpp`
+### `own_captures_authors_comfee_unit.cpp`
 
-- Unit: "Schlafhaus", the Comfee in `docs/devices.md`.
+- Unit: `authors_comfee_unit`, the Comfee in `docs/devices.md`.
 - 2026-12-10, unit in heat with the compressor most likely idle: the capabilities reply (one page, the same
   for all three queries), group 5 in the 20-byte all-zero layout, group 3 answered with `43`, and group 4 with an energy
   counter, compared against the Shelly metering the unit's supply.
-- 2026-12-11, for C-10: the same test as on Haupthaus, with the same result.
-- 2026-12-11, for C-11, C-15 and C-18: the same capabilities and group queries as on Haupthaus. All were
+- 2026-12-11, for C-10: the same test as on authors_first_dimstal_unit, with the same result.
+- 2026-12-11, for C-11, C-15 and C-18: the same capabilities and group queries as on authors_first_dimstal_unit. All were
   answered.
-- 2026-12-11, for C-25: the same A0 frames as on Haupthaus. None was answered.
+- 2026-12-11, for C-25: the same A0 frames as on authors_first_dimstal_unit. None was answered.

@@ -128,7 +128,7 @@ TEST(MsmartNgCommandTest, SetPropertiesPayload) {
 
 // TestSetFollowMeTemperatureCommand.test_payload_layout
 // CONFLICT (C-22, decided): msmart-ng sends 41 23 00 ff 01 T and zero padding. We send the state query with
-// the temperature, 41 81 00 ff 01 T, as Midea's wall controller. Haupthaus accepts both.
+// the temperature, 41 81 00 ff 01 T, as Midea's wall controller. authors_first_dimstal_unit accepts both.
 TEST(MsmartNgCommandTest, FollowMePayloadLayout) {
   SetFollowMeTemperatureCommand command;
   command.temperature = 23.0f;

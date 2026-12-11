@@ -88,8 +88,8 @@ inline std::string describe(const std::vector<uint8_t> &frame) {
   return buf;
 }
 
-// Frames from Haupthaus (tests/components/mideai_protocol/own_captures.md).
-namespace haupthaus {
+// Frames from authors_first_dimstal_unit (tests/components/mideai_protocol/own_captures.md).
+namespace authors_first_dimstal_unit {
 // The state in heat at 22 C, 2026-12-11.
 inline std::vector<uint8_t> state() {
   return from_hex(
@@ -109,7 +109,25 @@ inline std::vector<uint8_t> capabilities() {
 inline std::vector<uint8_t> capabilities_2() {
   return from_hex("aa2fac00000000000203b5081e0201011302010122020100190201003900010142000101090001010a00010100008bc8");
 }
-}  // namespace haupthaus
+// The answer to set state (frame type 0x02), switching to heat at 22 C, 2026-12-11 at 15:42:45.
+inline std::vector<uint8_t> set_state_answer() {
+  return from_hex(
+      "AA 23 AC 00 00 00 00 00 02 02 C0 01 86 66 7F 7F 00 00 00 00 00 60 FF 0A 00 04 00 00 00 00 00 00 00 00 B0 65");
+}
+// The answer to the group 4 query (power and energy), heating, 2026-12-11.
+inline std::vector<uint8_t> group_4() {
+  return from_hex("AA 20 AC 00 00 00 00 00 02 03 C1 21 01 44 00 4E 19 30 64 00 00 00 00 00 60 00 00 00 00 00 3E B5 BA");
+}
+}  // namespace authors_first_dimstal_unit
+
+// A C1 group answer for `selector` (0x40 | group, or a plain 3), all values zero, with a valid CRC-8 (synthetic).
+inline std::vector<uint8_t> group_answer(uint8_t selector) {
+  std::vector<uint8_t> payload = {0xC1, 0x21, 0x01, selector};
+  payload.resize(20, 0);
+  payload.push_back(0);  // message id
+  payload.push_back(crc8(payload.data(), payload.size()));
+  return unit_frame(FrameType::FRAME_TYPE_QUERY, payload);
+}
 
 // The answer to the RAC serial query (tests/components/mideai_protocol/frame_test.cpp).
 inline std::vector<uint8_t> rac_serial_answer() {
@@ -224,22 +242,28 @@ class LinkTest : public ::testing::TestWithParam<uint32_t> {
     this->answer_delay_ms_ = delay_ms;
   }
 
-  // A unit like Haupthaus: answers the RAC serial query, the appliance info, both capabilities pages, the state
-  // and group 4; not the electronic id or the network status.
-  void unit_like_haupthaus(uint32_t delay_ms = 60) {
+  // A unit like authors_first_dimstal_unit: answers the RAC serial query, the appliance info, both capabilities
+  // pages, the state, set state and the group queries; not the electronic id or the network status.
+  void unit_like_authors_first_dimstal_unit(uint32_t delay_ms = 60) {
     this->unit_answers(
         [](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
           const std::string what = describe(frame);
           if (what == "rac serial")
             return rac_serial_answer();
           if (what == "appliance info")
-            return haupthaus::appliance_info();
+            return authors_first_dimstal_unit::appliance_info();
           if (what == "capabilities")
-            return haupthaus::capabilities();
+            return authors_first_dimstal_unit::capabilities();
           if (what == "capabilities 2")
-            return haupthaus::capabilities_2();
-          if (what == "state" || what == "set state")
-            return haupthaus::state();
+            return authors_first_dimstal_unit::capabilities_2();
+          if (what == "state")
+            return authors_first_dimstal_unit::state();
+          if (what == "set state")
+            return authors_first_dimstal_unit::set_state_answer();
+          if (what == "group 4")
+            return authors_first_dimstal_unit::group_4();
+          if (what.rfind("group ", 0) == 0)
+            return group_answer(0x40 | (frame[13] & 0x0F));
           return std::nullopt;
         },
         delay_ms);
@@ -281,9 +305,9 @@ class LinkTest : public ::testing::TestWithParam<uint32_t> {
     end = this->end_of(1);
   }
 
-  // Starts a Haupthaus-like link and runs until the start-up is done.
+  // Starts a authors_first_dimstal_unit-like link and runs until the start-up is done.
   void started_() {
-    this->unit_like_haupthaus();
+    this->unit_like_authors_first_dimstal_unit();
     this->start();
     this->run_until(4000);
     ASSERT_TRUE(this->link().started());

@@ -247,7 +247,7 @@ node-mideahvac, msmart-ng and midea-lan, and Midea's own Wi-Fi module from its l
 
 ```yaml
 mideai:
-  id: haupthaus
+  id: authors_first_dimstal_unit
   uart_id: ac_uart
   timeout: 300ms
   frame_gap: 300ms
@@ -258,8 +258,8 @@ mideai:
 
 climate:
   - platform: mideai
-    mideai_id: haupthaus
-    name: Haupthaus
+    mideai_id: authors_first_dimstal_unit
+    name: authors_first_dimstal_unit
 ```
 
 **Start-up**, in the module's order (session 4):
@@ -267,7 +267,7 @@ climate:
 1. Electronic id query (0x07), once. Nothing waits for an answer: the module's unit never answers it.
    midea-uart sends it every second until the unit answers, which would hang on that unit.
 2. RAC serial query (0x65), as the module sends it next. Its unit answers with its device type.
-3. Appliance info (0xA0), long form: Haupthaus answers only that one (C-25).
+3. Appliance info (0xA0), long form: authors_first_dimstal_unit answers only that one (C-25).
 4. Network status (0x0D), then every 2 minutes.
 5. Capabilities (0xB5), and the second page if the first says there is more. The module does not ask at boot,
    but every library does, and `autoconf` needs it.
@@ -284,7 +284,7 @@ climate:
 - Everything else the unit sends unasked (0x04 reports A1, A2, A3, A5, A6) is parsed into the state and not
   answered. MideaUART ignores them.
 
-Haupthaus sends none of these to ESPHome's midea component: a cold boot, 25 minutes idle and running, and
+authors_first_dimstal_unit sends none of these to ESPHome's midea component: a cold boot, 25 minutes idle and running, and
 a change with the IR remote brought nothing unasked (`own_captures.md`, 2026-12-11). Changes arrive only by
 polling, so polling every `update_interval` stays. Answering 0x63 and echoing 0x05 stay as well, as they cost
 nothing. midea sends none of the module's start-up (0x07, 0x65, A0); whether the unit reports after it is to
@@ -355,8 +355,8 @@ builds each component's tests on their own, so the link's tests do not compile i
 an interface whose functions do nothing yet. They fail until each part is implemented, and CI and the coverage
 gate (D-019) fail with them; the failing tests are the to-do list. Up to the first flash that is: start-up,
 sending and timing, polling, frames from the unit, the raw actions and frame logging. Then a minimal climate
-entity, then the first flash on Haupthaus.
+entity, then the first flash on authors_first_dimstal_unit.
 
-**The network status gets no answer to wait for**, as the electronic id query: Haupthaus never answered it in
+**The network status gets no answer to wait for**, as the electronic id query: authors_first_dimstal_unit never answered it in
 two days of logs (`own_captures.md`). The unit's network status query (0x63) is answered with the network status
 data in a frame of type 0x63, as the original module (C-16, C-17) and midea-uart do.

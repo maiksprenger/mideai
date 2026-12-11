@@ -81,7 +81,7 @@ the main loop. The request queue is a fixed array.
 
 **Tests:** written before the code (D-020). The core's tests in `tests/components/mideai_link/` drive it with
 their own clock and a fake unit that answers what the link sends, after a delay the test chooses; real frames
-from Haupthaus where we have them. Every test runs twice, the second time from shortly before the 32-bit
+from authors_first_dimstal_unit where we have them. Every test runs twice, the second time from shortly before the 32-bit
 millisecond clock wraps. The shell's tests in `tests/components/mideai/` use a mock UART and ESPHome's loop
 clock (`LoopBlockingGuard`), as ESPHome's ld2450 tests do. Line and branch coverage is 100% (D-019).
 

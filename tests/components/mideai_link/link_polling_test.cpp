@@ -17,7 +17,7 @@ class LinkPollingTest : public LinkTest {
 MIDEAI_LINK_TEST_SUITE(LinkPollingTest);
 
 TEST_P(LinkPollingTest, StateEveryUpdateInterval) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(15000);
   auto gaps = gaps_(this->times_of("state"));
@@ -28,7 +28,7 @@ TEST_P(LinkPollingTest, StateEveryUpdateInterval) {
 
 TEST_P(LinkPollingTest, StateAtAnotherInterval) {
   this->config_.update_interval_ms = 2500;
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(20000);
   auto gaps = gaps_(this->times_of("state"));
@@ -38,7 +38,7 @@ TEST_P(LinkPollingTest, StateAtAnotherInterval) {
 }
 
 TEST_P(LinkPollingTest, NoPowerPollUnlessAskedFor) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(70000);
   EXPECT_GE(this->times_of("state").size(), 60u);
@@ -47,7 +47,7 @@ TEST_P(LinkPollingTest, NoPowerPollUnlessAskedFor) {
 
 TEST_P(LinkPollingTest, PowerEvery30Seconds) {
   this->config_.poll_power = true;
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(100000);
   auto times = this->times_of("group 4");
@@ -60,7 +60,7 @@ TEST_P(LinkPollingTest, PowerEvery30Seconds) {
 
 TEST_P(LinkPollingTest, StatePollsGoOnBesideThePowerPoll) {
   this->config_.poll_power = true;
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(40000);
   // A power poll pushes the state poll back by at most the gap and one exchange
@@ -71,7 +71,7 @@ TEST_P(LinkPollingTest, StatePollsGoOnBesideThePowerPoll) {
 }
 
 TEST_P(LinkPollingTest, NetworkStatusEveryTwoMinutes) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(250000);
   auto times = this->times_of("network status");
@@ -89,9 +89,9 @@ TEST_P(LinkPollingTest, MissedPollsAreNotCaughtUp) {
   this->unit_answers([&answer_state](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
     const std::string what = describe(frame);
     if (what == "capabilities")
-      return haupthaus::capabilities_2();
+      return authors_first_dimstal_unit::capabilities_2();
     if (what == "state" && answer_state)
-      return haupthaus::state();
+      return authors_first_dimstal_unit::state();
     return std::nullopt;
   });
   this->start();
@@ -110,7 +110,7 @@ TEST_P(LinkPollingTest, MissedPollsAreNotCaughtUp) {
 }
 
 TEST_P(LinkPollingTest, StateFromPollsReachesTheListener) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(6000);
   size_t states = 0;

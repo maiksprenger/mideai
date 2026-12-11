@@ -20,7 +20,7 @@ namespace esphome::mideai_protocol::testing::community_traces {
 // CONFLICT (C-22, decided): MideaUART sends 41 21 in a 0x19 frame, with the length XOR the device type in
 // header byte 3 (0x19 ^ 0xAC = 0xB5) and protocol version 8. We send the state query with the temperature,
 // 41 81 00 ff 01 T, as Midea's wall controller, with byte 3 and the version as the original Midea module
-// (C-17, C-16). Haupthaus accepts both forms (own_captures_haupthaus.cpp).
+// (C-17, C-16). authors_first_dimstal_unit accepts both forms (own_captures_authors_first_dimstal_unit.cpp).
 TEST(CommunityTracesMideaUartPr60Test, FollowMeFrame) {
   SetFollowMeTemperatureCommand command;
   command.temperature = 20.0f;

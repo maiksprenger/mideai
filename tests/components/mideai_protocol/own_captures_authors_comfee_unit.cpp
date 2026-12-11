@@ -1,4 +1,4 @@
-// Captures from our own "Schlafhaus" unit, see own_captures.md and docs/UART-TESTS.md.
+// Captures from our own `authors_comfee_unit` unit, see own_captures.md and docs/UART-TESTS.md.
 //
 // Asked for with the raw_query test action, replies logged by ESPHome's uart debug, 2026-12-10. The unit
 // was in heat at 17 C with the room at 16.5 C; group 4 reported 0 W, so the compressor was most likely idle.
@@ -22,7 +22,7 @@ static ParseResult parse_into(const char *hex, State &state, Capabilities &capab
 
 // One page of 7 entries, with no byte after them: no more to come. The unit sent the same page for
 // b5 01 11, b5 01 00 and b5 01 01 00, so it has no second page (C-18).
-TEST(OwnCapturesSchlafhausTest, Capabilities) {
+TEST(OwnCapturesAuthorsComfeeUnitTest, Capabilities) {
   State state;
   Capabilities c;
   ParseResult result =
@@ -57,7 +57,7 @@ TEST(OwnCapturesSchlafhausTest, Capabilities) {
 // Group 5 answered with 20 bytes, all 0: byte for byte the frame msmart-ng has from a unit without a
 // humidity sensor (MsmartNgGroupDataTest.Humidity). Not the 21-byte layout, so the outdoor fan target
 // and the compressor fields are not written (C-09).
-TEST(OwnCapturesSchlafhausTest, GroupFiveShortLayout) {
+TEST(OwnCapturesAuthorsComfeeUnitTest, GroupFiveShortLayout) {
   State state = marked_state();
   Capabilities c;
   ParseResult result = parse_into("aa1fac00000000000303c1210145000000000000000000000000000000001aed", state, c);
@@ -70,8 +70,8 @@ TEST(OwnCapturesSchlafhausTest, GroupFiveShortLayout) {
   EXPECT_EQ(state.compressor_cumulative_hours, MARK_U16);
 }
 
-// Group 3 answered with 43 as its group byte (the Haupthaus unit answers with a plain 03), all 0.
-TEST(OwnCapturesSchlafhausTest, GroupThree) {
+// Group 3 answered with 43 as its group byte (the authors_first_dimstal_unit unit answers with a plain 03), all 0.
+TEST(OwnCapturesAuthorsComfeeUnitTest, GroupThree) {
   State state = marked_state();
   Capabilities c;
   ParseResult result = parse_into("aa1fac00000000000303c121014300000000000000000000000000000000f811", state, c);
@@ -85,7 +85,7 @@ TEST(OwnCapturesSchlafhausTest, GroupThree) {
 // the right reading here. Real-time power 0 W: the Shelly showed a flat 20 W, the indoor unit idling with the
 // compressor off. This unit reports 0x0216 = 1 in its capabilities, which Midea's app and msmart-ng read as no
 // energy monitoring (C-04).
-TEST(OwnCapturesSchlafhausTest, GroupFourEnergy) {
+TEST(OwnCapturesAuthorsComfeeUnitTest, GroupFourEnergy) {
   State state;
   Capabilities c;
   ParseResult result = parse_into("aa1fac00000000000303c1210144002587140000000000000000000000003117", state, c);
@@ -99,7 +99,7 @@ TEST(OwnCapturesSchlafhausTest, GroupFourEnergy) {
 // C-10: the state query in the original Wi-Fi module's form, 41 81 00 ff and 16 zeros, sent by the
 // dongle with message id 9a (2026-12-11). The unit answered with its full state, as it does for msmart-ng's
 // form: heat at 17 C, the room at 17.5 C.
-TEST(OwnCapturesSchlafhausTest, GetStateModuleForm) {
+TEST(OwnCapturesAuthorsComfeeUnitTest, GetStateModuleForm) {
   EXPECT_EQ(slice(GetStateCommand{}.to_frame(0x9A), 10, -1), from_hex("418100ff000000000000000000000000000000009a9a"));
   State state;
   Capabilities capabilities;

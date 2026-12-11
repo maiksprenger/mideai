@@ -40,9 +40,14 @@ struct MideaFrameLength {
   static constexpr size_t KNOWN_AT = 2;
   static constexpr size_t get(const uint8_t *buf) { return static_cast<size_t>(buf[1]) + 1; }
 };
-using MideaFrameReader = LengthFrameReader<mideai_protocol::MAX_FRAME_LENGTH,
-                                           FrameFormat<FrameHeader<mideai_protocol::FRAME_START>, MideaFrameLength,
-                                                       FrameMinLength<mideai_protocol::FRAME_HEADER_LENGTH + 1>>>;
+// Byte 2 is the device type in every frame: an air conditioner (0xAC), a commercial one (0xCC) or any
+// appliance (0xFF). Anything else is not the start of a frame, so noise ending in 0xAA does not hold back the
+// frame after it until the line goes quiet.
+inline bool plausible_frame_start(const uint8_t *buf) { return buf[2] == 0xAC || buf[2] == 0xCC || buf[2] == 0xFF; }
+using MideaFrameReader = LengthFrameReader<
+    mideai_protocol::MAX_FRAME_LENGTH,
+    FrameFormat<FrameHeader<mideai_protocol::FRAME_START>, MideaFrameLength,
+                FrameMinLength<mideai_protocol::FRAME_HEADER_LENGTH + 1>, CheckFirstBytes<3, plausible_frame_start>>>;
 
 struct LinkConfig {
   // How long to wait for an answer, from the end of the sent frame (D-018).

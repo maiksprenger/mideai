@@ -249,7 +249,8 @@ Frame SetStateCommand::to_frame(uint8_t message_id) const {
   // - Midea's original Wi-Fi module sends 9e (bit 7 and 30 %) in every one of its 71 set state frames, in all
   //   modes, with byte 20 mostly 00: it does not follow the Lua, and on a unit with lower louvres that may
   //   switch them off with every command.
-  // - Haupthaus does not support a target humidity (capability 0x021F is 0), Schlafhaus does not report it,
+  // - authors_first_dimstal_unit does not support a target humidity (capability 0x021F is 0), authors_comfee_unit does
+  // not report it,
   //   and neither has a lower swing: both report 00 in bytes 19 and 20. A unit with lower louvres or humidity
   //   sensing would settle this (docs/devices.md).
   if (this->operational_mode == 3 || this->operational_mode == 6)

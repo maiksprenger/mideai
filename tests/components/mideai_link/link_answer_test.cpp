@@ -23,18 +23,9 @@ class LinkAnswerTest : public LinkTest {
 };
 MIDEAI_LINK_TEST_SUITE(LinkAnswerTest);
 
-// A C1 group answer for `selector` (0x40 | group, or a plain 3), with a valid CRC-8 (synthetic).
-static std::vector<uint8_t> group_answer(uint8_t selector) {
-  std::vector<uint8_t> payload = {0xC1, 0x21, 0x01, selector};
-  payload.resize(20, 0);
-  payload.push_back(0);  // message id
-  payload.push_back(crc8(payload.data(), payload.size()));
-  return unit_frame(FrameType::FRAME_TYPE_QUERY, payload);
-}
-
 TEST_P(LinkAnswerTest, StateDoesNotAnswerAGroupQuery) {
   ASSERT_NO_FATAL_FAILURE(this->first_out_(this->group_(5)));
-  this->unit_sends(60, haupthaus::state());
+  this->unit_sends(60, authors_first_dimstal_unit::state());
   EXPECT_TRUE(this->link().busy());
 }
 
@@ -60,9 +51,10 @@ TEST_P(LinkAnswerTest, GroupThreeAnsweredWithAPlainThree) {
 TEST_P(LinkAnswerTest, SetStateIsAnsweredWithTheState) {
   ASSERT_NO_FATAL_FAILURE(this->first_out_(SetStateCommand{}.to_frame(this->link().next_message_id())));
   // A state query's answer (frame type 0x03) does not answer set state (0x02)
-  this->unit_sends(60, haupthaus::state());
+  this->unit_sends(60, authors_first_dimstal_unit::state());
   EXPECT_TRUE(this->link().busy());
-  // Haupthaus' answer to set state, switching to heat at 22 C (own_captures.md, 2026-12-11 at 15:42:45)
+  // authors_first_dimstal_unit's answer to set state, switching to heat at 22 C (own_captures.md, 2026-12-11 at
+  // 15:42:45)
   this->unit_sends(100,
                    from_hex("AA 23 AC 00 00 00 00 00 02 02 C0 01 86 66 7F 7F 00 00 00 00 00 60 FF 0A 00 04 00 00 00 "
                             "00 00 00 00 00 B0 65"));
@@ -71,9 +63,9 @@ TEST_P(LinkAnswerTest, SetStateIsAnsweredWithTheState) {
 
 TEST_P(LinkAnswerTest, CapabilitiesAreNotAnsweredWithTheState) {
   ASSERT_NO_FATAL_FAILURE(this->first_out_(GetCapabilitiesCommand{}.to_frame()));
-  this->unit_sends(60, haupthaus::state());
+  this->unit_sends(60, authors_first_dimstal_unit::state());
   EXPECT_TRUE(this->link().busy());
-  this->unit_sends(100, haupthaus::capabilities_2());
+  this->unit_sends(100, authors_first_dimstal_unit::capabilities_2());
   EXPECT_FALSE(this->link().busy());
 }
 
@@ -93,12 +85,13 @@ TEST_P(LinkAnswerTest, ShortRequestIsNotAnswered) {
   std::copy(bytes.begin(), bytes.end(), frame.data.begin());
   frame.size = bytes.size();
   ASSERT_NO_FATAL_FAILURE(this->first_out_(frame));
-  this->unit_sends(60, haupthaus::state());
+  this->unit_sends(60, authors_first_dimstal_unit::state());
   EXPECT_TRUE(this->link().busy());
 }
 
 // MideaUART's follow me query, 41 21 00 ff 01 T, is answered with the state (C0), not as a group query:
-// Haupthaus' reply with 28 C sent (own_captures.md, OwnCapturesHaupthausTest.FollowMeWithoutFlag).
+// authors_first_dimstal_unit's reply with 28 C sent (own_captures.md,
+// OwnCapturesAuthorsFirstDimstalUnitTest.FollowMeWithoutFlag).
 TEST_P(LinkAnswerTest, FollowMeQueryIsAnsweredWithTheState) {
   std::vector<uint8_t> body = from_hex("412100ff016a");
   body.resize(20, 0);

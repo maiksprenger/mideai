@@ -54,14 +54,14 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 and outdoor temperatures whatever the unit. msmart-ng adds them only in Celsius; in Fahrenheit it rounds to
 the half degree when the tenths are 5 or more.
 
-- Tests: `MideaLanStateTest.Temperatures`, `OwnCapturesHaupthausTest.TemperaturesInFahrenheit`.
+- Tests: `MideaLanStateTest.Temperatures`, `OwnCapturesAuthorsFirstDimstalUnitTest.TemperaturesInFahrenheit`.
 - msmart-ng took its rule from MideaUART (2022). Neither says why; no Fahrenheit frame with tenths was found
   in their issues. Midea's 2024 Lua plugin adds the tenths whatever the unit, but to the half degree:
   (byte - 50) / 2 + tenths / 10.
-- Haupthaus and Schlafhaus, about 520 state frames in Celsius: a byte of x.5 comes with tenths 5 to 9, x.0 with
+- authors_first_dimstal_unit and authors_comfee_unit, about 520 state frames in Celsius: a byte of x.5 comes with tenths 5 to 9, x.0 with
   0 to 4. So the tenths replace the half degree (20.7 °C, not 20.5 + 0.7), as midea-lan, msmart-ng and
   MideaUART read them in Celsius; the Lua's sum would be wrong.
-- Haupthaus, 2026-12-11: with the Fahrenheit bit set for a minute, bytes 11, 12 and 15 were the same as in
+- authors_first_dimstal_unit, 2026-12-11: with the Fahrenheit bit set for a minute, bytes 11, 12 and 15 were the same as in
   Celsius (indoor 20.5 °C, outdoor 0.6 to 0.8 °C). The temperatures stay Celsius with tenths; the bit only
   changes the display. MideaUART's rule would drop the tenths in Fahrenheit.
 - Decided: the whole degree and the tenths in both units, as midea-lan.
@@ -72,13 +72,13 @@ the half degree when the tenths are 5 or more.
 minus 12. midea-lan uses it only when the standard target is 17 or 17.5; msmart-ng whenever it is not 0.
 
 - Tests: `MideaLanLowTemperatureTest` (the 18.0 case, and `LuaRangeBelowThirteen`),
-  `OwnCapturesHaupthausTest.FrostProtection`.
+  `OwnCapturesAuthorsFirstDimstalUnitTest.FrostProtection`.
 - Midea's 2024 Lua plugin uses byte 13 whenever it is not 0: values 1 to 25 are 13 to 37 C, 26 to 31 are
   7 to 12 C. msmart-ng's code notes that range as a TODO.
-- Haupthaus and Schlafhaus, about 460 state frames, and every state frame in our tests: byte 13 always
+- authors_first_dimstal_unit and authors_comfee_unit, about 460 state frames, and every state frame in our tests: byte 13 always
   agrees with byte 2, or is 0. 16 C comes as byte 2 = 17, byte 13 = 4. The 18.0 case, where they disagree,
   is made up for midea-lan's test; no unit was seen to send it.
-- Haupthaus, 2026-12-11: frost protection (8 C heating, switched on with the remote below 16 C) leaves the
+- authors_first_dimstal_unit, 2026-12-11: frost protection (8 C heating, switched on with the remote below 16 C) leaves the
   target bytes at 16 C and sets byte 21 bit 0x80 (C-03). So the 7 to 12 C range is not how this unit
   reports it; it may be other models'.
 - Decided: Midea's Lua. The made-up case now expects 16.0, as msmart-ng and the Lua read it.
@@ -88,11 +88,11 @@ minus 12. midea-lan uses it only when the standard target is 17 or 17.5; msmart-
 **State response: payload length for freeze protection** (byte 21 bit 7). msmart-ng reads it once the
 payload has 22 bytes, midea-lan once it has 23 (24 counting the CRC-8, as midea-lan does).
 
-- Tests: `MideaLanStateTailTest`, `OwnCapturesHaupthausTest.FrostProtection`.
+- Tests: `MideaLanStateTailTest`, `OwnCapturesAuthorsFirstDimstalUnitTest.FrostProtection`.
 - Midea's 2024 Lua plugin reads byte 21 bit 0x80 as "8度制热", 8 C heating, once the data has 23 bytes.
 - The payload ends with the message id, which counts up with every frame. In a 22-byte payload byte 21 is
   that id, and an id of 0x80 or more would read as frost protection on.
-- Haupthaus, 2026-12-11: frost protection switched on and off with the remote sets and clears byte 21 bit
+- authors_first_dimstal_unit, 2026-12-11: frost protection switched on and off with the remote sets and clears byte 21 bit
   0x80, in 24-byte payloads.
 - Decided: 23, as midea-lan and the Lua.
 
@@ -101,15 +101,15 @@ payload has 22 bytes, midea-lan once it has 23 (24 counting the CRC-8, as midea-
 **Capability `0x0216`.** midea-lan reads it as a count of rate select levels; msmart-ng as energy
 monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 
-- Tests: `OwnCapturesSchlafhausTest.Capabilities`, `OwnCapturesSchlafhausTest.GroupFourEnergy`.
+- Tests: `OwnCapturesAuthorsComfeeUnitTest.Capabilities`, `OwnCapturesAuthorsComfeeUnitTest.GroupFourEnergy`.
   midea-lan's `test_message_query_b5_electricity_reports_rate_level_count` is not taken.
 - Midea's 2024 Lua reads `0x0216` as `b5_electricity` and rate select from its own id, `0x0048`
   (`b5_rate_select`). Midea's app plugins name it "QUERYB5ELECTRICITY" and show energy monitoring for 2 to 5
   (`isHaveElectricity`), as msmart-ng's `energy_stats`. They do not split out `energy_setting` (3 and 5) or
   `energy_bcd` (2 and 3); those are msmart-ng's.
-- Evidence: our Comfee unit ("Schlafhaus") reports `0x0216 = 1` and still answers group 4 with an energy
+- Evidence: our Comfee unit (`authors_comfee_unit`) reports `0x0216 = 1` and still answers group 4 with an energy
   counter that matches the Shelly metering its supply (2587 kWh against 2687 kWh), so 1 does not mean
-  "no energy stats" there (`OwnCapturesSchlafhausTest.GroupFourEnergy`). The counter is BCD.
+  "no energy stats" there (`OwnCapturesAuthorsComfeeUnitTest.GroupFourEnergy`). The counter is BCD.
 - Decided: energy monitoring, as Midea's Lua and app and msmart-ng. midea-lan's raw `electricity` value is
   dropped. The capability does not rule out energy readings: the device layer should try group 4 even when
   it says no (see `TODO.md`).
@@ -122,7 +122,7 @@ monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 - Midea's 2024 Lua plugin passes the value on as `b5_sound`. Midea's app plugins (msmart-ng
   `reference/0xAC`, T0xAC 2.1.240126 Q14 and 3.5.260526 Q11) decide `isHaveB5Sound = value == 1`; they read
   display control as 1, 2 or 100, as we do.
-- Four capability frames in our tests have the entry, all with the value 1. Haupthaus and Schlafhaus do not
+- Four capability frames in our tests have the entry, all with the value 1. authors_first_dimstal_unit and authors_comfee_unit do not
   report it.
 - Decided: the value 1 only, as Midea's app and msmart-ng.
 
@@ -137,7 +137,7 @@ msmart-ng takes only 3 as on.
 - Midea's app plugin (T0xAC 3.5.260526 Q11, `b5_mute`): the capability is 1 indoor unit, 2 outdoor unit, 3
   both ("Super Silent"); to switch on it sends the capability's value; the switch shows on whenever `mute`
   is not 0.
-- One capability frame in our tests has the entry, with 3. Haupthaus and Schlafhaus do not report it.
+- One capability frame in our tests has the entry, with 3. authors_first_dimstal_unit and authors_comfee_unit do not report it.
 - Decided: as Midea's app. Supported for 1, 2 or 3, on is the capability's value, and any value but 0 reads
   as on. msmart-ng's tests (3 on, 0 off) still hold.
 
@@ -175,10 +175,10 @@ msmart-ng takes only 3 as on.
 diagnostic fields only in one layout: header `c1 21 01 45`, a 21-byte payload (22 with its CRC-8, as
 midea-lan counts) and a valid CRC-8.
 
-- Tests: `MideaLanDiagnosticLayoutTest`, `MsmartNgGroupDataTest.Defrost`, `OwnCapturesHaupthausTest`,
-  `OwnCapturesHaupthausGroupThreeTest`.
+- Tests: `MideaLanDiagnosticLayoutTest`, `MsmartNgGroupDataTest.Defrost`, `OwnCapturesAuthorsFirstDimstalUnitTest`,
+  `OwnCapturesAuthorsFirstDimstalUnitGroupThreeTest`.
 - Evidence: every real group 5 frame with data, msmart-ng's included, is in the 21-byte layout. The
-  Haupthaus unit (2026-12-10, `own_captures.md`) answers in it too. Switched to heat, its byte 8 went from 0
+  authors_first_dimstal_unit unit (2026-12-10, `own_captures.md`) answers in it too. Switched to heat, its byte 8 went from 0
   to 100 (800 RPM) in one step and stayed there for 12 minutes, while group 3 byte 10 ramped 15, 96, 99 and
   stayed at 99: byte 8 behaves as the target, group 3 byte 10 as the actual speed. Byte 13 counted in 64 s
   steps, as midea-lan's compressor runtime.
@@ -193,7 +193,7 @@ midea-lan counts) and a valid CRC-8.
 
 **State response byte 9 bit 7 during follow me.** The Bosch Climate 7000i set it together with byte 8
 bit 7 while follow me was active; the XtremeSave Blue in the hvacshark captures kept it at 0, and so did
-Haupthaus (2026-12-10): with the flag and each of the three forms, and with `41 21` alone, without the flag,
+authors_first_dimstal_unit (2026-12-10): with the flag and each of the three forms, and with `41 21` alone, without the flag,
 as MideaUART sent it to the Bosch. Follow me is read from byte 8 bit 7, which all three units set.
 
 What the sources call it:
@@ -210,7 +210,7 @@ What the sources call it:
   response's bytes, as MideaUART does, would ask the Bosch for eco while follow me is active.
 
 - Tests: `CommunityTracesMideaUartPr60Test.FollowMeState` (set, not checked),
-  `OwnCapturesHaupthausTest.FollowMeActive` and `OwnCapturesHaupthausTest.FollowMeWithoutFlag` (0).
+  `OwnCapturesAuthorsFirstDimstalUnitTest.FollowMeActive` and `OwnCapturesAuthorsFirstDimstalUnitTest.FollowMeWithoutFlag` (0).
 - Decided: not decoded, as its meaning is not known. If it is ever decoded, it must not feed `follow_me`
   or be written back into set state.
 
@@ -222,8 +222,8 @@ What the sources call it:
 and `03`; midea-lan sends `41 81 00 ff` and zeros.
 
 - Tests: `MsmartNgCommandTest.FramesGetStateCommand`, `MideaLanCommandTest.GetState`,
-  `NodeMideahvacCommandTest.GetState`, `OwnCapturesHaupthausTest.GetStateModuleForm`,
-  `OwnCapturesSchlafhausTest.GetStateModuleForm`.
+  `NodeMideahvacCommandTest.GetState`, `OwnCapturesAuthorsFirstDimstalUnitTest.GetStateModuleForm`,
+  `OwnCapturesAuthorsComfeeUnitTest.GetStateModuleForm`.
 - Midea's own Wi-Fi module sends `41 81 00 ff` and 16 zeros, then the message id and CRC-8, in all 170 of
   its state queries in the captures (channel `wifiBrown`,
   [blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer)).
@@ -243,7 +243,7 @@ the CRC-8, with no message id. msmart-ng sends 20 bytes, a message id and the CR
 
 - Tests: `MsmartNgCommandTest.GroupDataPayload`, `MideaLanGroupQueryTest`,
   `MideaLanCommandTest.GetGroupOneExact`, `NodeMideahvacCommandTest.GetPowerUsage`,
-  `OwnCapturesHaupthausTest.QueriesModuleForm`.
+  `OwnCapturesAuthorsFirstDimstalUnitTest.QueriesModuleForm`.
 - Midea's own Wi-Fi module sends `41 21 01 44` and `41 21 01 45`, 16 zeros, a message id that changes and
   the CRC-8, in all 162 of its group queries ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer)). Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`) builds
   the same for groups 4 and 5, with a random message id.
@@ -267,13 +267,13 @@ and neither does the wall controller's bus adapter in the hvacshark captures.
 hvacshark bus adapter send `00 00 00`.
 
 - Tests: `MideaLanSetStateTest.Defaults`, `MideaLanSetStateTest.AllFields`, `NodeMideahvacSetStateTest`,
-  `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`, `OwnCapturesHaupthausTest.TimerSurvivesSetState`.
+  `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`, `OwnCapturesAuthorsFirstDimstalUnitTest.TimerSurvivesSetState`.
 - Byte 3 bit 7 is the timer flag. midea-lan sets it with its timers and `7f 7f ff` to cancel them; its code
   says `00 00 00` without the flag clears a timer.
 - Midea's own Wi-Fi module sets the flag in every set state, with `7f 7f ff`: no timers. So it cancels a timer
   unless it copies the unit's timers into each set state first (not visible in the captures, which have no
   timers).
-- Haupthaus, 2026-12-11: an off timer of 60 minutes set with the flag, then set state without the flag in
+- authors_first_dimstal_unit, 2026-12-11: an off timer of 60 minutes set with the flag, then set state without the flag in
   both forms, `7f 7f 00` and `00 00 00`, each changing the target. The unit took the target and kept the
   timer both times. So without the flag the unit ignores bytes 4 to 6, and midea-lan's comment is wrong.
 - Decided: the flag is never set and bytes 4 to 6 are `7f 7f 00`, what the unit reports with no timer. A
@@ -298,12 +298,12 @@ hvacshark bus adapter send `00 00 00`.
 **Capabilities query.** node-mideahvac sends `b5 01 11`; msmart-ng and midea-lan send `b5 01 00`.
 
 - Tests: `NodeMideahvacCommandTest.GetCapabilities`, `MideaLanCommandTest.GetCapabilities`,
-  `OwnCapturesHaupthausTest.QueriesModuleForm`.
+  `OwnCapturesAuthorsFirstDimstalUnitTest.QueriesModuleForm`.
 - Midea's own Wi-Fi module sends `b5 01 00`, and `b5 01 01 01` for the second page, with no message id
   (C-15). Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`) has both as fixed frames, `aa 0e ac … 03 03 b5 01 00 4d 3d`
   and `aa 0f ac … 03 03 b5 01 01 01 21 66`.
-- Schlafhaus answered `b5 01 11`, `b5 01 00` and `b5 01 01 00` with the same page (2026-12-10). Haupthaus and
-  Schlafhaus answered the module's frames (2026-12-11).
+- authors_comfee_unit answered `b5 01 11`, `b5 01 00` and `b5 01 01 00` with the same page (2026-12-10). authors_first_dimstal_unit and
+  authors_comfee_unit answered the module's frames (2026-12-11).
 - Decided: `b5 01 00` and `b5 01 01 01`, as the module.
 
 ### C-19
@@ -320,13 +320,13 @@ hvacshark bus adapter send `00 00 00`.
 
 | Source | Bytes | Accepted by a unit |
 |---|---|---|
-| msmart-ng | `41 23 00 ff 01 T` (control source bit) | Haupthaus |
-| MideaUART at maiksprenger/MideaUART@7e58943 | `41 21 00 ff 01 T` | Bosch Climate 7000i and Haupthaus, on the UART |
-| hvacshark: wall controller bus adapter, blaueis-libmidea | `41 81 00 ff 01 T` | XtremeSave Blue (R/T bus and UART), Haupthaus |
+| msmart-ng | `41 23 00 ff 01 T` (control source bit) | authors_first_dimstal_unit |
+| MideaUART at maiksprenger/MideaUART@7e58943 | `41 21 00 ff 01 T` | Bosch Climate 7000i and authors_first_dimstal_unit, on the UART |
+| hvacshark: wall controller bus adapter, blaueis-libmidea | `41 81 00 ff 01 T` | XtremeSave Blue (R/T bus and UART), authors_first_dimstal_unit |
 
 - Evidence, how to switch it on and off:
   - [dudanov/MideaUART#60](https://github.com/dudanov/MideaUART/pull/60): `41 21` alone switches follow me
-    on, without the set state flag, on Haupthaus (even after a power cycle) and on the Bosch. Without a new
+    on, without the set state flag, on authors_first_dimstal_unit (even after a power cycle) and on the Bosch. Without a new
     temperature the unit goes back to its own sensor after about 7 minutes; resent every 60 s it holds.
   - In the same thread, voidpointertonull: the official way is to set the temperature source with set state
     (0x40) first. fabcoded, from the stock Wi-Fi stick and the wall controller: they send set state with the
@@ -334,16 +334,16 @@ hvacshark bus adapter send `00 00 00`.
     the temperature turns it on. Set state without the flag ends it within about 1 s. A set state that
     changes the mode, flag still set, comes back with the flag cleared, and the unit uses its own sensor
     again; the stick takes the flag for its next set state from the reply, so follow me stays off.
-  - Haupthaus, 2026-12-10 (`own_captures_haupthaus.cpp`): set state with the flag, then each of the three
+  - authors_first_dimstal_unit, 2026-12-10 (`own_captures_authors_first_dimstal_unit.cpp`): set state with the flag, then each of the three
     forms. All three turned follow me on within 1.5 s. Set state without the flag ended it within about
     1 s each time, and a mode change to auto with the flag set ended it as fabcoded describes.
 - Tests: `MsmartNgCommandTest.FollowMePayloadLayout`, `CommunityTracesMideaUartPr60Test.FollowMeFrame`,
-  `CommunityTracesHvacsharkFollowMeQueryTest`, `OwnCapturesHaupthausTest.FollowMe*`.
+  `CommunityTracesHvacsharkFollowMeQueryTest`, `OwnCapturesAuthorsFirstDimstalUnitTest.FollowMe*`.
 - Decided: the official way, as Midea's own devices do it. Set state with the follow me flag, then
   `41 81 00 ff 01 T`: the state query with the temperature, as the wall controller sends it, so the
   temperature and the state poll are one frame. Resend it every 60 s. Set state without the flag switches it
   off. Set state takes the flag from the unit's last state, so a mode change ends follow me as on the stick,
-  and the state shows it. All three forms work on Haupthaus, so the others are not a fallback we need.
+  and the state shows it. All three forms work on authors_first_dimstal_unit, so the others are not a fallback we need.
 
 ### C-24
 
@@ -361,7 +361,7 @@ leaves the byte 0. Midea's own Wi-Fi module sends `9e` in all 71 of its set stat
 - The module's `9e` does not follow the Lua: it is sent in every mode, with byte 20 mostly 00, and on a unit
   with lower louvres it may switch them off. Its own unit reports 00 in bytes 19 and 20 in all 247 state
   replies.
-- Haupthaus does not support a target humidity (capability 0x021F is 0); Schlafhaus does not report it. Both
+- authors_first_dimstal_unit does not support a target humidity (capability 0x021F is 0); authors_comfee_unit does not report it. Both
   report 00 in bytes 19 and 20. No unit of ours can show a difference, so this was not tested.
 - Decided, untested: as the Lua. The target humidity in dry and smart dry mode only, bit 7 never set, as we
   do not support a lower swing. A unit with lower louvres or humidity sensing would settle it
@@ -374,17 +374,17 @@ leaves the byte 0. Midea's own Wi-Fi module sends `9e` in all 71 of its set stat
 a message id and CRC-8.
 
 - Tests: `MideaLanApplianceInfoTest.Query`, `FrameTest.ApplianceInfoAsTheOriginalModule`,
-  `OwnCapturesHaupthausTest.ApplianceInfo`. midea-lan's `TestMessageA0Query` is not kept.
+  `OwnCapturesAuthorsFirstDimstalUnitTest.ApplianceInfo`. midea-lan's `TestMessageA0Query` is not kept.
 - Midea's 2024 Lua plugin (msmart-ng `reference/0xAC/T_0000_AC_*_2024013001.lua`) has `a0_query`, the whole
   frame `aa 0a ac 00 00 00 00 00 03 a0 a7`: frame type 0xA0, no payload, `a7` the frame checksum; and
   `a0_query_long`, frame type 0xA0 with 20 zero bytes. midea-lan's "state report" query reads the Lua's last
   two bytes as a payload.
 - Midea's own Wi-Fi module sends exactly the Lua's two frames, as a pair ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer),
   sessions 1, 11 and 12). Its unit answered neither in those sessions.
-- Haupthaus, 2026-12-11: the long frame and midea-lan's 19-zero frame get the appliance info (device type
+- authors_first_dimstal_unit, 2026-12-11: the long frame and midea-lan's 19-zero frame get the appliance info (device type
   0xAC, sub type 8); the short frame gets no answer. midea-lan's 0x03 queries get a short frame of type 0x00
-  with no state. Schlafhaus answers none of them.
-- Decided: Midea's two frames, short and long (the default, which Haupthaus answers), as
+  with no state. authors_comfee_unit answers none of them.
+- Decided: Midea's two frames, short and long (the default, which authors_first_dimstal_unit answers), as
   `GetApplianceInfoCommand`. midea-lan's 0x03 queries are dropped.
 
 ### C-26
@@ -395,7 +395,7 @@ beep. Midea's 2024 Lua plugin sends `41 61 …`, also when the buzzer is off; Mi
 - Tests: `MideaLanCommandTest.ToggleDisplay`, `FrameTest.ToggleDisplayAsTheOriginalModule`.
 - Midea's own Wi-Fi module sends `41 61 00 ff 02 00 02` and zeros ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer),
   sessions 1 and 12).
-- Haupthaus, 2026-12-11: `41 61` switched the display off without a beep, and on again with a beep. With the
+- authors_first_dimstal_unit, 2026-12-11: `41 61` switched the display off without a beep, and on again with a beep. With the
   display on, set state beeped with its beep bit and was silent without. With the display off, set state with
   the beep bit was silent: the unit mutes it, as it does for the remote.
 - Decided: `41 61`, with no beep option. The unit decides when to beep.
@@ -423,7 +423,7 @@ needs 21.
 query, C-11).
 
 - Tests: the `NodeMideahvacCommandTest` queries, `MideaLanCommandTest.GetCapabilities`,
-  `OwnCapturesHaupthausTest.QueriesModuleForm`.
+  `OwnCapturesAuthorsFirstDimstalUnitTest.QueriesModuleForm`.
 - Midea's own Wi-Fi module and its 2024 Lua plugin put a message id in the `41` queries (state, group data)
   and in the B1 properties query, but none in the B5 capabilities queries: they are fixed frames, the
   CRC-8 right after the data. Both of our units answer the B5 queries without one (2026-12-11).
@@ -445,9 +445,9 @@ captured responses have 2, 3 or 8, which is what the unit sends, not what it nee
   status (0x0D, 0x63); 0 for 0x07 and 0x65 (device type 0xFF). The unit puts 2 in every reply, whatever it was
   sent. Whether the 2s are fixed or the unit's version cannot be told from a unit with version 2.
 - Evidence, our units (2026-12-10, `raw_frame`, docs/UART-TESTS.md): capabilities (`b5 01 00`), its second
-  page (`b5 01 01 00`) and the state query, each sent with version 0, 2 and 3. Haupthaus (answers with 2) and
-  Schlafhaus (answers with 3) gave byte-identical replies for every version, apart from live sensor bytes;
-  Schlafhaus also answered state queries with byte 3 = 0 and with the XOR. So on these units the version
+  page (`b5 01 01 00`) and the state query, each sent with version 0, 2 and 3. authors_first_dimstal_unit (answers with 2) and
+  authors_comfee_unit (answers with 3) gave byte-identical replies for every version, apart from live sensor bytes;
+  authors_comfee_unit also answered state queries with byte 3 = 0 and with the XOR. So on these units the version
   does not change the reply.
 - Decided: as the original module, by command (`header_protocol_version` in `frame.h`): 0 for 0x40, 0x41
   and 0xB1; 3 for 0xB5 and 0xA0; 2 for 0xB0 and the network status; 0 for the electronic id query. Fixed
@@ -488,7 +488,7 @@ before sending.
 appends one; node-mideahvac's network status command and midea-uart send none.
 
 - Tests: `NodeMideahvacResponseTest.NetworkStatusFrame`, `NodeMideahvacCommandTest.NetworkStatus`,
-  `OwnCapturesHaupthausTest.NetworkStatus`.
+  `OwnCapturesAuthorsFirstDimstalUnitTest.NetworkStatus`.
 - Evidence: the original Midea Wi-Fi module sends it **without** a CRC-8: `aa 1e ac b2 … 02 0d`, 20 data bytes,
   then the checksum, every few minutes and in answer to the unit's query (0x63)
   ([blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer), sessions 4 and 6 to 13). midea-uart and node-mideahvac's command copy

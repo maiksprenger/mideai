@@ -10,18 +10,19 @@ class LinkStartUpTest : public LinkTest {};
 MIDEAI_LINK_TEST_SUITE(LinkStartUpTest);
 
 TEST_P(LinkStartUpTest, NothingIsSentBeforeStart) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->run_until(5000);
   EXPECT_TRUE(this->listener_.written.empty());
   EXPECT_FALSE(this->link().started());
 }
 
 TEST_P(LinkStartUpTest, InTheModulesOrder) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(4000);
   ASSERT_GE(this->listener_.written.size(), 7u);
-  EXPECT_THAT(std::vector<std::string>(this->written().begin(), this->written().begin() + 7),
+  const std::vector<std::string> written = this->written();
+  EXPECT_THAT(std::vector<std::string>(written.begin(), written.begin() + 7),
               ElementsAre("electronic id", "rac serial", "appliance info", "network status", "capabilities",
                           "capabilities 2", "state"));
 }
@@ -45,9 +46,9 @@ TEST_P(LinkStartUpTest, ElectronicIdIsNotWaitedFor) {
   EXPECT_EQ(this->listener_.done[0].result, RequestResult::REQUEST_RESULT_SENT);
 }
 
-// Haupthaus never answered the network status in two days of logs (own_captures.md, 2026-12-11).
+// authors_first_dimstal_unit never answered the network status in two days of logs (own_captures.md, 2026-12-11).
 TEST_P(LinkStartUpTest, NetworkStatusIsNotWaitedFor) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(4000);
   auto written = this->written();
@@ -60,7 +61,7 @@ TEST_P(LinkStartUpTest, NetworkStatusIsNotWaitedFor) {
 
 // The next frame waits frame_gap from the end of the last one sent, even when the answer came long before.
 TEST_P(LinkStartUpTest, NextFrameAfterAnAnswerWaitsForTheGap) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(2000);
   ASSERT_GE(this->listener_.written.size(), 3u);
@@ -68,15 +69,15 @@ TEST_P(LinkStartUpTest, NextFrameAfterAnAnswerWaitsForTheGap) {
   EXPECT_EQ(this->listener_.written[2].at, this->end_of(1) + 300);
 }
 
-// Schlafhaus answers no appliance info query (C-25): it is given up after every attempt, and the start-up
+// authors_comfee_unit answers no appliance info query (C-25): it is given up after every attempt, and the start-up
 // goes on.
 TEST_P(LinkStartUpTest, UnansweredStepIsGivenUpAndStartUpGoesOn) {
   this->unit_answers([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
     const std::string what = describe(frame);
     if (what == "capabilities")
-      return haupthaus::capabilities_2();  // a single page
+      return authors_first_dimstal_unit::capabilities_2();  // a single page
     if (what == "state")
-      return haupthaus::state();
+      return authors_first_dimstal_unit::state();
     return std::nullopt;
   });
   this->start();
@@ -88,7 +89,7 @@ TEST_P(LinkStartUpTest, UnansweredStepIsGivenUpAndStartUpGoesOn) {
 }
 
 TEST_P(LinkStartUpTest, SecondCapabilitiesPageWhenTheFirstSaysSo) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(4000);
   EXPECT_EQ(this->times_of("capabilities 2").size(), 1u);
@@ -99,7 +100,7 @@ TEST_P(LinkStartUpTest, SecondCapabilitiesPageWhenTheFirstSaysSo) {
 TEST_P(LinkStartUpTest, NoSecondCapabilitiesPageWhenTheFirstIsTheLast) {
   this->unit_answers([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
     if (describe(frame) == "capabilities")
-      return haupthaus::capabilities_2();
+      return authors_first_dimstal_unit::capabilities_2();
     return std::nullopt;
   });
   this->start();
@@ -109,7 +110,7 @@ TEST_P(LinkStartUpTest, NoSecondCapabilitiesPageWhenTheFirstIsTheLast) {
 }
 
 TEST_P(LinkStartUpTest, ApplianceInfoIsKept) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(4000);
   EXPECT_EQ(this->link().appliance_info().device_type, 0xAC);
@@ -117,7 +118,7 @@ TEST_P(LinkStartUpTest, ApplianceInfoIsKept) {
 }
 
 TEST_P(LinkStartUpTest, StartedOnceTheCapabilitiesAreIn) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(1000);
   EXPECT_FALSE(this->link().started());
@@ -126,7 +127,7 @@ TEST_P(LinkStartUpTest, StartedOnceTheCapabilitiesAreIn) {
 }
 
 TEST_P(LinkStartUpTest, StartAgainStartsOver) {
-  this->unit_like_haupthaus();
+  this->unit_like_authors_first_dimstal_unit();
   this->start();
   this->run_until(4000);
   size_t before = this->listener_.written.size();
