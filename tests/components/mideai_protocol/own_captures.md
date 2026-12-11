@@ -37,8 +37,8 @@ private LAN address in the network status frame, kept as captured.
   uses the next state instead.
 - 2026-12-11, for C-11, C-15 and C-18: the capabilities queries without a message id (`b5 01 00`,
   `b5 01 01 01`) and the group 4 and 5 queries in the module's form, twice each with `raw_frame`, then 12 more
-  group queries. All capabilities queries were answered. Of 16 group queries, 13 were answered with our
-  message id. One answer was garbled when the dongle polled in the middle of it, and two queries went out
+  group queries. All capabilities queries were answered. Of 16 group queries, 12 were answered with our
+  message id. One answer was garbled when the dongle polled in the middle of it, and three queries went out
   back to back with the dongle's own state poll and got no answer, nor did the poll.
 
 ### `own_captures_schlafhaus.cpp`
