@@ -271,11 +271,84 @@ Frame NetworkStatusCommand::to_frame() const {
 
 Frame GetApplianceInfoCommand::to_frame() const { return {}; }
 
-Frame SubProtocolQueryCommand::to_frame() const { return {}; }
+// midea-lan's BB sub-protocol: 0xAA, the length (8 + body), 0x00, 0xFF, 0xFF, the type, the body, a CRC-8
+// of all of it and a checksum of all of it with the CRC-8. No message id.
+static Frame build_sub_protocol_frame(FrameType frame_type, uint8_t type, const uint8_t *body, size_t length) {
+  std::array<uint8_t, MAX_FRAME_LENGTH> payload{};
+  if (length + 8 > MAX_FRAME_LENGTH - FRAME_HEADER_LENGTH - 1)
+    return {};
+  payload[0] = 0xAA;
+  payload[1] = static_cast<uint8_t>(length + 8);
+  payload[2] = 0x00;
+  payload[3] = 0xFF;
+  payload[4] = 0xFF;
+  payload[5] = type;
+  std::copy(body, body + length, payload.begin() + 6);
+  size_t size = 6 + length;
+  payload[size] = crc8(payload.data(), size);
+  size++;
+  uint8_t sum = 0;
+  for (size_t i = 0; i < size; i++)
+    sum += payload[i];
+  payload[size++] = static_cast<uint8_t>(-sum);
+  return build_frame(DeviceType::DEVICE_TYPE_AIR_CONDITIONER, frame_type, payload.data(), size);
+}
 
-Frame SubProtocolSetCommand::to_frame() const { return {}; }
+Frame SubProtocolQueryCommand::to_frame() const {
+  return build_sub_protocol_frame(FrameType::FRAME_TYPE_QUERY, this->query_type, nullptr, 0);
+}
 
-Frame SubProtocolFreshAirSetCommand::to_frame() const { return {}; }
+Frame SubProtocolSetCommand::to_frame() const {
+  // midea-lan's mode numbers on the BB sub-protocol; anything else is auto (2)
+  static constexpr uint8_t MODES[] = {0, 3, 1, 2, 4, 5};
+  uint8_t mode = 0;
+  if (this->operational_mode != 0)
+    mode = this->operational_mode < sizeof(MODES) ? MODES[this->operational_mode] - 1 : 2;
+  const auto target = static_cast<uint8_t>(static_cast<int>(this->target_temperature * 2 + 30));
+  const auto water_target = static_cast<uint8_t>(static_cast<int>((this->target_temperature - 1) * 2 + 50));
+
+  std::array<uint8_t, 37> body{};
+  body[0] = 0x02 | (this->turbo ? 0x20 : 0) | (this->power_on ? 0x01 : 0) | (this->power_on && this->dry ? 0x10 : 0);
+  body[1] = this->aux_heat ? 0x40 : 0x80;
+  body[2] = this->sleep ? 0x80 : 0;
+  body[5] = mode;
+  body[6] = target;
+  body[7] = this->fan_speed;
+  body[8] = 0x32 | (this->follow_me ? 0x80 : 0);
+  body[15] = 0x01;
+  body[16] = 0x01;
+  body[18] = 0x01;
+  body[19] = water_target;
+  body[20] = this->beep_on ? 0x01 : 0;
+  body[21] = target;
+  body[22] = 0x32;
+  body[23] = 0x66;
+  body[25] = (this->eco ? 0x40 : 0) | (this->sn8_flag && this->timer ? 0x04 : 0);
+  body[36] = 0x08;
+  return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0x20, body.data(), body.size());
+}
+
+Frame SubProtocolFreshAirSetCommand::to_frame() const {
+  // midea-lan: a sparse C0/02 block. The switch bytes follow a cursor at 15; the speeds are offsets from it.
+  static constexpr size_t CURSOR = 15;
+  std::array<uint8_t, 96> body{};
+  body[1] = 0x01;
+  body[2] = 0x01;
+  body[11] = 0x01;
+  body[12] = 0xC0;
+  body[13] = 0x02;
+  body[14] = 0x54;
+  const uint8_t mask = this->exhaust ? 0x08 : 0x04;
+  body[CURSOR + 6] = mask;
+  body[CURSOR + 7] = this->power_on ? mask : 0;
+  const uint8_t speed = std::clamp<uint8_t>(this->speed, 1, 100);
+  body[CURSOR + (this->exhaust ? 56 : 55)] = 0x80 | speed;
+  uint8_t sum = 0;
+  for (size_t i = 12; i < body.size() - 1; i++)
+    sum += body[i];
+  body[body.size() - 1] = static_cast<uint8_t>(-sum);
+  return build_sub_protocol_frame(FrameType::FRAME_TYPE_CONTROL, 0xC0, body.data(), body.size());
+}
 
 Frame ToggleDisplayCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
