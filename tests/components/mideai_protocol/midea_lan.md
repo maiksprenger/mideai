@@ -60,6 +60,8 @@ Not taken:
   polling policy, for the device layer.
 - `device_ac_test.py` and `person_capabilities_test.py`, which test midea-lan's device layer.
 - `TestMessageA0Query` (C-25): its 0x03 queries are not what Midea sends; the appliance info query is.
+- `test_message_query_b5_electricity_reports_rate_level_count` (C-04): it reads id 0x0216 as a count of
+  rate select levels. Midea's Lua and app read it as energy monitoring; rate select is id 0x0048.
 - Writing timers (C-13): the `TestCountdownTimers` tests of set state, of the timer properties and of the
   encoder. The timer decoder tests are kept.
 

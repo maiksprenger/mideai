@@ -258,8 +258,8 @@ static void read_capability(uint16_t id, const uint8_t *data, uint8_t size, Capa
       c.display_control = is_one_of(v, {1, 2, 100});
       break;
     case CapabilityId::CAPABILITY_ID_ENERGY:
-      // CONFLICT C-04: midea-lan reads this id as a number of rate select levels
-      c.electricity = v;
+      // Energy monitoring, as Midea's Lua (b5_electricity) and app (2 to 5); midea-lan reads it as rate
+      // select levels, which is id 0x0048 (C-04). energy_setting and energy_bcd are msmart-ng's.
       c.energy_stats = is_one_of(v, {2, 3, 4, 5});
       c.energy_setting = is_one_of(v, {3, 5});
       c.energy_bcd = is_one_of(v, {2, 3});

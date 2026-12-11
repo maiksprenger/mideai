@@ -22,7 +22,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-01](#c-01) | State response: temperature tenths in Fahrenheit | decided: tenths in both, as midea-lan |
 | [C-02](#c-02) | State response: low target temperature extension | decided: byte 13 whenever set, as Midea's Lua |
 | [C-03](#c-03) | State response: payload length for freeze protection | decided: 23, as midea-lan and Midea's Lua |
-| [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | open |
+| [C-04](#c-04) | Capability `0x0216`: rate select or energy monitoring | decided: energy, as Midea's Lua and app |
 | [C-05](#c-05) | Capability sound: by presence or by value | decided: value 1 only, as Midea's app |
 | [C-06](#c-06) | Capability and property out silent: which values are on | decided: as Midea's app; 1, 2 or 3, on when not 0 |
 | [C-07](#c-07) | Property `0x15`: indoor humidity decoded or not | decided |
@@ -102,10 +102,18 @@ payload has 22 bytes, midea-lan once it has 23 (24 counting the CRC-8, as midea-
 **Capability `0x0216`.** midea-lan reads it as a count of rate select levels; msmart-ng as energy
 monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 
-- Tests: `MideaLanElectricityTest`.
+- Tests: `OwnCapturesSchlafhausTest.Capabilities`, `OwnCapturesSchlafhausTest.GroupFourEnergy`.
+  midea-lan's `test_message_query_b5_electricity_reports_rate_level_count` is not taken.
+- Midea's 2024 Lua reads `0x0216` as `b5_electricity` and rate select from its own id, `0x0048`
+  (`b5_rate_select`). Midea's app plugins name it "QUERYB5ELECTRICITY" and show energy monitoring for 2 to 5
+  (`isHaveElectricity`), as msmart-ng's `energy_stats`. They do not split out `energy_setting` (3 and 5) or
+  `energy_bcd` (2 and 3); those are msmart-ng's.
 - Evidence: our Comfee unit ("Schlafhaus") reports `0x0216 = 1` and still answers group 4 with an energy
   counter that matches the Shelly metering its supply (2587 kWh against 2687 kWh), so 1 does not mean
   "no energy stats" there (`OwnCapturesSchlafhausTest.GroupFourEnergy`). The counter is BCD.
+- Decided: energy monitoring, as Midea's Lua and app and msmart-ng. midea-lan's raw `electricity` value is
+  dropped. The capability does not rule out energy readings: the device layer should try group 4 even when
+  it says no (see `TODO.md`).
 
 ### C-05
 

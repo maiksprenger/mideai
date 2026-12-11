@@ -140,19 +140,6 @@ TEST(MideaLanCapabilitiesTest, AdditionalCapabilities) {
   EXPECT_FALSE(additional.additional_capabilities);
 }
 
-// test_message_query_b5_electricity_reports_rate_level_count: id 0x0216 is a count of rate select
-// levels (1: 2 levels, 2 or 3: 5 levels, 0: none); midea-lan keeps the raw value.
-// CONFLICT: msmart-ng reads 0x0216 as energy monitoring (energy_stats for 2 to 5, energy_setting for 3
-// and 5, energy_bcd for 2 and 3), and rate select from id 0x0048.
-class MideaLanElectricityTest : public ::testing::TestWithParam<uint8_t> {};
-
-TEST_P(MideaLanElectricityTest, KeepsRawValue) {
-  Capabilities c = parse_one({0x16, 0x02, 0x01, GetParam()});
-  EXPECT_EQ(c.electricity, GetParam());
-}
-
-INSTANTIATE_TEST_SUITE_P(Values, MideaLanElectricityTest, ::testing::Values(4, 3, 2, 1, 0));
-
 // test_message_query_b5_self_clean_reports_support
 TEST(MideaLanCapabilitiesTest, SelfClean) {
   EXPECT_TRUE(parse_one({0x39, 0x00, 0x01, 1}).self_clean);

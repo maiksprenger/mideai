@@ -43,9 +43,9 @@ TEST(OwnCapturesSchlafhausTest, Capabilities) {
   EXPECT_TRUE(c.turbo_cool);
   EXPECT_TRUE(c.turbo_heat);
   EXPECT_FALSE(c.filter_notice);  // 0x0217 = 0
-  // 0x0216 = 1. CONFLICT C-04: midea-lan reads it as 2 rate select levels, msmart-ng as no energy stats
-  // (those start at 2). The unit does answer group 4 with an energy counter.
-  EXPECT_EQ(c.electricity, 1);
+  // 0x0216 = 1: no energy monitoring, as Midea's app reads it (C-04). The unit does answer group 4 with an
+  // energy counter.
+  EXPECT_FALSE(c.energy_stats);
   // No iECO (no 0x00E3), no fan speed entry (0x0210), no temperature ranges (0x0225): the defaults stay
   EXPECT_FALSE(c.ieco_cool());
   EXPECT_FALSE(c.ieco_heat());
@@ -83,8 +83,8 @@ TEST(OwnCapturesSchlafhausTest, GroupThree) {
 // Group 4, energy. Total 00 25 87 14 reads as 2587.14 kWh in BCD and 245941.2 kWh in binary. The Shelly
 // metering this unit's supply read 2686.5 kWh at the time (since October 2024, standby included), so BCD is
 // the right reading here. Real-time power 0 W: the Shelly showed a flat 20 W, the indoor unit idling with the
-// compressor off. This unit reports 0x0216 = 1 in its capabilities, which msmart-ng reads as no energy
-// stats (C-04).
+// compressor off. This unit reports 0x0216 = 1 in its capabilities, which Midea's app and msmart-ng read as no
+// energy monitoring (C-04).
 TEST(OwnCapturesSchlafhausTest, GroupFourEnergy) {
   State state;
   Capabilities c;

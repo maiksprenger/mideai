@@ -32,6 +32,14 @@ Open work that is not a failing test.
   it. The Shelly 1PMs metering the Haupthaus and Schlafhaus supplies give a reference: compare a run's power and
   energy against them, as `OwnCapturesSchlafhausTest.GroupFourEnergy` did for the total.
 
+- Investigate energy monitoring on Schlafhaus thoroughly: it reports `0x0216 = 1`, so Midea's app hides
+  energy, yet it answers group 4 with a total that matches its Shelly. Find out what else works (energy of
+  this run, real-time power, the 0xC1 power formats), so `mideai` can offer energy on units whose
+  capabilities deny it (C-04).
+
+- Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as Schlafhaus): send the iECO
+  commands anyway and see whether the unit takes them, so `mideai` might unlock it there.
+
 - iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
   from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
 

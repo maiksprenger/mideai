@@ -20,9 +20,6 @@ struct Capabilities {
   uint8_t ieco_end{0};
   // midea-lan: the raw out silent value; it is the byte to send for on (see PropertySetting::on_value).
   uint8_t out_silent_value{0};
-  // midea-lan: the raw value of id 0x0216, which it reads as the number of rate select levels
-  // (1: 2 levels, 2 or 3: 5 levels). msmart-ng reads the same id as energy monitoring.
-  uint8_t electricity{0};
 
   // Operating modes
   bool cool_mode{false};
