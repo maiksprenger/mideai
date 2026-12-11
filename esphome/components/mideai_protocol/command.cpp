@@ -116,7 +116,39 @@ uint8_t SetFollowMeTemperatureCommand::encode_temperature(float /*temperature*/)
 
 Frame GetGroupDataCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 
-Frame SetStateCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
+Frame SetStateCommand::to_frame(uint8_t message_id) const {
+  std::array<uint8_t, 24> body{};
+  body[0] = 0x40;
+  body[1] = 0x02 | (this->beep_on ? 0x40 : 0) | (this->power_on ? 0x01 : 0);
+
+  // 17 to 30 C in byte 2, anything else in byte 18 (the target minus 12). Bit 0x10 of byte 2 adds half a degree.
+  const int integral = static_cast<int>(this->target_temperature);
+  uint8_t temperature = 0;
+  if (integral >= 17 && integral <= 30) {
+    temperature = (integral - 16) & 0x0F;
+  } else {
+    body[18] = (integral - 12) & 0x1F;
+  }
+  if (this->target_temperature - integral > 0)
+    temperature |= 0x10;
+  body[2] = ((this->operational_mode & 0x07) << 5) | temperature;
+
+  // Timer flag clear: the unit ignores bytes 4 to 6 (C-13). 7f 7f 00 is what it reports with no timer.
+  body[3] = this->fan_speed & 0x7F;
+  body[4] = 0x7F;
+  body[5] = 0x7F;
+  body[6] = 0x00;
+  body[7] = 0x30 | (this->swing_mode & 0x3F);
+  body[8] = (this->follow_me ? 0x80 : 0) | (this->turbo ? 0x20 : 0) | (this->power_saving ? 0x08 : 0);
+  body[9] = (this->eco ? 0x80 : 0) | (this->purifier ? 0x20 : 0) | (this->force_aux_heat ? 0x10 : 0) |
+            (this->aux_heat ? 0x08 : 0) | (this->dry ? 0x04 : 0) | (this->smart_eye ? 0x01 : 0);
+  body[10] = (this->fahrenheit ? 0x04 : 0) | (this->turbo ? 0x02 : 0) | (this->sleep ? 0x01 : 0);
+  body[17] = this->natural_wind ? 0x40 : 0;
+  body[19] = this->target_humidity & 0x7F;
+  body[21] = this->freeze_protection ? 0x80 : 0;
+  body[22] = (this->independent_aux_heat ? 0x08 : 0) | (this->comfort_mode ? 0x01 : 0);
+  return build_command_frame(FrameType::FRAME_TYPE_CONTROL, body.data(), body.size(), message_id);
+}
 
 Frame GetStateReportCommand::to_frame(uint8_t /*message_id*/) const { return {}; }
 

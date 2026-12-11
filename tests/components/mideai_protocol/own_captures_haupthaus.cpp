@@ -259,4 +259,27 @@ TEST(OwnCapturesHaupthausTest, GetStateModuleForm) {
   EXPECT_FLOAT_EQ(state.indoor_temperature, 21.0f);
 }
 
+// C-13: a timer survives set state without the timer flag (2026-12-11, heat at 20 C). An off timer of 60
+// minutes, set with the flag; then set state without the flag, bytes 4 to 6 as 7f 7f 00 (msmart-ng) and
+// 00 00 00 (midea-lan), each changing the target by half a degree. The unit took both targets and kept the
+// timer, counting down. Then cancelled with the flag and 7f 7f ff, as Midea's Wi-Fi module sends it.
+TEST(OwnCapturesHaupthausTest, TimerSurvivesSetState) {
+  State state;
+  // The reply to the timer: 60 minutes left
+  parse("aa23ac00000000000202c00184667f830000800000583308009000000000000000005f7e", state);
+  EXPECT_EQ(state.power_on_timer, 0);
+  EXPECT_EQ(state.power_off_timer, 60);
+  // The reply to set state with 7f 7f 00: 20.5 C, the timer still there
+  parse("aa23ac00000000000202c00194667f8301008000005833080080000000000000000026b6", state);
+  EXPECT_FLOAT_EQ(state.target_temperature, 20.5f);
+  EXPECT_EQ(state.power_off_timer, 59);
+  // After set state with 00 00 00: 20 C, the timer still there
+  parse("aa23ac00000000000203c00184667f83010080000058330800800000000000000088c99a", state);
+  EXPECT_FLOAT_EQ(state.target_temperature, 20.0f);
+  EXPECT_EQ(state.power_off_timer, 59);
+  // The next state after the cancel: no timer
+  parse("aa23ac00000000000203c00184667f7f000080000058330800800000000000000089ee79", state);
+  EXPECT_EQ(state.power_off_timer, 0);
+}
+
 }  // namespace esphome::mideai_protocol::testing::own_captures

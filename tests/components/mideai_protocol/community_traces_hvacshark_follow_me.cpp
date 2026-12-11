@@ -20,8 +20,9 @@ namespace esphome::mideai_protocol::testing::community_traces {
 
 // §4.1: set state from the bus adapter, Session 7 at 468.15 s (follow me on) and 469.05 s (off):
 // 40 01 69 66 00 00 00 30 80 00 00 00 ...
-// CONFLICT: byte 1 has no control source bit 0x02 (msmart-ng and node-mideahvac set it), and bytes 4 to 6
-// are 0 (msmart-ng: 7f 7f 00).
+// CONFLICT (C-12 and C-13, decided): the bus adapter sends byte 1 without the control source bit 0x02 and
+// bytes 4 to 6 as 00 00 00. We send 0x02 and 7f 7f 00, as Midea's Wi-Fi module and msmart-ng; the timer
+// flag is clear either way, so the unit ignores bytes 4 to 6.
 TEST(CommunityTracesHvacsharkTest, SetStateFollowMeFlag) {
   for (bool follow_me : {true, false}) {
     SetStateCommand command;
@@ -35,7 +36,7 @@ TEST(CommunityTracesHvacsharkTest, SetStateFollowMeFlag) {
     command.fahrenheit = false;
     command.follow_me = follow_me;
     Frame frame = command.to_frame(1);
-    EXPECT_EQ(slice(frame, 10, 22), from_hex(follow_me ? "400169660000003080000000" : "400169660000003000000000"))
+    EXPECT_EQ(slice(frame, 10, 22), from_hex(follow_me ? "400369667f7f003080000000" : "400369667f7f003000000000"))
         << (follow_me ? "on" : "off");
   }
 }

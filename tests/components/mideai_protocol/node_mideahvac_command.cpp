@@ -68,8 +68,10 @@ TEST(NodeMideahvacCommandTest, GetMoreCapabilities) {
 // test_01: check construction of setStatus command. Each case starts from the same state: beep on, power
 // off, no mode, no target, fan 0, no swing. node-mideahvac's set state has a message id after the 24 data
 // bytes.
-// CONFLICT: byte 1 has the control source bit 0x02, as msmart-ng (midea-lan: no). Bytes 4 to 6 are 0
-// without timers, as midea-lan (msmart-ng: 7f 7f 00). Byte 22 is always 0x80 (msmart-ng and midea-lan: 0).
+// Byte 1 has the control source bit 0x02, as Midea's Wi-Fi module (C-12, decided).
+// CONFLICT (C-13 and C-19, decided): node-mideahvac sends bytes 4 to 6 as 00 00 00 and byte 22 as 0x80. We
+// send 7f 7f 00, as msmart-ng (the timer flag is clear, so the unit ignores them), and byte 22 as 0, as
+// Midea's Wi-Fi module.
 struct SetStateCase {
   const char *name;
   SetStateCommand command;
@@ -116,62 +118,62 @@ INSTANTIATE_TEST_SUITE_P(
     Cases, NodeMideahvacSetStateTest,
     ::testing::Values(
         SetStateCase{"beep off", with([](auto &c) { c.beep_on = false; }),
-                     "400200000000003000000000000000000000000000008000"},
+                     "400200007f7f003000000000000000000000000000000000"},
         SetStateCase{"beep on", baseline(),
-                     "404200000000003000000000000000000000000000008000"},
+                     "404200007f7f003000000000000000000000000000000000"},
         SetStateCase{"fan auto", with([](auto &c) { c.fan_speed = 102; }),
-                     "404200660000003000000000000000000000000000008000"},
+                     "404200667f7f003000000000000000000000000000000000"},
         SetStateCase{"fan silent", with([](auto &c) { c.fan_speed = 20; }),
-                     "404200140000003000000000000000000000000000008000"},
+                     "404200147f7f003000000000000000000000000000000000"},
         SetStateCase{"fan low", with([](auto &c) { c.fan_speed = 40; }),
-                     "404200280000003000000000000000000000000000008000"},
+                     "404200287f7f003000000000000000000000000000000000"},
         SetStateCase{"fan medium", with([](auto &c) { c.fan_speed = 60; }),
-                     "4042003c0000003000000000000000000000000000008000"},
+                     "4042003c7f7f003000000000000000000000000000000000"},
         SetStateCase{"fan high", with([](auto &c) { c.fan_speed = 80; }),
-                     "404200500000003000000000000000000000000000008000"},
+                     "404200507f7f003000000000000000000000000000000000"},
         SetStateCase{"fan 23 %", with([](auto &c) { c.fan_speed = 23; }),
-                     "404200170000003000000000000000000000000000008000"},
+                     "404200177f7f003000000000000000000000000000000000"},
         SetStateCase{"heat, freeze protection off", with([](auto &c) { c.operational_mode = 4; }),
-                     "404280000000003000000000000000000000000000008000"},
+                     "404280007f7f003000000000000000000000000000000000"},
         SetStateCase{"heat, freeze protection on",
                      with([](auto &c) { c.operational_mode = 4; c.freeze_protection = true; }),
-                     "404280000000003000000000000000000000000000808000"},
+                     "404280007f7f003000000000000000000000000000800000"},
         SetStateCase{"humidity 40 %", with([](auto &c) { c.target_humidity = 40; }),
-                     "404200000000003000000000000000000000002800008000"},
+                     "404200007f7f003000000000000000000000002800000000"},
         SetStateCase{"swing horizontal", with([](auto &c) { c.swing_mode = 0x03; }),
-                     "404200000000003300000000000000000000000000008000"},
+                     "404200007f7f003300000000000000000000000000000000"},
         SetStateCase{"swing vertical", with([](auto &c) { c.swing_mode = 0x0C; }),
-                     "404200000000003c00000000000000000000000000008000"},
+                     "404200007f7f003c00000000000000000000000000000000"},
         SetStateCase{"mode auto", with([](auto &c) { c.operational_mode = 1; }),
-                     "404220000000003000000000000000000000000000008000"},
+                     "404220007f7f003000000000000000000000000000000000"},
         SetStateCase{"mode cool", with([](auto &c) { c.operational_mode = 2; }),
-                     "404240000000003000000000000000000000000000008000"},
+                     "404240007f7f003000000000000000000000000000000000"},
         SetStateCase{"mode dry", with([](auto &c) { c.operational_mode = 3; }),
-                     "404260000000003000000000000000000000000000008000"},
+                     "404260007f7f003000000000000000000000000000000000"},
         SetStateCase{"mode heat", with([](auto &c) { c.operational_mode = 4; }),
-                     "404280000000003000000000000000000000000000008000"},
+                     "404280007f7f003000000000000000000000000000000000"},
         SetStateCase{"mode fan only", with([](auto &c) { c.operational_mode = 5; }),
-                     "4042a0000000003000000000000000000000000000008000"},
+                     "4042a0007f7f003000000000000000000000000000000000"},
         SetStateCase{"mode custom dry", with([](auto &c) { c.operational_mode = 6; }),
-                     "4042c0000000003000000000000000000000000000008000"},
+                     "4042c0007f7f003000000000000000000000000000000000"},
         SetStateCase{"power on", with([](auto &c) { c.power_on = true; }),
-                     "404300000000003000000000000000000000000000008000"},
+                     "404300007f7f003000000000000000000000000000000000"},
         SetStateCase{"18 C", with([](auto &c) { c.target_temperature = 18.0f; }),
-                     "404202000000003000000000000000000000000000008000"},
+                     "404202007f7f003000000000000000000000000000000000"},
         // 64 F: node-mideahvac converts to 18 C and sets the Fahrenheit bit
         SetStateCase{"64 F", with([](auto &c) { c.target_temperature = 18.0f; c.fahrenheit = true; }),
-                     "404202000000003000000400000000000000000000008000"},
+                     "404202007f7f003000000400000000000000000000000000"},
         SetStateCase{"23.5 C", with([](auto &c) { c.target_temperature = 23.5f; }),
-                     "404217000000003000000000000000000000000000008000"},
+                     "404217007f7f003000000000000000000000000000000000"},
         // 74 F is 23.5 C
         SetStateCase{"74 F", with([](auto &c) { c.target_temperature = 23.5f; c.fahrenheit = true; }),
-                     "404217000000003000000400000000000000000000008000"},
+                     "404217007f7f003000000400000000000000000000000000"},
         SetStateCase{"sleep", with([](auto &c) { c.sleep = true; }),
-                     "404200000000003000000100000000000000000000008000"},
+                     "404200007f7f003000000100000000000000000000000000"},
         SetStateCase{"Fahrenheit", with([](auto &c) { c.fahrenheit = true; }),
-                     "404200000000003000000400000000000000000000008000"},
+                     "404200007f7f003000000400000000000000000000000000"},
         SetStateCase{"turbo", with([](auto &c) { c.turbo = true; }),
-                     "404200000000003020000200000000000000000000008000"}));
+                     "404200007f7f003020000200000000000000000000000000"}));
 // clang-format on
 
 }  // namespace esphome::mideai_protocol::testing::node_mideahvac

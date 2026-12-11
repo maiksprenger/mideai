@@ -31,6 +31,10 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-11, for C-10: the state query in both forms, `41 81 00 ff` and 16 zeros (the original module's)
   and `41 81 00 ff 03 ff 00 02`, zeros and `03` (msmart-ng's), twice each with `raw_query`. Every query got
   the same full C0 state. The test holds one query in the module's form and its reply.
+- 2026-12-11, for C-13: an off timer of 60 minutes set with the timer flag, then set state without the flag,
+  bytes 4 to 6 as `7f 7f 00` and as `00 00 00`, each moving the target by half a degree, then the timer
+  cancelled. The unit kept the timer through both. One reply came in garbled (bad checksum); the test
+  uses the next state instead.
 
 ### `own_captures_schlafhaus.cpp`
 

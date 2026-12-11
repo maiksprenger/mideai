@@ -234,15 +234,16 @@ static std::vector<uint8_t> set_state_body(const SetStateCommand &command) {
 }
 
 // test_general_set_body, defaults.
-// CONFLICT: byte 1 is 0x40 here (beep) where msmart-ng also sets 0x02 (control source), and bytes 4
-// and 5 are 0x00 where msmart-ng sends 0x7F 0x7F (no timer). midea-lan sends 0x7F only when a timer
-// is set (see SetStateTimers).
+// CONFLICT (C-12 and C-13, decided): midea-lan sends byte 1 as 0x40 (beep) and bytes 4 to 6 as 00 00 00.
+// We also set 0x02 (control source), as Midea's Wi-Fi module, and send 7f 7f 00 as msmart-ng. The timer
+// flag is clear, so the unit ignores bytes 4 to 6 and keeps a timer set with the remote (tested on
+// Haupthaus). midea-lan's set state timer tests (TestCountdownTimers) are not kept: we do not write timers.
 TEST(MideaLanSetStateTest, Defaults) {
-  EXPECT_EQ(to_hex(set_state_body(midea_lan_set_state())), "4040046600000030000000000000000000000000000000");
+  EXPECT_EQ(to_hex(set_state_body(midea_lan_set_state())), "404204667f7f0030000000000000000000000000000000");
 }
 
 // test_general_set_body, every field.
-// CONFLICT: as Defaults for bytes 1, 4 and 5.
+// CONFLICT (C-12 and C-13, decided): as Defaults for bytes 1, 4 and 5.
 TEST(MideaLanSetStateTest, AllFields) {
   SetStateCommand command = midea_lan_set_state();
   command.power_on = true;
@@ -264,8 +265,8 @@ TEST(MideaLanSetStateTest, AllFields) {
   command.comfort_mode = true;
   command.independent_aux_heat = true;
 
-  std::vector<uint8_t> expected = from_hex("4040046600000030000000000000000000000000000000");
-  expected[1] = 0x01;
+  std::vector<uint8_t> expected = from_hex("404204667f7f0030000000000000000000000000000000");
+  expected[1] = 0x03;
   expected[2] = (0x02 << 5) | (24 - 16);
   expected[3] = 92;
   expected[7] = 0x30 | 0x0C | 0x03;
@@ -310,24 +311,6 @@ TEST(MideaLanSetStateTest, Anion) {
     ASSERT_GT(payload.size(), 9u);
     EXPECT_EQ(payload[9] & 0x20, anion ? 0x20 : 0x00);
   }
-}
-
-// TestCountdownTimers: bytes 3 to 6 are fan speed, power on timer, power off timer and their minutes.
-// A timer sets bit 0x80 of the fan speed byte.
-// CONFLICT: without timers, midea-lan sends 66 00 00 00 where msmart-ng sends 66 7f 7f 00.
-TEST(MideaLanSetStateTest, Timers) {
-  auto timer_bytes = [](int16_t on, int16_t off) {
-    SetStateCommand command = midea_lan_set_state();
-    command.power_on_timer = on;
-    command.power_off_timer = off;
-    std::vector<uint8_t> payload = set_state_body(command);
-    return payload.size() > 6 ? to_hex({payload.begin() + 3, payload.begin() + 7}) : std::string();
-  };
-
-  EXPECT_EQ(timer_bytes(-1, -1), "66000000");   // test_state_set_without_timers_keeps_zero_bytes
-  EXPECT_EQ(timer_bytes(-1, 120), "e67f88ff");  // test_state_set_power_off_timer, verified on hardware
-  EXPECT_EQ(timer_bytes(330, 3), "e69680fc");   // test_state_set_both_timers
-  EXPECT_EQ(timer_bytes(0, 0), "e67f7fff");     // test_state_set_disarm_timers
 }
 
 // TestMessageSubProtocol: the sub-protocol body without its CRC-8 and checksum

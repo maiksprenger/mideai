@@ -30,18 +30,19 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-09](#c-09) | Group 5 byte 8: outdoor fan speed in every layout or only one | settled |
 | [C-10](#c-10) | Get state command: data bytes | decided: `41 81 00 ff` and zeros |
 | [C-11](#c-11) | Group data query: length and message id | open |
-| [C-12](#c-12) | Set state byte 1: control source bit 0x02 | open |
-| [C-13](#c-13) | Set state bytes 4 to 6 without timers | open |
+| [C-12](#c-12) | Set state byte 1: control source bit 0x02 | decided: set |
+| [C-13](#c-13) | Set state bytes 4 to 6 without timers | decided: flag clear, `7f 7f 00` |
 | [C-14](#c-14) | iECO set without a number | decided |
 | [C-15](#c-15) | Queries: message id or not | open |
 | [C-16](#c-16) | Frame header: protocol version | decided |
 | [C-17](#c-17) | Frame header: byte 3 | decided |
 | [C-18](#c-18) | Capabilities query: `b5 01 00` or `b5 01 11` | open |
-| [C-19](#c-19) | Set state byte 22 | open |
+| [C-19](#c-19) | Set state byte 22 | decided: 0 |
 | [C-20](#c-20) | Electronic id query: header | decided |
 | [C-21](#c-21) | Network status: CRC-8 or not | decided |
 | [C-22](#c-22) | Follow me command: `41 23`, `41 21` or `41 81` | decided: set state with the flag, then `41 81` |
 | [C-23](#c-23) | State response byte 9 bit 7 during follow me | decided: not decoded, meaning unknown |
+| [C-24](#c-24) | Set state byte 19: target humidity bit 7 | open |
 
 ## Responses
 
@@ -187,14 +188,29 @@ and neither does the wall controller's bus adapter in the hvacshark captures.
 
 - Tests: `MideaLanSetStateTest.Defaults`, `MideaLanSetStateTest.AllFields`, `NodeMideahvacSetStateTest`,
   `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`.
+- Midea's own Wi-Fi module sets it: byte 1 is `43` (power, beep, `02`) in 69 of its 71 set state frames,
+  `03` and `42` in the others (channel `wifiBrown`, [blaueis-hvacshark-traces](https://github.com/fabcoded/blaueis-hvacshark-traces/tree/67a66c21686ec1319ae7fdbc31097099cbcf8a35/Midea-XtremeSaveBlue-logicanalyzer)).
+- Decided: set, as the module.
 
 ### C-13
 
 **Set state bytes 4 to 6 without timers.** msmart-ng sends `7f 7f 00`; midea-lan, node-mideahvac and the
 hvacshark bus adapter send `00 00 00`.
 
-- Tests: `MideaLanSetStateTest.Timers`, `MideaLanSetStateTest.Defaults`, `NodeMideahvacSetStateTest`,
-  `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`.
+- Tests: `MideaLanSetStateTest.Defaults`, `MideaLanSetStateTest.AllFields`, `NodeMideahvacSetStateTest`,
+  `CommunityTracesHvacsharkTest.SetStateFollowMeFlag`, `OwnCapturesHaupthausTest.TimerSurvivesSetState`.
+- Byte 3 bit 7 is the timer flag. midea-lan sets it with its timers and `7f 7f ff` to cancel them; its code
+  says `00 00 00` without the flag clears a timer.
+- Midea's own Wi-Fi module sets the flag in every set state, with `7f 7f ff`: no timers. So it cancels a timer
+  unless it copies the unit's timers into each set state first (not visible in the captures, which have no
+  timers).
+- Haupthaus, 2026-12-11: an off timer of 60 minutes set with the flag, then set state without the flag in
+  both forms, `7f 7f 00` and `00 00 00`, each changing the target. The unit took the target and kept the
+  timer both times. So without the flag the unit ignores bytes 4 to 6, and midea-lan's comment is wrong.
+- Decided: the flag is never set and bytes 4 to 6 are `7f 7f 00`, what the unit reports with no timer. A
+  timer set with the remote survives, with no need to copy it back. Writing timers is out of scope: Home
+  Assistant users automate them there. Timers are read from the state. midea-lan's set state timer tests are
+  not kept.
 
 ### C-14
 
@@ -219,6 +235,8 @@ hvacshark bus adapter send `00 00 00`.
 **Set state byte 22.** node-mideahvac always sets 0x80; msmart-ng and midea-lan send 0.
 
 - Tests: `NodeMideahvacSetStateTest`.
+- Midea's own Wi-Fi module sends 0 in all 71 of its set state frames.
+- Decided: 0, as the module. Bits 0x01 (comfort mode) and 0x08 (independent aux heat) are midea-lan's.
 
 ### C-22
 
@@ -250,6 +268,14 @@ hvacshark bus adapter send `00 00 00`.
   temperature and the state poll are one frame. Resend it every 60 s. Set state without the flag switches it
   off. Set state takes the flag from the unit's last state, so a mode change ends follow me as on the stick,
   and the state shows it. All three forms work on Haupthaus, so the others are not a fallback we need.
+
+### C-24
+
+**Set state byte 19: target humidity bit 7.** msmart-ng sends the target humidity masked to 7 bits; midea-lan
+leaves the byte 0. Midea's own Wi-Fi module sends `9e` in all 71 of its set state frames: bit 7 and 30.
+
+- Tests: none yet. We send msmart-ng's form.
+- Open: what bit 7 means, and whether 30 is that unit's target or a default.
 
 ## Framing
 
