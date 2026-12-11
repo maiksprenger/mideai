@@ -39,6 +39,8 @@ Open work that is not a failing test.
 
 - Make it easy to send raw UART commands and receive traces.
 
+- Investigate PortaSplit support.
+
 ## Announce
 
 - https://github.com/dudanov/MideaUART/issues/62
@@ -54,5 +56,6 @@ Open work that is not a failing test.
   B5, B1, set state) and note where Midea's code names, reads or writes it differently; settle open names and
   conflicts with it (as C-23). Midea's code has no license: read and cite it, copy nothing.
 - Review midea-uart and other projects' issues and PRs for useful traces or useful code improvements.
+- Review https://github.com/tuxbox78/midea-ieco.
 - Only if needed: ask WookyDO (dudanov/MideaUART#60) for whole frames: the follow me command, the state
   responses before and during follow me, and the capabilities responses.
