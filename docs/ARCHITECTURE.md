@@ -101,7 +101,8 @@ additions.
 between `State`, `Capabilities` and `SetStateCommand` on one side and ESPHome's climate values on the other.
 `MideaiClimate` only wires them up: it hears the hub's response callbacks, publishes the unit's state, and
 sends set state built from the unit's last state plus the call, so nothing else changes. Fan speeds are read
-by range, as units report speeds between midea's steps.
+by range, as units report speeds between midea's steps. The state comes every second; the entity is published
+the first time and then only when something it shows changed.
 
 **Tests:** C++ unit tests of the mapping and of the entity against the hub and a mock UART
 (`tests/components/mideai/climate/`), pytest tests of the YAML, and YAML build tests per platform.

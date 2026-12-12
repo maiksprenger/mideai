@@ -41,6 +41,8 @@ class MideaiClimate : public climate::Climate, public Component, public Parented
   sensor::Sensor *external_sensor_{nullptr};
   // The unit's capabilities have arrived
   bool capabilities_known_{false};
+  // The state comes every second: published the first time, then only when something shown changed
+  bool published_{false};
 };
 
 }  // namespace esphome::mideai
