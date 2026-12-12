@@ -33,26 +33,26 @@ mideai:
   energy_format: binary  # bcd (the default), binary, mixed, binary_centi or bcd_energy_binary_power
 ```
 
-| Sensor | What | From | Enabled |
-| ------ | ---- | ---- | ------- |
-| `indoor_temperature` | Room temperature at the indoor unit, in tenths | state | yes |
-| `outdoor_temperature` | Outdoor temperature, in tenths | state | yes |
-| `humidity_setpoint` | Target humidity | state | |
-| `error_code` | The unit's error code | state | yes |
-| `power_on_timer`, `power_off_timer` | Minutes left on the on and off timers, as set with the remote | state | yes |
-| `compressor_frequency`, `compressor_target_frequency` | Compressor frequency, actual and target | group 1 | |
-| `compressor_current`, `compressor_voltage` | Compressor current and voltage | group 1 | |
-| `indoor_ambient_temperature`, `indoor_coil_temperature` | T1 and T2 | group 1 | |
-| `outdoor_coil_temperature`, `outdoor_ambient_temperature` | T3 and T4 | group 1 | |
-| `discharge_temperature` | Compressor discharge temperature (TP) | group 1 | |
-| `indoor_fan_actual_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM | group 2 | |
-| `outdoor_fan_actual_speed` | Outdoor fan speed, actual, in RPM | group 3 | |
-| `outdoor_fan_target_speed` | Outdoor fan speed, target, in RPM | group 5 | |
-| `energy`, `current_energy`, `power` | Total energy, energy of this run, power (`energy_format` picks the encoding) | group 4 | yes |
-| `indoor_humidity` | Room humidity, on units with a sensor | group 5 | |
-| `compressor_runtime`, `compressor_hours` | Compressor run time this run, and in total | group 5 | |
-| `outdoor_unit_power` | Power of the outdoor unit | group 7 | |
-| `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles | group 11 | |
+| Sensor | What |
+| ------ | ---- |
+| `indoor_temperature` | Room temperature at the indoor unit, in tenths |
+| `outdoor_temperature` | Outdoor temperature, in tenths |
+| `humidity_setpoint` | Target humidity |
+| `error_code` | The unit's error code |
+| `power_on_timer`, `power_off_timer` | Minutes left on the on and off timers, as set with the remote |
+| `compressor_frequency`, `compressor_target_frequency` | Compressor frequency, actual and target |
+| `compressor_current`, `compressor_voltage` | Compressor current and voltage |
+| `indoor_ambient_temperature`, `indoor_coil_temperature` | T1 and T2 |
+| `outdoor_coil_temperature`, `outdoor_ambient_temperature` | T3 and T4 |
+| `discharge_temperature` | Compressor discharge temperature (TP) |
+| `indoor_fan_actual_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM |
+| `outdoor_fan_actual_speed` | Outdoor fan speed, actual, in RPM |
+| `outdoor_fan_target_speed` | Outdoor fan speed, target, in RPM |
+| `energy`, `current_energy`, `power` | Total energy, energy of this run, power (`energy_format` picks the encoding) |
+| `indoor_humidity` | Room humidity, on units with a sensor |
+| `compressor_runtime`, `compressor_hours` | Compressor run time this run, and in total |
+| `outdoor_unit_power` | Power of the outdoor unit |
+| `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles |
 
 ## Development
 
