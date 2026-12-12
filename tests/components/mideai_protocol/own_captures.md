@@ -82,6 +82,18 @@ private LAN address in the network status frame, kept as captured.
   fan low (40), swing vertical (`3C`), boost (turbo bit), no preset, off (the unit also dropped follow me),
   heat at 16 C in one call (sent as `80`, answered `81` with byte 13 = 4), then 22 C, fan auto, swing off.
   No warnings.
+- 2026-12-12, for C-22: follow me with `external_sensor`, fed from a test number in Home Assistant, the unit
+  heating at 21 C with follow me already on from the stock module. On start-up the temperature went out
+  right after the first state answer, with no flag needed. A change of half a degree went out at once, the
+  next one 15 s later, and 22.6 C after 22.5 C not at all. Unchanged, it went out again after exactly 3 min.
+  -40 C went out as -20 C (`0a`) and the state showed -9.0 C (`20`), 150 C as 99 C (`f8`) and the state
+  showed 70.0 C (`be`). No value (NAN) and infinity each sent one set state without the flag, follow me was
+  off within a second, and no temperature went out; a value back sent the flag, then the temperature, and
+  follow me was on. A mode change (heat to heat/cool and back) came back with the flag cleared; the flag went
+  out again within a second, then the temperature, and follow me was on. A target change kept it on. Off
+  dropped it, and the flag and temperature sent again were ignored; switched on, follow me stayed off until
+  the next retry 3 minutes later. Fixed with `Link::request_set_state`, which sends the temperature right
+  after any set state with the flag: switched on again, follow me was on within a second.
 
 ### `own_captures_authors_comfee_unit.cpp`
 

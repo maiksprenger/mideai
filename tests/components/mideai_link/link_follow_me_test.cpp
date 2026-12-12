@@ -226,6 +226,38 @@ TEST_P(LinkFollowMeTest, DroppedIsSwitchedOnAgain) {
   EXPECT_TRUE(this->link().state().follow_me);
 }
 
+// Switched off, the unit drops follow me and ignores the flag and temperature the link sends again. Switched on
+// again with set state, which carries the flag, the temperature follows at once, not at the next retry
+// (authors_first_dimstal_unit, 2026-12-12).
+TEST_P(LinkFollowMeTest, SetStateIsFollowedByTheTemperature) {
+  this->link().set_follow_me(true);
+  this->link().set_follow_me_temperature(20.5f);
+  this->start();
+  this->run_until(10000);
+  this->on_ = false;
+  this->armed_ = false;
+  this->takes_follow_me_ = false;
+  this->run_until(20000);
+  EXPECT_FALSE(this->link().state().follow_me);
+  this->takes_follow_me_ = true;
+  SetStateCommand command = SetStateCommand::from_state(this->link().state());
+  ASSERT_TRUE(this->link().request_set_state(command));
+  this->run_until(22000);
+  EXPECT_THAT(this->follow_me_written_(),
+              ::testing::ElementsAre("flag", "temperature", "flag", "temperature", "flag", "temperature"));
+  EXPECT_TRUE(this->link().state().follow_me);
+}
+
+// Without follow me wanted, set state goes out as given, and nothing follows it.
+TEST_P(LinkFollowMeTest, SetStateWithoutFollowMe) {
+  this->start();
+  this->run_until(10000);
+  SetStateCommand command = SetStateCommand::from_state(this->link().state());
+  ASSERT_TRUE(this->link().request_set_state(command));
+  this->run_until(12000);
+  EXPECT_THAT(this->follow_me_written_(), ::testing::ElementsAre("no flag"));
+}
+
 // A unit that never takes follow me gets the flag again only every follow_me_interval, not with every poll.
 TEST_P(LinkFollowMeTest, RefusedIsTriedEveryInterval) {
   this->takes_follow_me_ = false;

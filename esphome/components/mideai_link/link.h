@@ -137,6 +137,10 @@ class Link {
   void set_follow_me_temperature(float temperature);
   // Enabled, with a temperature: every set state should carry the follow me flag.
   bool follow_me_wanted() const;
+  // Queues set state. While follow me is wanted it carries the flag, and the temperature goes out right after,
+  // as after the link's own flag: the unit takes follow me from set state with the flag only once a
+  // temperature follows (C-22). Switching the unit on from off is such a set state.
+  bool request_set_state(const SetStateCommand &command);
 
   // What the network status says, from the next one sent on.
   void set_network_status(const NetworkStatusCommand &status);

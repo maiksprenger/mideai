@@ -273,6 +273,18 @@ namespace esphome::mideai_link {
 // Infinity is no temperature either: a broken sensor ends follow me rather than sending a clamped value
 bool Link::follow_me_wanted() const { return this->follow_me_enabled_ && std::isfinite(this->follow_me_temperature_); }
 
+bool Link::request_set_state(const SetStateCommand &command) {
+  if (!this->follow_me_wanted())
+    return this->request(command.to_frame(this->next_message_id()));
+  SetStateCommand with_follow_me = command;
+  with_follow_me.follow_me = true;
+  if (!this->request(with_follow_me.to_frame(this->next_message_id())))
+    return false;
+  this->follow_me_flag_sent_ = true;
+  this->follow_me_due_ = true;
+  return true;
+}
+
 void Link::set_follow_me(bool enabled) {
   const bool was_wanted = this->follow_me_wanted();
   this->follow_me_enabled_ = enabled;

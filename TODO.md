@@ -44,9 +44,8 @@ tests first, and its tests fail until it is implemented (D-020).
   all `FF`, the B5 notification `B5 01 10 06 01 0x` (what is capability 0x0610, and why 01 then 02?), and the
   all-zero A3 report after a power cycle.
 
-- Test follow me on authors_first_dimstal_unit: `external_sensor` on the climate entity (C-22). Check that a
-  mode change from Home Assistant and one from the remote both keep it on, and that the sensor going
-  unavailable ends it.
+- Check that a mode change and switching on with the remote keep follow me on (C-22). From Home Assistant
+  they do (own_captures.md, 2026-12-12).
 - Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no
   captured frame has a byte for tenths, as the state has. Try a spare byte of 41 81 00 ff 01 T on a unit and
   watch whether the indoor temperature in the state answer shows them.
