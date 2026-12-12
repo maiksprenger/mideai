@@ -60,7 +60,7 @@ sensor:
 
 ## Development
 
-Current state: early alpha, testing not yet possible. First flash succeeded, booted up fine. First draft of protocol layer is complete, with 400+ tests. The device layer's core and shell pass their tests; coverage of the device layer is not at 100% yet, so CI is red (D-019, D-020).
+Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer's core and shell pass their tests; coverage of the device layer is not at 100% yet, so CI is red (D-019, D-020). No promises of a stable API yet. 
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 
