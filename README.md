@@ -13,11 +13,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - 100% test coverage, CI, tested against hundreds of traces from other projects and our own
 - native and modern ESPhome component
 - iECO support
-- all data available that we're aware of, e.g.
-  . actual and target outside fan speed,
-  . energy readings where available
-  . temperature readings in tenths of degrees
-  . auto-off/-on timers set via remote (let me know if you want to also be able to set them)
+- all sensor data available (see below)
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
 
 ### Sensors
