@@ -44,6 +44,20 @@ mideai:
 | `outdoor_unit_power` | Power of the outdoor unit |
 | `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles |
 
+### Switches
+
+```yaml
+switch:
+  - platform: mideai
+    display:
+      name: Display
+    purifier:
+      name: Purifier
+```
+
+`display` switches the front display (with the display toggle) and `purifier` the ionizer (with set state). Both
+show what the unit reports.
+
 ## Development
 
 Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity and the sensors pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 

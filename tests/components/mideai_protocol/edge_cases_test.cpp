@@ -555,6 +555,28 @@ TEST(EdgeCasesCommandTest, SetStateFromState) {
   EXPECT_FALSE(command.force_aux_heat);
 }
 
+// apply_to is from_state the other way round: a command applied to a state gives the same command back.
+TEST(EdgeCasesCommandTest, SetStateAppliedToState) {
+  SetStateCommand command;
+  command.power_on = true;
+  command.operational_mode = 2;
+  command.target_temperature = 19.5f;
+  command.fan_speed = 40;
+  command.swing_mode = 0x03;
+  command.target_humidity = 60;
+  command.eco = false;
+  command.turbo = command.sleep = command.freeze_protection = true;
+  command.fahrenheit = false;
+  command.follow_me = command.purifier = command.aux_heat = command.independent_aux_heat = true;
+  command.power_saving = command.smart_eye = command.dry = command.natural_wind = command.comfort_mode = true;
+  State state;
+  state.indoor_temperature = 23.0f;
+  command.apply_to(state);
+  EXPECT_FLOAT_EQ(state.indoor_temperature, 23.0f);  // not part of set state: left alone
+  command.beep_on = false;
+  EXPECT_EQ(to_vector(SetStateCommand::from_state(state).to_frame(7)), to_vector(command.to_frame(7)));
+}
+
 // Before the unit has reported, the state is empty: a sane target, the default humidity, off.
 TEST(EdgeCasesCommandTest, SetStateFromEmptyState) {
   SetStateCommand command = SetStateCommand::from_state(State{});

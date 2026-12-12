@@ -162,6 +162,32 @@ TEST_F(MideaiClimateTest, BeeperIsSent) {
   EXPECT_EQ(sent, this->expected_(change, sent));
 }
 
+// Two calls before the unit has answered the first: the second is built on the first, not on the state before it,
+// so it does not undo it (as midea's queued controls do).
+TEST_F(MideaiClimateTest, SecondCallKeepsTheFirst) {
+  this->climate_.set_supported_modes({CLIMATE_MODE_HEAT, CLIMATE_MODE_COOL});
+  this->unit_sends_(STATE_HEAT_22);
+  this->climate_.make_call().set_mode(CLIMATE_MODE_COOL).perform();
+  this->climate_.make_call().set_target_temperature(20.0f).perform();
+  this->first_frame_out_();
+  // No answer: both go out in turn, each with every attempt
+  for (int i = 0; i < 400; i++) {
+    this->now_ += 10;
+    LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+    this->hub_.loop();
+  }
+  std::vector<std::vector<uint8_t>> set_states;
+  const std::vector<uint8_t> &w = this->uart_.written;
+  for (size_t i = 0; i + 1 < w.size() && i + w[i + 1] + 1 <= w.size(); i += w[i + 1] + 1) {
+    if (w[i + 9] == 0x02 && w[i + 10] == 0x40)
+      set_states.emplace_back(w.begin() + i, w.begin() + i + w[i + 1] + 1);
+  }
+  ASSERT_FALSE(set_states.empty());
+  const std::vector<uint8_t> &last = set_states.back();
+  EXPECT_EQ(last[12] >> 5, MODE_COOL);
+  EXPECT_EQ(last[12] & 0x0F, 20 - 16);
+}
+
 // The unit's answer to set state is a state frame: the entity shows it as any other.
 TEST_F(MideaiClimateTest, AnswerToSetStateIsShown) {
   this->climate_.set_supported_modes({CLIMATE_MODE_HEAT});

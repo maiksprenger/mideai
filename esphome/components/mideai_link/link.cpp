@@ -26,6 +26,10 @@ void Link::start(uint32_t now) {
   this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
   this->follow_me_due_ = false;
   this->reader_.reset();
+  // A set state that was waiting is dropped: only the queued ones are still on their way
+  this->set_states_pending_ = 0;
+  for (size_t i = 0; i < this->queue_count_; i++)
+    this->set_states_pending_ += this->queue_[(this->queue_head_ + i) % REQUEST_QUEUE_SIZE].set_state;
   this->loop(now);
 }
 
@@ -167,6 +171,9 @@ void Link::write_(const uint8_t *data, size_t length, uint32_t now) {
 
 void Link::finish_(RequestResult result, uint32_t reply_ms) {
   this->waiting_ = false;
+  // Answered, the state now has it; given up, the unit did not take it. Either way the state is what to build on.
+  if (this->current_.set_state)
+    this->set_states_pending_--;
   if (this->current_.purpose == Purpose::PURPOSE_START_UP) {
     switch (this->step_) {
       case Step::STEP_CAPABILITIES:
@@ -274,8 +281,16 @@ bool Link::request(const Frame &frame, bool expects_answer) {
   request.expects_answer = expects_answer;
   request.purpose = Purpose::PURPOSE_USER;
   request.group = 0;
+  request.set_state = false;
   this->queue_count_++;
   return true;
+}
+
+State Link::expected_state() const {
+  State state = this->state_;
+  if (this->set_states_pending_ != 0)
+    this->last_set_state_.apply_to(state);
+  return state;
 }
 
 uint8_t Link::next_message_id() { return ++this->message_id_; }
@@ -294,14 +309,19 @@ namespace esphome::mideai_link {
 bool Link::follow_me_wanted() const { return this->follow_me_enabled_ && std::isfinite(this->follow_me_temperature_); }
 
 bool Link::request_set_state(const SetStateCommand &command) {
-  if (!this->follow_me_wanted())
-    return this->request(command.to_frame(this->next_message_id()));
-  SetStateCommand with_follow_me = command;
-  with_follow_me.follow_me = true;
-  if (!this->request(with_follow_me.to_frame(this->next_message_id())))
+  SetStateCommand sent = command;
+  const bool follow_me = this->follow_me_wanted();
+  if (follow_me)
+    sent.follow_me = true;
+  if (!this->request(sent.to_frame(this->next_message_id())))
     return false;
-  this->follow_me_flag_sent_ = true;
-  this->follow_me_due_ = true;
+  this->queue_[(this->queue_head_ + this->queue_count_ - 1) % REQUEST_QUEUE_SIZE].set_state = true;
+  this->set_states_pending_++;
+  this->last_set_state_ = sent;
+  if (follow_me) {
+    this->follow_me_flag_sent_ = true;
+    this->follow_me_due_ = true;
+  }
   return true;
 }
 
