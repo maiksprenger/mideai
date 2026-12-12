@@ -18,12 +18,6 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ### Sensors
 
-`mideai` creates all of them, with default names, with nothing to configure. The technical ones start disabled in
-Home Assistant; enable, rename or hide any of them on the device page. Not every unit reports every value; a
-value the unit does not report stays unknown. The ones from a group of data make `mideai` ask the unit for that
-group every 30 s; a group the unit does not answer is no longer asked for after three tries, until the next
-start. Only the encoding of energy and power is set in the YAML, if the readings look wrong:
-
 ```yaml
 mideai:
   energy_format: binary  # bcd (the default), binary, mixed, binary_centi or bcd_energy_binary_power
