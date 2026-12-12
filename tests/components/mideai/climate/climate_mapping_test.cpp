@@ -241,6 +241,26 @@ TEST(ClimateMappingTest, PresetsToCommand) {
   EXPECT_FALSE(command.sleep);
 }
 
+// Some units report power saving with sleep (dudanov/MideaUART#59): leaving sleep, by a preset or a mode change,
+// clears it too, or the unit stays in sleep. Without sleep it is kept as reported.
+TEST(ClimateMappingTest, LeavingSleepClearsPowerSaving) {
+  State state = heating_at(22.0f);
+  state.sleep = true;
+  state.power_saving = true;
+  Change none;
+  none.preset = CLIMATE_PRESET_NONE;
+  EXPECT_FALSE(to_command(state, none).power_saving);
+  Change mode;
+  mode.mode = CLIMATE_MODE_COOL;
+  EXPECT_FALSE(to_command(state, mode).power_saving);
+  Change sleep;
+  sleep.preset = CLIMATE_PRESET_SLEEP;
+  EXPECT_TRUE(to_command(state, sleep).power_saving);
+  EXPECT_TRUE(to_command(state, Change{}).power_saving);
+  state.sleep = false;
+  EXPECT_TRUE(to_command(state, none).power_saving);
+}
+
 // Traits from the capabilities (autoconf), as midea: fan auto, low, medium, high always; the rest as reported.
 TEST(ClimateMappingTest, TraitsFromCapabilities) {
   Capabilities caps;
