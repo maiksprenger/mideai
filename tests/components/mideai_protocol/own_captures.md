@@ -97,6 +97,13 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-12, for C-22 and C-01: follow me temperatures at the edges, sent with raw_query. -10 C (`1e`) was
   shown as -9.0 C, -9.5 C (`1f`) as byte 32 (-9.0) with tenths 5, 70 C (`be`) as sent, 70.5 C (`bf`) as
   70 C. So the tenths replace the half degree below zero too.
+- 2026-12-12, the sensor test run: heat, compressor at 25 Hz, every group polled every 30 s for 2.5 minutes.
+  Every group was answered (1, 2, 3, 4, 5, 7, 11). Group 4 is not an energy reply: bytes 4 to 14 equal group
+  5's (`00 44 36 30 64 00 00 00 00 28 6a`) and the rest is 0, so read as energy it gave 4436 kWh total and 0 W
+  against the Shelly's 2432 kWh and 411 W. The capabilities say as much (0x0216 = 0). Group 7's outdoor unit
+  power read 372 to 377 W beside the Shelly's 411 W for the whole unit. Group 5 byte 13 counted in 64 s steps
+  (2560, 2624, 2688 s) and bytes 14 and 15 gave 3690 compressor hours. Group 11 byte 12 was `f0` (240), as in
+  msmart-ng's frame; what it means is open.
 
 ### `own_captures_authors_comfee_unit.cpp`
 
