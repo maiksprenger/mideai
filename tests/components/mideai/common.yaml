@@ -34,3 +34,11 @@ climate:
 sensor:
   - platform: template
     id: room_temperature
+
+switch:
+  - platform: mideai
+    mideai_id: mideai_hub
+    display:
+      name: Display
+    purifier:
+      name: Purifier
