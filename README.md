@@ -69,72 +69,6 @@ On or off: the flags the unit reports that the climate entity does not show alre
 [`external_components`](https://esphome.io/components/external_components.html). Nothing to install: ESPHome clones
 it when you compile. It replaces `midea`, so do not use both for the same unit.
 
-A complete example, for an ESP32 or ESP8266 dongle wired to the unit's UART. Change the pins to your board, and the
-names to yours:
-
-```yaml
-esphome:
-  name: aircon
-
-esp32:  # or esp8266:
-  board: esp32dev
-  framework:
-    type: esp-idf
-
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-
-api:
-logger:
-  # Keep the logger off the UART the unit is on (use `baud_rate: 0` if you only have one)
-  hardware_uart: UART0
-
-external_components:
-  - source: github://maiksprenger/mideai@main
-    components: [mideai, mideai_link, mideai_protocol, mideai_sensors, mideai_binary_sensors]
-
-uart:
-  id: ac_uart
-  tx_pin: GPIO17
-  rx_pin: GPIO16
-  baud_rate: 9600  # every Midea unit; checked at validation
-
-mideai:
-  uart_id: ac_uart
-  energy_format: bcd  # the default; see Sensors above if the energy readings look wrong
-
-# The room temperature for the unit to follow (optional), from any sensor
-sensor:
-  - platform: homeassistant
-    id: room_temperature
-    entity_id: sensor.living_room_temperature
-
-climate:
-  - platform: mideai
-    name: Air conditioner
-    external_sensor: room_temperature  # follow me, leave out if you do not want it
-    beeper: false
-    supported_modes: [HEAT_COOL, COOL, HEAT, DRY, FAN_ONLY]
-    supported_presets: [ECO, BOOST, SLEEP]
-    supported_swing_modes: [VERTICAL, HORIZONTAL, BOTH]
-```
-
-Every sensor and binary sensor in the tables above is created by the `mideai:` block with no further YAML, and the
-technical ones start disabled in Home Assistant. The modes, presets and swing modes the unit reports are added to the
-ones you list (`autoconf`, on by default), so the lists can be left out.
-
-To follow a branch or a release instead of `main`, change `@main` to `@<branch>` or `@<tag>`. While this is alpha,
-pinning a commit (`@<commit>`) keeps a later change from surprising you. If something is off, set
-`log_frames: true` under `mideai:` and open an issue with the log. [docs/UART-TESTS.md](docs/UART-TESTS.md) shows how
-to capture the frames, and [docs/devices.md](docs/devices.md) lists units that are known to work: add yours.
-
-## Using it
-
-`mideai` is not in ESPHome yet, so you pull it into your own ESPHome config straight from this repository with
-[`external_components`](https://esphome.io/components/external_components.html). Nothing to install: ESPHome clones
-it when you compile. It replaces `midea`, so do not use both for the same unit.
-
 A complete example for the [SMLIGHT SLWF-01](https://smlight.tech/product/slwf-01) dongle (an ESP8266). Change the
 names to yours:
 
@@ -143,7 +77,7 @@ esphome:
   name: aircon
 
 esp8266:
-  board: esp01_1m
+  board: esp12e
 
 wifi:
   ssid: !secret wifi_ssid
@@ -151,9 +85,8 @@ wifi:
 
 api:
 
-# The unit is on the hardware UART, so the logger must stay off it
 logger:
-  baud_rate: 0
+  baud_rate: 0  # the hardware UART talks to the AC
 
 external_components:
   - source: github://maiksprenger/mideai@main
@@ -161,8 +94,8 @@ external_components:
 
 uart:
   id: ac_uart
-  tx_pin: GPIO1   # first revisions; the Pro v2.1 uses GPIO12 (tx) and GPIO14 (rx), see below
-  rx_pin: GPIO3
+  tx_pin: GPIO12
+  rx_pin: GPIO14
   baud_rate: 9600  # every Midea unit; checked at validation
 
 mideai:
@@ -189,7 +122,7 @@ Every sensor and binary sensor in the tables above is created by the `mideai:` b
 technical ones start disabled in Home Assistant. The modes, presets and swing modes the unit reports are added to the
 ones you list (`autoconf`, on by default), so the lists can be left out.
 
-The pins depend on the dongle's revision. Check yours: on the Pro v2.1, reported by other users, the UART is on `tx_pin: GPIO12` and `rx_pin: GPIO14`, and the logger can stay on. With another ESP8266 or an ESP32 board, use the pins your unit is wired to.
+The pins are those of the SLWF-01 Pro v2.1. With another ESP8266 or an ESP32 board, use the pins your unit is wired to.
 
 To follow a branch or a release instead of `main`, change `@main` to `@<branch>` or `@<tag>`. While this is alpha,
 pinning a commit (`@<commit>`) keeps a later change from surprising you. If something is off, set
