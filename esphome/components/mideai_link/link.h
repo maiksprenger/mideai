@@ -66,6 +66,10 @@ struct LinkConfig {
   // How often group 4 (power and energy) is asked for, when poll_power is set.
   uint32_t power_interval_ms{30000};
   bool poll_power{false};
+  // The other groups to ask for, bit n for group n (1, 2, 3, 5, 7, 11; group 4 is poll_power), each every
+  // group_interval, one at a time beside the state poll. For the sensors that need them.
+  uint16_t poll_groups{0};
+  uint32_t group_interval_ms{30000};
   // How often the follow me temperature is resent unchanged, and a follow me the unit did not take is tried
   // again (C-22). Midea's wall controller resends about every 3 minutes; units drop follow me after about 7
   // without one.
@@ -227,6 +231,9 @@ class Link {
   Step step_{Step::STEP_IDLE};
   uint32_t last_state_poll_at_{0};
   uint32_t last_power_poll_at_{0};
+  // When each group in poll_groups was last asked for, by group number, and which were asked since start
+  uint32_t last_group_poll_at_[16]{};
+  uint16_t groups_polled_{0};
   uint32_t last_network_status_at_{0};
   bool state_polled_{false};
   bool power_polled_{false};

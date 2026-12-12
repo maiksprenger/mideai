@@ -1,0 +1,277 @@
+# The sensors (layer 3): one platform with a key per value the unit reports (sensor_mapping.h). A sensor that
+# needs a group of data makes the hub ask for that group every 30 s.
+import esphome.codegen as cg
+from esphome.components import sensor
+import esphome.config_validation as cv
+from esphome.const import (
+    CONF_ENERGY,
+    CONF_ID,
+    CONF_OUTDOOR_TEMPERATURE,
+    CONF_POWER,
+    DEVICE_CLASS_CURRENT,
+    DEVICE_CLASS_DURATION,
+    DEVICE_CLASS_ENERGY,
+    DEVICE_CLASS_FREQUENCY,
+    DEVICE_CLASS_HUMIDITY,
+    DEVICE_CLASS_POWER,
+    DEVICE_CLASS_TEMPERATURE,
+    DEVICE_CLASS_VOLTAGE,
+    ENTITY_CATEGORY_DIAGNOSTIC,
+    ICON_FAN,
+    ICON_TIMER,
+    STATE_CLASS_MEASUREMENT,
+    STATE_CLASS_TOTAL,
+    STATE_CLASS_TOTAL_INCREASING,
+    UNIT_AMPERE,
+    UNIT_CELSIUS,
+    UNIT_DEGREES,
+    UNIT_HERTZ,
+    UNIT_HOUR,
+    UNIT_KILOWATT_HOURS,
+    UNIT_MINUTE,
+    UNIT_PERCENT,
+    UNIT_REVOLUTIONS_PER_MINUTE,
+    UNIT_SECOND,
+    UNIT_VOLT,
+    UNIT_WATT,
+)
+
+from .. import CONF_MIDEAI_ID, Mideai, mideai_ns
+
+DEPENDENCIES = ["mideai"]
+
+CONF_ENERGY_FORMAT = "energy_format"
+
+MideaiSensor = mideai_ns.class_(
+    "MideaiSensor", cg.Component, cg.Parented.template(Mideai)
+)
+SensorType = mideai_ns.enum("SensorType", is_class=True)
+
+PowerFormat = cg.esphome_ns.namespace("mideai_protocol").enum(
+    "PowerFormat", is_class=True
+)
+# How the unit encodes group 4 (response.h). Not set: both are decoded and the BCD reading is shown, which is
+# what authors_comfee_unit uses (C-04).
+ENERGY_FORMATS = {
+    "BCD": PowerFormat.POWER_FORMAT_BCD,
+    "BINARY": PowerFormat.POWER_FORMAT_BINARY,
+    "MIXED": PowerFormat.POWER_FORMAT_MIXED,
+    "BINARY_CENTI": PowerFormat.POWER_FORMAT_BINARY_CENTI,
+    "BCD_ENERGY_BINARY_POWER": PowerFormat.POWER_FORMAT_BCD_ENERGY_BINARY_POWER,
+}
+
+
+def _temperature(**kwargs):
+    return sensor.sensor_schema(
+        unit_of_measurement=UNIT_CELSIUS,
+        accuracy_decimals=1,
+        device_class=DEVICE_CLASS_TEMPERATURE,
+        state_class=STATE_CLASS_MEASUREMENT,
+        **kwargs,
+    )
+
+
+def _diagnostic_temperature():
+    return _temperature(entity_category=ENTITY_CATEGORY_DIAGNOSTIC)
+
+
+def _fan_speed():
+    return sensor.sensor_schema(
+        unit_of_measurement=UNIT_REVOLUTIONS_PER_MINUTE,
+        icon=ICON_FAN,
+        accuracy_decimals=0,
+        state_class=STATE_CLASS_MEASUREMENT,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    )
+
+
+def _timer():
+    return sensor.sensor_schema(
+        unit_of_measurement=UNIT_MINUTE,
+        icon=ICON_TIMER,
+        accuracy_decimals=0,
+        device_class=DEVICE_CLASS_DURATION,
+    )
+
+
+def _diagnostic(unit, device_class=None, accuracy=0, icon=None):
+    kwargs = {"icon": icon} if icon else {}
+    if device_class:
+        kwargs["device_class"] = device_class
+    return sensor.sensor_schema(
+        unit_of_measurement=unit,
+        accuracy_decimals=accuracy,
+        state_class=STATE_CLASS_MEASUREMENT,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        **kwargs,
+    )
+
+
+# key: (SensorType, schema). The group each needs is in sensor_mapping.cpp; the C++ asks the hub for it.
+SENSORS = {
+    # The state, polled anyway
+    "indoor_temperature": (SensorType.SENSOR_TYPE_INDOOR_TEMPERATURE, _temperature()),
+    CONF_OUTDOOR_TEMPERATURE: (
+        SensorType.SENSOR_TYPE_OUTDOOR_TEMPERATURE,
+        _temperature(),
+    ),
+    "humidity_setpoint": (
+        SensorType.SENSOR_TYPE_HUMIDITY_SETPOINT,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_PERCENT,
+            accuracy_decimals=0,
+            device_class=DEVICE_CLASS_HUMIDITY,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+    ),
+    "error_code": (
+        SensorType.SENSOR_TYPE_ERROR_CODE,
+        sensor.sensor_schema(
+            icon="mdi:alert-circle-outline",
+            accuracy_decimals=0,
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        ),
+    ),
+    "power_on_timer": (SensorType.SENSOR_TYPE_POWER_ON_TIMER, _timer()),
+    "power_off_timer": (SensorType.SENSOR_TYPE_POWER_OFF_TIMER, _timer()),
+    # Group 1. The units of current and voltage are as midea-lan reads the bytes, not checked on a unit yet.
+    "compressor_frequency": (
+        SensorType.SENSOR_TYPE_COMPRESSOR_FREQUENCY,
+        _diagnostic(UNIT_HERTZ, DEVICE_CLASS_FREQUENCY),
+    ),
+    "compressor_target_frequency": (
+        SensorType.SENSOR_TYPE_COMPRESSOR_TARGET_FREQUENCY,
+        _diagnostic(UNIT_HERTZ, DEVICE_CLASS_FREQUENCY),
+    ),
+    "compressor_current": (
+        SensorType.SENSOR_TYPE_COMPRESSOR_CURRENT,
+        _diagnostic(UNIT_AMPERE, DEVICE_CLASS_CURRENT),
+    ),
+    "compressor_voltage": (
+        SensorType.SENSOR_TYPE_COMPRESSOR_VOLTAGE,
+        _diagnostic(UNIT_VOLT, DEVICE_CLASS_VOLTAGE),
+    ),
+    "indoor_ambient_temperature": (
+        SensorType.SENSOR_TYPE_INDOOR_AMBIENT_TEMPERATURE,
+        _diagnostic_temperature(),
+    ),
+    "indoor_coil_temperature": (
+        SensorType.SENSOR_TYPE_INDOOR_COIL_TEMPERATURE,
+        _diagnostic_temperature(),
+    ),
+    "outdoor_coil_temperature": (
+        SensorType.SENSOR_TYPE_OUTDOOR_COIL_TEMPERATURE,
+        _diagnostic_temperature(),
+    ),
+    "outdoor_ambient_temperature": (
+        SensorType.SENSOR_TYPE_OUTDOOR_AMBIENT_TEMPERATURE,
+        _diagnostic_temperature(),
+    ),
+    "discharge_temperature": (
+        SensorType.SENSOR_TYPE_DISCHARGE_TEMPERATURE,
+        _diagnostic(UNIT_CELSIUS, DEVICE_CLASS_TEMPERATURE),
+    ),
+    # Group 2 and 3
+    "indoor_fan_speed": (SensorType.SENSOR_TYPE_INDOOR_FAN_SPEED, _fan_speed()),
+    "indoor_fan_target_speed": (
+        SensorType.SENSOR_TYPE_INDOOR_FAN_TARGET_SPEED,
+        _fan_speed(),
+    ),
+    "outdoor_fan_speed": (SensorType.SENSOR_TYPE_OUTDOOR_FAN_SPEED, _fan_speed()),
+    # Group 4
+    CONF_ENERGY: (
+        SensorType.SENSOR_TYPE_ENERGY,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_KILOWATT_HOURS,
+            accuracy_decimals=2,
+            device_class=DEVICE_CLASS_ENERGY,
+            state_class=STATE_CLASS_TOTAL_INCREASING,
+        ),
+    ),
+    "current_energy": (
+        SensorType.SENSOR_TYPE_CURRENT_ENERGY,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_KILOWATT_HOURS,
+            accuracy_decimals=2,
+            device_class=DEVICE_CLASS_ENERGY,
+            state_class=STATE_CLASS_TOTAL,
+        ),
+    ),
+    CONF_POWER: (
+        SensorType.SENSOR_TYPE_POWER,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_WATT,
+            accuracy_decimals=1,
+            device_class=DEVICE_CLASS_POWER,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+    ),
+    # Group 5
+    "indoor_humidity": (
+        SensorType.SENSOR_TYPE_INDOOR_HUMIDITY,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_PERCENT,
+            accuracy_decimals=0,
+            device_class=DEVICE_CLASS_HUMIDITY,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+    ),
+    "outdoor_fan_target_speed": (
+        SensorType.SENSOR_TYPE_OUTDOOR_FAN_TARGET_SPEED,
+        _fan_speed(),
+    ),
+    "compressor_runtime": (
+        SensorType.SENSOR_TYPE_COMPRESSOR_RUNTIME,
+        _diagnostic(UNIT_SECOND, DEVICE_CLASS_DURATION, icon=ICON_TIMER),
+    ),
+    "compressor_hours": (
+        SensorType.SENSOR_TYPE_COMPRESSOR_HOURS,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_HOUR,
+            icon=ICON_TIMER,
+            accuracy_decimals=0,
+            device_class=DEVICE_CLASS_DURATION,
+            state_class=STATE_CLASS_TOTAL_INCREASING,
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        ),
+    ),
+    # Group 7 and 11
+    "outdoor_unit_power": (
+        SensorType.SENSOR_TYPE_OUTDOOR_UNIT_POWER,
+        _diagnostic(UNIT_WATT, DEVICE_CLASS_POWER),
+    ),
+    "horizontal_louver_angle": (
+        SensorType.SENSOR_TYPE_HORIZONTAL_LOUVER_ANGLE,
+        _diagnostic(UNIT_DEGREES, icon="mdi:angle-acute"),
+    ),
+    "vertical_louver_angle": (
+        SensorType.SENSOR_TYPE_VERTICAL_LOUVER_ANGLE,
+        _diagnostic(UNIT_DEGREES, icon="mdi:angle-acute"),
+    ),
+}
+
+CONFIG_SCHEMA = (
+    cv.Schema(
+        {
+            cv.GenerateID(): cv.declare_id(MideaiSensor),
+            cv.GenerateID(CONF_MIDEAI_ID): cv.use_id(Mideai),
+            # How the unit encodes energy and power (group 4); not set reads it as BCD
+            cv.Optional(CONF_ENERGY_FORMAT): cv.enum(ENERGY_FORMATS, upper=True),
+        }
+    )
+    .extend({cv.Optional(key): schema for key, (_, schema) in SENSORS.items()})
+    .extend(cv.COMPONENT_SCHEMA)
+)
+
+
+async def to_code(config):
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+    await cg.register_parented(var, config[CONF_MIDEAI_ID])
+    hub = await cg.get_variable(config[CONF_MIDEAI_ID])
+    if CONF_ENERGY_FORMAT in config:
+        cg.add(hub.set_power_format(config[CONF_ENERGY_FORMAT]))
+    for key, (sensor_type, _) in SENSORS.items():
+        if key in config:
+            sens = await sensor.new_sensor(config[key])
+            cg.add(var.set_sensor(sensor_type, sens))

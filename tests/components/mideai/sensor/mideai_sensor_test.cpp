@@ -1,0 +1,151 @@
+// The sensors: each is published when a response that carries its value comes in, and a sensor that needs a
+// group of data makes the hub ask for it. The mapping itself is tested in sensor_mapping_test.cpp.
+
+#include "../common.h"
+
+#include <cmath>
+
+#include "esphome/components/mideai/sensor/mideai_sensor.h"
+
+namespace esphome::mideai::testing {
+
+using ::testing::NiceMock;
+
+// authors_comfee_unit's group 4, BCD: 2587.14 kWh in total, no power (own_captures.md)
+static constexpr const char *GROUP_4_COMFEE = "aa1fac00000000000303c1210144002587140000000000000000000000003117";
+// authors_first_dimstal_unit's group 3, the outdoor fan running at 792 RPM (own_captures.md, 2026-12-11)
+static constexpr const char *GROUP_3_RUNNING = "aa20ac00000000000203c12101030000000000086300"
+                                               "72b1b30041000000decf1a";
+
+class MideaiSensorTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    this->hub_.set_uart_parent(&this->uart_);
+    this->hub_.set_start_on_boot(false);
+    this->sensors_.set_parent(&this->hub_);
+  }
+
+  // As the generated code: the sensors are set before any setup
+  void setup_() {
+    LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+    this->hub_.setup();
+    this->sensors_.setup();
+  }
+
+  void unit_sends_(const char *hex) {
+    std::vector<uint8_t> bytes = from_hex(hex);
+    this->uart_.rx.insert(this->uart_.rx.end(), bytes.begin(), bytes.end());
+    this->now_ += 10;
+    LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+    this->hub_.loop();
+  }
+
+  // Starts the link and runs the loop for `ms`, with no answers from the unit.
+  void run_for_(uint32_t ms) {
+    {
+      LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+      this->hub_.start();
+    }
+    for (uint32_t end = this->now_ + ms; this->now_ < end;) {
+      this->now_ += 10;
+      LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+      this->hub_.loop();
+    }
+  }
+
+  // Whether a group query for `group` went out
+  bool group_asked_for_(uint8_t group) const {
+    const std::vector<uint8_t> &w = this->uart_.written;
+    for (size_t i = 0; i + 13 < w.size(); i++) {
+      if (w[i] == 0xAA && w[i + 9] == 0x03 && w[i + 10] == 0x41 && w[i + 11] == 0x21 && w[i + 12] == 0x01 &&
+          w[i + 13] == (0x40 | group))
+        return true;
+    }
+    return false;
+  }
+
+  uint32_t now_{5000};
+  NiceMock<MockUARTComponent> uart_;
+  Mideai hub_;
+  MideaiSensor sensors_;
+  sensor::Sensor indoor_;
+  sensor::Sensor outdoor_;
+  sensor::Sensor energy_;
+  sensor::Sensor outdoor_fan_;
+};
+
+// The state's sensors are published with every state.
+TEST_F(MideaiSensorTest, StateSensors) {
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_TEMPERATURE, &this->outdoor_);
+  this->setup_();
+  this->unit_sends_(STATE_HEAT_22);
+  ASSERT_TRUE(this->indoor_.has_state());
+  EXPECT_FLOAT_EQ(this->indoor_.state, 22.0f);
+  ASSERT_TRUE(this->outdoor_.has_state());
+  EXPECT_FLOAT_EQ(this->outdoor_.state, this->hub_.link().state().outdoor_temperature);
+  EXPECT_FALSE(std::isnan(this->outdoor_.state));
+}
+
+// A group sensor waits for its group: the state does not publish the default 0.
+TEST_F(MideaiSensorTest, GroupSensorsWaitForTheirGroup) {
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, &this->outdoor_fan_);
+  this->setup_();
+  this->unit_sends_(STATE_HEAT_22);
+  EXPECT_FALSE(this->energy_.has_state());
+  EXPECT_FALSE(this->outdoor_fan_.has_state());
+  this->unit_sends_(GROUP_4_COMFEE);
+  ASSERT_TRUE(this->energy_.has_state());
+  EXPECT_NEAR(this->energy_.state, 2587.14f, 0.01f);
+  EXPECT_FALSE(this->outdoor_fan_.has_state());
+  this->unit_sends_(GROUP_3_RUNNING);
+  ASSERT_TRUE(this->outdoor_fan_.has_state());
+  EXPECT_FLOAT_EQ(this->outdoor_fan_.state, 792);
+}
+
+// Sensors not configured are left alone, and no group is asked for without a sensor that needs it.
+TEST_F(MideaiSensorTest, NothingWithoutSensors) {
+  this->hub_.set_update_interval(60000);
+  this->setup_();
+  this->unit_sends_(STATE_HEAT_22);
+  this->run_for_(20000);
+  for (uint8_t group : {1, 2, 3, 4, 5, 7, 11})
+    EXPECT_FALSE(this->group_asked_for_(group)) << int(group);
+}
+
+// A sensor that needs a group makes the hub ask for it; the state's sensors add nothing. Nothing answers here,
+// so each state poll takes its retries; a long update_interval leaves room for the group polls.
+TEST_F(MideaiSensorTest, SensorsAskForTheirGroups) {
+  this->hub_.set_update_interval(60000);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, &this->outdoor_fan_);
+  this->setup_();
+  this->unit_sends_(STATE_HEAT_22);
+  this->run_for_(20000);
+  EXPECT_TRUE(this->group_asked_for_(3));
+  EXPECT_TRUE(this->group_asked_for_(4));
+  for (uint8_t group : {1, 2, 5, 7, 11})
+    EXPECT_FALSE(this->group_asked_for_(group)) << int(group);
+}
+
+// energy_format picks how group 4 is read.
+TEST_F(MideaiSensorTest, EnergyFormat) {
+  this->hub_.set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
+  this->setup_();
+  this->unit_sends_(GROUP_4_COMFEE);
+  ASSERT_TRUE(this->energy_.has_state());
+  EXPECT_NEAR(this->energy_.state, 245941.2f, 0.1f);
+}
+
+// A sensor type out of range is ignored.
+TEST_F(MideaiSensorTest, UnknownTypeIgnored) {
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_COUNT, &this->indoor_);
+  this->setup_();
+  this->unit_sends_(STATE_HEAT_22);
+  EXPECT_FALSE(this->indoor_.has_state());
+}
+
+}  // namespace esphome::mideai::testing

@@ -68,8 +68,8 @@ behaves, not ported from another library. It comes in two parts (D-020):
   (0x63) is answered at once with the network status in a 0x63 frame, and the unit's notifications (0x05) are
   echoed back at once. The dongle asks for the electronic id; the unit does not.
 - Asks for the capabilities (and the second page if there is one), then polls the state every
-  `update_interval`, group 4 every 30 s when a power or energy sensor needs it, and any query an entity asks
-  for.
+  `update_interval`, each group of data a sensor needs (1, 2, 3, 4, 5, 7, 11) every 30 s, one at a time
+  beside the state poll, and any query an entity asks for.
 - Parses the reports the unit sends unasked (0x04: A1, A2, A3, A5, A6) into the state.
 - Keeps the current `State`, `Capabilities` and appliance info and tells the entities what changed, by the
   type of response that came in.
@@ -103,6 +103,16 @@ by range, as units report speeds between midea's steps.
 
 **Tests:** C++ unit tests of the mapping and of the entity against the hub and a mock UART
 (`tests/components/mideai/climate/`), pytest tests of the YAML, and YAML build tests per platform.
+
+The sensors are one platform, `sensor: platform: mideai`, with a key per value: the state's (indoor and
+outdoor temperature, humidity setpoint, error code, the on and off timers), group 1's (compressor frequency,
+target frequency, current, voltage, T1 to T4, discharge temperature), group 2's and 3's (fan speeds), group
+4's (energy, energy of this run, power; `energy_format` picks the encoding), group 5's (indoor humidity,
+outdoor fan target, compressor run times), group 7's (outdoor unit power) and group 11's (louver angles).
+`sensor/sensor_mapping.h` says for each which field it shows, which responses carry it and which group it
+needs; a configured sensor makes the hub poll its group. A sensor is published only when a response that
+carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0. Tests as
+for the climate entity, in `tests/components/mideai/sensor/`.
 
 ## 4. Configuration layer
 

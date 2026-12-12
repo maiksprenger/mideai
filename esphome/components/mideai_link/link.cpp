@@ -18,6 +18,7 @@ void Link::start(uint32_t now) {
   this->waiting_ = false;
   this->state_polled_ = false;
   this->power_polled_ = false;
+  this->groups_polled_ = 0;
   this->follow_me_flag_sent_ = false;
   this->follow_me_confirmed_ = false;
   this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
@@ -131,6 +132,20 @@ bool Link::next_request_(uint32_t now, Request &request) {
     request.frame = command.to_frame(this->next_message_id());
     this->power_polled_ = true;
     this->last_power_poll_at_ = now;
+    return true;
+  }
+  for (uint8_t group = 1; group < 16; group++) {
+    const uint16_t bit = 1u << group;
+    if ((this->config_.poll_groups & bit) == 0)
+      continue;
+    if ((this->groups_polled_ & bit) != 0 &&
+        !passed_(now, this->last_group_poll_at_[group], this->config_.group_interval_ms))
+      continue;
+    mideai_protocol::GetGroupDataCommand command;
+    command.group = group;
+    request.frame = command.to_frame(this->next_message_id());
+    this->groups_polled_ |= bit;
+    this->last_group_poll_at_[group] = now;
     return true;
   }
   return false;

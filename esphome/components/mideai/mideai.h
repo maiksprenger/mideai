@@ -26,6 +26,10 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   void set_num_attempts(uint8_t num_attempts);
   void set_update_interval(uint32_t update_interval_ms);
   void set_poll_power(bool poll_power);
+  // Asks for this group of data every 30 s (group 4 is the power poll), for the sensors that need it
+  void add_poll_group(uint8_t group);
+  // How the unit encodes energy and power in group 4; unknown reads both (response.h)
+  void set_power_format(mideai_protocol::PowerFormat format) { this->config_.parse_options.power_format = format; }
   void set_log_frames(bool log_frames);
   // false: the link only listens after boot, until start() (D-018)
   void set_start_on_boot(bool start_on_boot);

@@ -1,6 +1,8 @@
 // Polling once the start-up is done: the state every update_interval, group 4 every 30 s when asked for, and the
 // network status every 2 minutes (D-018).
 
+#include <algorithm>
+
 #include "link_test_helpers.h"
 
 namespace esphome::mideai_link::testing {
@@ -118,6 +120,72 @@ TEST_P(LinkPollingTest, StateFromPollsReachesTheListener) {
     states += type == ResponseType::RESPONSE_TYPE_STATE;
   EXPECT_GE(states, 2u);
   EXPECT_FLOAT_EQ(this->link().state().target_temperature, 22.0f);
+}
+
+// The other groups (for the sensors) are asked for only when listed in poll_groups.
+TEST_P(LinkPollingTest, NoGroupPollsUnlessAskedFor) {
+  this->unit_like_authors_first_dimstal_unit();
+  this->start();
+  this->run_until(70000);
+  for (const char *group : {"group 1", "group 2", "group 3", "group 5", "group 7", "group 11"})
+    EXPECT_TRUE(this->times_of(group).empty()) << group;
+}
+
+// Each group in poll_groups is asked for once the state is in, then every group_interval.
+TEST_P(LinkPollingTest, GroupsEveryGroupInterval) {
+  this->config_.poll_groups = (1u << 1) | (1u << 3) | (1u << 11);
+  this->unit_like_authors_first_dimstal_unit();
+  this->start();
+  this->run_until(100000);
+  for (const char *group : {"group 1", "group 3", "group 11"}) {
+    auto times = this->times_of(group);
+    ASSERT_GE(times.size(), 3u) << group;
+    EXPECT_LT(times[0], 10000u) << group;
+    for (uint32_t gap : gaps_(times)) {
+      EXPECT_GE(gap, 30000u) << group;
+      EXPECT_LT(gap, 32000u) << group;
+    }
+  }
+  EXPECT_TRUE(this->times_of("group 5").empty());
+  EXPECT_TRUE(this->times_of("group 4").empty());
+}
+
+TEST_P(LinkPollingTest, GroupIntervalIsASetting) {
+  this->config_.poll_groups = 1u << 5;
+  this->config_.group_interval_ms = 10000;
+  this->unit_like_authors_first_dimstal_unit();
+  this->start();
+  this->run_until(45000);
+  auto times = this->times_of("group 5");
+  ASSERT_GE(times.size(), 4u);
+  for (uint32_t gap : gaps_(times)) {
+    EXPECT_GE(gap, 10000u);
+    EXPECT_LT(gap, 11000u);
+  }
+}
+
+// Group polls take turns with the state poll and the power poll: the state keeps coming every second or so.
+TEST_P(LinkPollingTest, StatePollsGoOnBesideTheGroupPolls) {
+  this->config_.poll_power = true;
+  this->config_.poll_groups = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 5) | (1u << 7) | (1u << 11);
+  this->unit_like_authors_first_dimstal_unit();
+  this->start();
+  this->run_until(70000);
+  auto gaps = gaps_(this->times_of("state"));
+  ASSERT_GE(gaps.size(), 40u);
+  for (uint32_t gap : gaps)
+    EXPECT_LE(gap, 1400u);
+}
+
+// The answers reach the listener with their group's response type.
+TEST_P(LinkPollingTest, GroupAnswersAreReported) {
+  this->config_.poll_groups = (1u << 2) | (1u << 7);
+  this->unit_like_authors_first_dimstal_unit();
+  this->start();
+  this->run_until(10000);
+  const auto &responses = this->listener_.responses;
+  EXPECT_NE(std::find(responses.begin(), responses.end(), ResponseType::RESPONSE_TYPE_GROUP_2), responses.end());
+  EXPECT_NE(std::find(responses.begin(), responses.end(), ResponseType::RESPONSE_TYPE_GROUP_7), responses.end());
 }
 
 }  // namespace esphome::mideai_link::testing
