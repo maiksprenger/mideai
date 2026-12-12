@@ -114,7 +114,8 @@ times), group 7's (outdoor unit power) and group 11's (louver angles). The techn
 Assistant (`DEFAULTS` in `mideai_sensors/__init__.py`). `sensor_mapping.h` says for each which field it shows,
 which responses carry it and which group it needs; every sensor makes the hub poll its group, and the link
 stops asking for a group the unit leaves unanswered three polls in a row. A sensor is published only when a
-response that carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0.
+response that carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0,
+and only when the value changed, since the state comes every second.
 Tests with the shell's, in `tests/components/mideai/`, since the hub loads them.
 
 ## 4. Configuration layer

@@ -1,5 +1,5 @@
-// The sensors: each is published when a response that carries its value comes in, and a sensor that needs a
-// group of data makes the hub ask for it. The mapping itself is tested in sensor_mapping_test.cpp.
+// The sensors: each is published when a response that carries a new value for it comes in, and a sensor that
+// needs a group of data makes the hub ask for it. The mapping itself is tested in sensor_mapping_test.cpp.
 
 #include "common.h"
 
@@ -78,7 +78,7 @@ class MideaiSensorsTest : public ::testing::Test {
   sensor::Sensor outdoor_fan_;
 };
 
-// The state's sensors are published with every state.
+// The state's sensors are published when the state brings a new value.
 TEST_F(MideaiSensorsTest, StateSensors) {
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_TEMPERATURE, &this->outdoor_);

@@ -1,7 +1,8 @@
 #pragma once
 
-// The sensors (layer 3): publishes what the unit reports to the sensors configured, each when a response that
-// carries its value comes in. Which value, from which response and which group is in sensor_mapping.h.
+// The sensors (layer 3): publishes what the unit reports to the sensors the hub created, each when a response
+// that carries its value comes in and the value changed. Which value, from which response and which group is in
+// sensor_mapping.h.
 
 #include "esphome/components/mideai/mideai.h"
 #include "esphome/components/sensor/sensor.h"
