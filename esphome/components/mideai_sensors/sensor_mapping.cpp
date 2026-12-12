@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace esphome::mideai {
+namespace esphome::mideai_sensors {
 
 using mideai_protocol::ResponseType;
 using mideai_protocol::State;
@@ -101,11 +101,11 @@ float sensor_value(SensorType type, const State &state) {
       return state.outdoor_ambient_temperature;
     case SensorType::SENSOR_TYPE_DISCHARGE_TEMPERATURE:
       return state.discharge_pipe_temperature;
-    case SensorType::SENSOR_TYPE_INDOOR_FAN_SPEED:
+    case SensorType::SENSOR_TYPE_INDOOR_FAN_ACTUAL_SPEED:
       return state.indoor_fan_actual_speed;
     case SensorType::SENSOR_TYPE_INDOOR_FAN_TARGET_SPEED:
       return state.indoor_fan_target_speed;
-    case SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED:
+    case SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED:
       return state.outdoor_fan_actual_speed;
     case SensorType::SENSOR_TYPE_ENERGY:
       return state.total_energy;
@@ -144,4 +144,4 @@ bool sensor_updated_by(SensorType type, ResponseType response) {
   return (SENSORS[index].sources & response_bit(response)) != 0;
 }
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_sensors

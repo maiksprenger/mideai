@@ -22,23 +22,19 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ### Sensors
 
-`sensor: - platform: mideai` makes all of them available in Home Assistant, with default names. The technical
-ones start disabled there; enable the ones you want on the device page. Not every unit reports every value; a
+`mideai` creates all of them, with default names, with nothing to configure. The technical ones start disabled in
+Home Assistant; enable, rename or hide any of them on the device page. Not every unit reports every value; a
 value the unit does not report stays unknown. The ones from a group of data make `mideai` ask the unit for that
-group every 30 s.
+group every 30 s; a group the unit does not answer is no longer asked for after three tries, until the next
+start. Only the encoding of energy and power is set in the YAML, if the readings look wrong:
 
 ```yaml
-sensor:
-  - platform: mideai
-    outdoor_temperature:
-      name: Outside           # rename it, or change any other sensor option
-    compressor_frequency:
-      name: Compressor        # listed, so enabled from the start
-    humidity_setpoint: false  # leave it out
+mideai:
+  energy_format: binary  # bcd (the default), binary, mixed, binary_centi or bcd_energy_binary_power
 ```
 
-| Key | What | From | Enabled |
-| --- | ---- | ---- | ------- |
+| Sensor | What | From | Enabled |
+| ------ | ---- | ---- | ------- |
 | `indoor_temperature` | Room temperature at the indoor unit, in tenths | state | yes |
 | `outdoor_temperature` | Outdoor temperature, in tenths | state | yes |
 | `humidity_setpoint` | Target humidity | state | |
@@ -49,8 +45,8 @@ sensor:
 | `indoor_ambient_temperature`, `indoor_coil_temperature` | T1 and T2 | group 1 | |
 | `outdoor_coil_temperature`, `outdoor_ambient_temperature` | T3 and T4 | group 1 | |
 | `discharge_temperature` | Compressor discharge temperature (TP) | group 1 | |
-| `indoor_fan_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM | group 2 | |
-| `outdoor_fan_speed` | Outdoor fan speed, actual, in RPM | group 3 | |
+| `indoor_fan_actual_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM | group 2 | |
+| `outdoor_fan_actual_speed` | Outdoor fan speed, actual, in RPM | group 3 | |
 | `outdoor_fan_target_speed` | Outdoor fan speed, target, in RPM | group 5 | |
 | `energy`, `current_energy`, `power` | Total energy, energy of this run, power (`energy_format` picks the encoding) | group 4 | yes |
 | `indoor_humidity` | Room humidity, on units with a sensor | group 5 | |

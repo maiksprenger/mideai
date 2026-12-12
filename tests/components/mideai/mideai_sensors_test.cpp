@@ -1,15 +1,18 @@
 // The sensors: each is published when a response that carries its value comes in, and a sensor that needs a
 // group of data makes the hub ask for it. The mapping itself is tested in sensor_mapping_test.cpp.
 
-#include "../common.h"
+#include "common.h"
 
 #include <cmath>
 
-#include "esphome/components/mideai/sensor/mideai_sensor.h"
+#include "esphome/components/mideai_sensors/mideai_sensors.h"
 
-namespace esphome::mideai::testing {
+namespace esphome::mideai_sensors::testing {
 
 using ::testing::NiceMock;
+using mideai::testing::from_hex;
+using mideai::testing::MockUARTComponent;
+using mideai::testing::STATE_HEAT_22;
 
 // authors_comfee_unit's group 4, BCD: 2587.14 kWh in total, no power (own_captures.md)
 static constexpr const char *GROUP_4_COMFEE = "aa1fac00000000000303c1210144002587140000000000000000000000003117";
@@ -17,7 +20,7 @@ static constexpr const char *GROUP_4_COMFEE = "aa1fac00000000000303c121014400258
 static constexpr const char *GROUP_3_RUNNING = "aa20ac00000000000203c12101030000000000086300"
                                                "72b1b30041000000decf1a";
 
-class MideaiSensorTest : public ::testing::Test {
+class MideaiSensorsTest : public ::testing::Test {
  protected:
   void SetUp() override {
     this->hub_.set_uart_parent(&this->uart_);
@@ -66,8 +69,8 @@ class MideaiSensorTest : public ::testing::Test {
 
   uint32_t now_{5000};
   NiceMock<MockUARTComponent> uart_;
-  Mideai hub_;
-  MideaiSensor sensors_;
+  mideai::Mideai hub_;
+  MideaiSensors sensors_;
   sensor::Sensor indoor_;
   sensor::Sensor outdoor_;
   sensor::Sensor energy_;
@@ -75,7 +78,7 @@ class MideaiSensorTest : public ::testing::Test {
 };
 
 // The state's sensors are published with every state.
-TEST_F(MideaiSensorTest, StateSensors) {
+TEST_F(MideaiSensorsTest, StateSensors) {
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_TEMPERATURE, &this->outdoor_);
   this->setup_();
@@ -88,9 +91,9 @@ TEST_F(MideaiSensorTest, StateSensors) {
 }
 
 // A group sensor waits for its group: the state does not publish the default 0.
-TEST_F(MideaiSensorTest, GroupSensorsWaitForTheirGroup) {
+TEST_F(MideaiSensorsTest, GroupSensorsWaitForTheirGroup) {
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
-  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, &this->outdoor_fan_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED, &this->outdoor_fan_);
   this->setup_();
   this->unit_sends_(STATE_HEAT_22);
   EXPECT_FALSE(this->energy_.has_state());
@@ -105,7 +108,7 @@ TEST_F(MideaiSensorTest, GroupSensorsWaitForTheirGroup) {
 }
 
 // Sensors not configured are left alone, and no group is asked for without a sensor that needs it.
-TEST_F(MideaiSensorTest, NothingWithoutSensors) {
+TEST_F(MideaiSensorsTest, NothingWithoutSensors) {
   this->hub_.set_update_interval(60000);
   this->setup_();
   this->unit_sends_(STATE_HEAT_22);
@@ -116,11 +119,11 @@ TEST_F(MideaiSensorTest, NothingWithoutSensors) {
 
 // A sensor that needs a group makes the hub ask for it; the state's sensors add nothing. Nothing answers here,
 // so each state poll takes its retries; a long update_interval leaves room for the group polls.
-TEST_F(MideaiSensorTest, SensorsAskForTheirGroups) {
+TEST_F(MideaiSensorsTest, SensorsAskForTheirGroups) {
   this->hub_.set_update_interval(60000);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
-  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, &this->outdoor_fan_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED, &this->outdoor_fan_);
   this->setup_();
   this->unit_sends_(STATE_HEAT_22);
   this->run_for_(20000);
@@ -131,7 +134,7 @@ TEST_F(MideaiSensorTest, SensorsAskForTheirGroups) {
 }
 
 // energy_format picks how group 4 is read.
-TEST_F(MideaiSensorTest, EnergyFormat) {
+TEST_F(MideaiSensorsTest, EnergyFormat) {
   this->hub_.set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
   this->setup_();
@@ -141,11 +144,11 @@ TEST_F(MideaiSensorTest, EnergyFormat) {
 }
 
 // A sensor type out of range is ignored.
-TEST_F(MideaiSensorTest, UnknownTypeIgnored) {
+TEST_F(MideaiSensorsTest, UnknownTypeIgnored) {
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_COUNT, &this->indoor_);
   this->setup_();
   this->unit_sends_(STATE_HEAT_22);
   EXPECT_FALSE(this->indoor_.has_state());
 }
 
-}  // namespace esphome::mideai::testing
+}  // namespace esphome::mideai_sensors::testing

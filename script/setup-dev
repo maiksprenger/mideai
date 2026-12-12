@@ -23,9 +23,12 @@ uv pip install --python "$dev/venv/bin/python" -r "$dev/requirements.txt" -r "$d
 uv pip install --python "$dev/venv/bin/python" "gcovr==8.9"
 
 # Link our components and tests into the checkout at the paths they will have upstream.
-for component in mideai mideai_protocol mideai_link; do
+for component in mideai mideai_protocol mideai_link mideai_sensors; do
   ln -sfn "$root/esphome/components/$component" "$dev/esphome/components/$component"
-  ln -sfn "$root/tests/components/$component" "$dev/tests/components/$component"
+  # mideai_sensors has no tests of its own: they run with the hub's, which loads it
+  if [ -d "$root/tests/components/$component" ]; then
+    ln -sfn "$root/tests/components/$component" "$dev/tests/components/$component"
+  fi
 done
 # Our build tests include ESPHome's shared files by the path they will have upstream, which resolves through the
 # links above into this repository (gitignored)

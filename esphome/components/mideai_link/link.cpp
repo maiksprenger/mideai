@@ -17,8 +17,10 @@ void Link::start(uint32_t now) {
   this->step_ = Step::STEP_ELECTRONIC_ID;
   this->waiting_ = false;
   this->state_polled_ = false;
-  this->power_polled_ = false;
   this->groups_polled_ = 0;
+  this->dead_groups_ = 0;
+  for (uint8_t &failures : this->group_failures_)
+    failures = 0;
   this->follow_me_flag_sent_ = false;
   this->follow_me_confirmed_ = false;
   this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
@@ -125,25 +127,19 @@ bool Link::next_request_(uint32_t now, Request &request) {
     this->last_state_poll_at_ = now;
     return true;
   }
-  if (this->config_.poll_power &&
-      (!this->power_polled_ || passed_(now, this->last_power_poll_at_, this->config_.power_interval_ms))) {
-    mideai_protocol::GetGroupDataCommand command;
-    command.group = 4;
-    request.frame = command.to_frame(this->next_message_id());
-    this->power_polled_ = true;
-    this->last_power_poll_at_ = now;
-    return true;
-  }
+  // Group 4 (power) has its own switch and interval, the others share theirs; dead groups are skipped
+  const uint16_t groups = (this->config_.poll_groups | (this->config_.poll_power ? 1u << 4 : 0)) & ~this->dead_groups_;
   for (uint8_t group = 1; group < 16; group++) {
     const uint16_t bit = 1u << group;
-    if ((this->config_.poll_groups & bit) == 0)
+    if ((groups & bit) == 0)
       continue;
-    if ((this->groups_polled_ & bit) != 0 &&
-        !passed_(now, this->last_group_poll_at_[group], this->config_.group_interval_ms))
+    const uint32_t interval = group == 4 ? this->config_.power_interval_ms : this->config_.group_interval_ms;
+    if ((this->groups_polled_ & bit) != 0 && !passed_(now, this->last_group_poll_at_[group], interval))
       continue;
     mideai_protocol::GetGroupDataCommand command;
     command.group = group;
     request.frame = command.to_frame(this->next_message_id());
+    request.group = group;
     this->groups_polled_ |= bit;
     this->last_group_poll_at_[group] = now;
     return true;
@@ -184,6 +180,14 @@ void Link::finish_(RequestResult result, uint32_t reply_ms) {
       default:
         this->step_ = static_cast<Step>(static_cast<uint8_t>(this->step_) + 1);
         break;
+    }
+  }
+  const uint8_t group = this->current_.group;
+  if (group != 0) {
+    if (result == RequestResult::REQUEST_RESULT_ANSWERED) {
+      this->group_failures_[group] = 0;
+    } else if (++this->group_failures_[group] >= this->config_.dead_group_polls) {
+      this->dead_groups_ |= 1u << group;
     }
   }
   this->listener_->on_request_done(this->current_.frame, result, reply_ms);
@@ -269,6 +273,7 @@ bool Link::request(const Frame &frame, bool expects_answer) {
   request.frame = frame;
   request.expects_answer = expects_answer;
   request.purpose = Purpose::PURPOSE_USER;
+  request.group = 0;
   this->queue_count_++;
   return true;
 }

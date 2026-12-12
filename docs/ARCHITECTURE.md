@@ -69,7 +69,8 @@ behaves, not ported from another library. It comes in two parts (D-020):
   echoed back at once. The dongle asks for the electronic id; the unit does not.
 - Asks for the capabilities (and the second page if there is one), then polls the state every
   `update_interval`, each group of data a sensor needs (1, 2, 3, 4, 5, 7, 11) every 30 s, one at a time
-  beside the state poll, and any query an entity asks for.
+  beside the state poll, and any query an entity asks for. A group left unanswered three polls in a row is
+  not asked for again until the next start (`dead_group_polls`).
 - Parses the reports the unit sends unasked (0x04: A1, A2, A3, A5, A6) into the state.
 - Keeps the current `State`, `Capabilities` and appliance info and tells the entities what changed, by the
   type of response that came in.
@@ -104,22 +105,23 @@ by range, as units report speeds between midea's steps.
 **Tests:** C++ unit tests of the mapping and of the entity against the hub and a mock UART
 (`tests/components/mideai/climate/`), pytest tests of the YAML, and YAML build tests per platform.
 
-The sensors are one platform, `sensor: platform: mideai`, with a key per value: the state's (indoor and
-outdoor temperature, humidity setpoint, error code, the on and off timers), group 1's (compressor frequency,
-target frequency, current, voltage, T1 to T4, discharge temperature), group 2's and 3's (fan speeds), group
-4's (energy, energy of this run, power; `energy_format` picks the encoding), group 5's (indoor humidity,
-outdoor fan target, compressor run times), group 7's (outdoor unit power) and group 11's (louver angles).
-`sensor/sensor_mapping.h` says for each which field it shows, which responses carry it and which group it
-needs; a sensor makes the hub poll its group. All are created by default, the technical ones disabled in
-Home Assistant (`DEFAULTS` in `sensor/__init__.py`), and a key set to `false` leaves one out. A sensor is published only when a response that
-carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0. Tests as
-for the climate entity, in `tests/components/mideai/sensor/`.
+The sensors are created by the hub itself, with no YAML of their own (D-021): `mideai_sensors`, a component the
+hub loads, makes one sensor per value: the state's (indoor and outdoor temperature, humidity setpoint, error
+code, the on and off timers), group 1's (compressor frequency, target frequency, current, voltage, T1 to T4,
+discharge temperature), group 2's and 3's (fan speeds), group 4's (energy, energy of this run, power;
+`energy_format` on the hub picks the encoding), group 5's (indoor humidity, outdoor fan target, compressor run
+times), group 7's (outdoor unit power) and group 11's (louver angles). The technical ones start disabled in Home
+Assistant (`DEFAULTS` in `mideai_sensors/__init__.py`). `sensor_mapping.h` says for each which field it shows,
+which responses carry it and which group it needs; every sensor makes the hub poll its group, and the link
+stops asking for a group the unit leaves unanswered three polls in a row. A sensor is published only when a
+response that carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0.
+Tests with the shell's, in `tests/components/mideai/`, since the hub loads them.
 
 ## 4. Configuration layer
 
 **What it is:** the Python side: the YAML schema, validation, and the code generation that creates and wires
-up the C++ objects. A `mideai:` hub holds the UART and the device options; the climate entity and the sensors
-are platforms that point at it with `mideai_id` (D-006, D-018).
+up the C++ objects. A `mideai:` hub holds the UART and the device options and creates the sensors; the climate
+entity is a platform that points at it with `mideai_id` (D-006, D-018, D-021).
 
 **Tests:** YAML `validate.*.yaml` tests.
 
@@ -131,7 +133,7 @@ esphome/components/
   mideai_link/          2. Device: the core, without ESPHome
   mideai/               2. Device: the shell, files directly in this folder
     climate/            3. and 4. Climate entity: C++ and its Python schema
-    sensor/             3. and 4. Sensors, likewise
+  mideai_sensors/       3. and 4. Sensors, created by the hub
 tests/components/
   mideai_protocol/      protocol unit tests
   mideai_link/          device core unit tests

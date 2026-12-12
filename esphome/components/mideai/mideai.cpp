@@ -113,16 +113,29 @@ bool Mideai::set_state(const mideai_protocol::SetStateCommand &command) {
 void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link::RequestResult result,
                              uint32_t reply_ms) {
   const uint8_t type = request.size > 9 ? request.data[9] : 0;
+  // A group poll: a query with body 41 21 01 4n
+  const bool group_query = request.size > 13 && type == 0x03 && request.data[10] == 0x41 && request.data[11] == 0x21 &&
+                           request.data[12] == 0x01 && (request.data[13] & 0xF0) == 0x40;
+  const uint8_t group = group_query ? request.data[13] & 0x0F : 0;
   switch (result) {
     case mideai_link::RequestResult::REQUEST_RESULT_ANSWERED:
       ESP_LOGV(TAG, "Frame type %02X answered in %" PRIu32 " ms", type, reply_ms);
       break;
     case mideai_link::RequestResult::REQUEST_RESULT_GIVEN_UP:
-      ESP_LOGW(TAG, "Frame type %02X: no answer after %u attempts", type, this->config_.num_attempts);
+      if (group != 0) {
+        // Units answer only some groups: expected, and dealt with below
+        ESP_LOGD(TAG, "Group %u: no answer after %u attempts", group, this->config_.num_attempts);
+      } else {
+        ESP_LOGW(TAG, "Frame type %02X: no answer after %u attempts", type, this->config_.num_attempts);
+      }
       break;
     case mideai_link::RequestResult::REQUEST_RESULT_SENT:
       break;
   }
+  const uint16_t dead = this->link_.dead_groups();
+  if (group != 0 && (dead & (1u << group)) != 0 && (this->dead_groups_logged_ & (1u << group)) == 0)
+    ESP_LOGI(TAG, "Group %u: not answered, no longer asked for until the next start", group);
+  this->dead_groups_logged_ = dead;
 }
 
 }  // namespace esphome::mideai

@@ -1,13 +1,12 @@
-# The sensors (layer 3): one platform with a key per value the unit reports (sensor_mapping.h). All are created
-# by default, the technical ones disabled in Home Assistant; a key set to false leaves its sensor out. A sensor
-# that needs a group of data makes the hub ask for that group every 30 s.
+# The sensors (layer 3): every value the unit reports (sensor_mapping.h), created by the mideai hub with no YAML
+# of their own. The technical ones start disabled in Home Assistant. Every group of data is polled every 30 s;
+# the link stops asking for a group the unit does not answer. Loaded by mideai.
 import esphome.codegen as cg
 from esphome.components import sensor
 import esphome.config_validation as cv
 from esphome.const import (
     CONF_DISABLED_BY_DEFAULT,
     CONF_ENERGY,
-    CONF_ID,
     CONF_NAME,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_POWER,
@@ -39,16 +38,17 @@ from esphome.const import (
     UNIT_WATT,
 )
 
-from .. import CONF_MIDEAI_ID, Mideai, mideai_ns
-
+CODEOWNERS = ["@maiksprenger"]
+DOMAIN = "mideai_sensors"
 DEPENDENCIES = ["mideai"]
+AUTO_LOAD = ["sensor"]
 
 CONF_ENERGY_FORMAT = "energy_format"
+CONF_MIDEAI_SENSORS = "mideai_sensors"
 
-MideaiSensor = mideai_ns.class_(
-    "MideaiSensor", cg.Component, cg.Parented.template(Mideai)
-)
-SensorType = mideai_ns.enum("SensorType", is_class=True)
+mideai_sensors_ns = cg.esphome_ns.namespace("mideai_sensors")
+MideaiSensors = mideai_sensors_ns.class_("MideaiSensors", cg.Component)
+SensorType = mideai_sensors_ns.enum("SensorType", is_class=True)
 
 PowerFormat = cg.esphome_ns.namespace("mideai_protocol").enum(
     "PowerFormat", is_class=True
@@ -176,12 +176,18 @@ SENSORS = {
         _diagnostic(UNIT_CELSIUS, DEVICE_CLASS_TEMPERATURE),
     ),
     # Group 2 and 3
-    "indoor_fan_speed": (SensorType.SENSOR_TYPE_INDOOR_FAN_SPEED, _fan_speed()),
+    "indoor_fan_actual_speed": (
+        SensorType.SENSOR_TYPE_INDOOR_FAN_ACTUAL_SPEED,
+        _fan_speed(),
+    ),
     "indoor_fan_target_speed": (
         SensorType.SENSOR_TYPE_INDOOR_FAN_TARGET_SPEED,
         _fan_speed(),
     ),
-    "outdoor_fan_speed": (SensorType.SENSOR_TYPE_OUTDOOR_FAN_SPEED, _fan_speed()),
+    "outdoor_fan_actual_speed": (
+        SensorType.SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED,
+        _fan_speed(),
+    ),
     # Group 4
     CONF_ENERGY: (
         SensorType.SENSOR_TYPE_ENERGY,
@@ -254,9 +260,8 @@ SENSORS = {
     ),
 }
 
-# key: (default name, enabled in Home Assistant by default). Every sensor is created unless set to false; the
-# technical ones start disabled, and Home Assistant shows them once enabled. They are polled either way, so an
-# enabled one has a value at once.
+# key: (default name, enabled in Home Assistant by default). The technical ones start disabled; Home Assistant
+# shows them once enabled. They are polled either way, so an enabled one has a value within 30 s.
 DEFAULTS = {
     "indoor_temperature": ("Indoor temperature", True),
     CONF_OUTDOOR_TEMPERATURE: ("Outdoor temperature", True),
@@ -273,9 +278,9 @@ DEFAULTS = {
     "outdoor_coil_temperature": ("Outdoor coil temperature", False),
     "outdoor_ambient_temperature": ("Outdoor ambient temperature", False),
     "discharge_temperature": ("Discharge temperature", False),
-    "indoor_fan_speed": ("Indoor fan speed", False),
+    "indoor_fan_actual_speed": ("Indoor fan actual speed", False),
     "indoor_fan_target_speed": ("Indoor fan target speed", False),
-    "outdoor_fan_speed": ("Outdoor fan speed", False),
+    "outdoor_fan_actual_speed": ("Outdoor fan actual speed", False),
     CONF_ENERGY: ("Energy", True),
     "current_energy": ("Energy this run", True),
     CONF_POWER: ("Power", True),
@@ -294,44 +299,41 @@ def _default(key):
     return {CONF_NAME: name, CONF_DISABLED_BY_DEFAULT: not enabled}
 
 
-def _sensor_or_false(schema):
-    """A sensor's options, or false to leave it out."""
-
-    def validator(value):
-        if value is False:
-            return False
-        return schema(value)
-
-    return validator
+# The sensors, all with their defaults. The hub validates this with an empty dict: users configure none.
+def _no_user_config(value):
+    if value:
+        raise cv.Invalid(
+            "mideai creates its sensors itself; rename or disable them in Home Assistant"
+        )
+    return value
 
 
-CONFIG_SCHEMA = (
+SENSORS_SCHEMA = cv.All(
+    _no_user_config,
     cv.Schema(
         {
-            cv.GenerateID(): cv.declare_id(MideaiSensor),
-            cv.GenerateID(CONF_MIDEAI_ID): cv.use_id(Mideai),
-            # How the unit encodes energy and power (group 4); not set reads it as BCD
-            cv.Optional(CONF_ENERGY_FORMAT): cv.enum(ENERGY_FORMATS, upper=True),
-        }
-    )
-    .extend(
-        {
-            cv.Optional(key, default=_default(key)): _sensor_or_false(schema)
+            cv.Optional(key, default=_default(key)): schema
             for key, (_, schema) in SENSORS.items()
         }
-    )
-    .extend(cv.COMPONENT_SCHEMA)
+    ),
 )
 
+# For the hub's schema
+HUB_SCHEMA = {
+    cv.GenerateID(CONF_MIDEAI_SENSORS): cv.declare_id(MideaiSensors),
+    # How the unit encodes energy and power (group 4); not set reads it as BCD
+    cv.Optional(CONF_ENERGY_FORMAT): cv.enum(ENERGY_FORMATS, upper=True),
+    cv.Optional("sensors", default={}): SENSORS_SCHEMA,
+}
 
-async def to_code(config):
-    var = cg.new_Pvariable(config[CONF_ID])
-    await cg.register_component(var, config)
-    await cg.register_parented(var, config[CONF_MIDEAI_ID])
-    hub = await cg.get_variable(config[CONF_MIDEAI_ID])
+
+async def to_code_for_hub(hub, config):
+    """Creates every sensor for the hub `hub` from the hub's validated `config`."""
+    var = cg.new_Pvariable(config[CONF_MIDEAI_SENSORS])
+    await cg.register_component(var, {})
+    cg.add(var.set_parent(hub))
     if CONF_ENERGY_FORMAT in config:
         cg.add(hub.set_power_format(config[CONF_ENERGY_FORMAT]))
     for key, (sensor_type, _) in SENSORS.items():
-        if config[key] is not False:
-            sens = await sensor.new_sensor(config[key])
-            cg.add(var.set_sensor(sensor_type, sens))
+        sens = await sensor.new_sensor(config["sensors"][key])
+        cg.add(var.set_sensor(sensor_type, sens))

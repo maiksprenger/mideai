@@ -9,9 +9,9 @@
 #include "esphome/core/helpers.h"
 #include "sensor_mapping.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_sensors {
 
-class MideaiSensor : public Component, public Parented<Mideai> {
+class MideaiSensors : public Component, public Parented<mideai::Mideai> {
  public:
   void setup() override;
   void dump_config() override;
@@ -25,4 +25,4 @@ class MideaiSensor : public Component, public Parented<Mideai> {
   sensor::Sensor *sensors_[static_cast<size_t>(SensorType::SENSOR_TYPE_COUNT)]{};
 };
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_sensors

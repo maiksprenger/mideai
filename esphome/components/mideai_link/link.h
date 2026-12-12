@@ -67,9 +67,12 @@ struct LinkConfig {
   uint32_t power_interval_ms{30000};
   bool poll_power{false};
   // The other groups to ask for, bit n for group n (1, 2, 3, 5, 7, 11; group 4 is poll_power), each every
-  // group_interval, one at a time beside the state poll. For the sensors that need them.
+  // group_interval, one at a time beside the state poll. For the sensors.
   uint16_t poll_groups{0};
   uint32_t group_interval_ms{30000};
+  // A group the unit has not answered this many polls in a row (each with every attempt) is dead: it is not
+  // asked for again until the next start. Units answer only some groups.
+  uint8_t dead_group_polls{3};
   // How often the follow me temperature is resent unchanged, and a follow me the unit did not take is tried
   // again (C-22). Midea's wall controller resends about every 3 minutes; units drop follow me after about 7
   // without one.
@@ -156,6 +159,8 @@ class Link {
   bool state_known() const { return this->state_known_; }
   // True once the start-up is done and polling has begun.
   bool started() const;
+  // The groups the unit did not answer dead_group_polls times in a row, bit n for group n; cleared by start()
+  uint16_t dead_groups() const { return this->dead_groups_; }
   // True while a request waits for its answer.
   bool busy() const;
 
@@ -180,6 +185,8 @@ class Link {
     Frame frame{};
     bool expects_answer{true};
     Purpose purpose{Purpose::PURPOSE_USER};
+    // The group a group poll asks for, 0 for any other request
+    uint8_t group{0};
   };
 
   // The next request due, if any: the user's first, then the start-up, then polling.
@@ -230,13 +237,14 @@ class Link {
   bool running_{false};
   Step step_{Step::STEP_IDLE};
   uint32_t last_state_poll_at_{0};
-  uint32_t last_power_poll_at_{0};
-  // When each group in poll_groups was last asked for, by group number, and which were asked since start
+  // When each group polled was last asked for, by group number, and which were asked since start
   uint32_t last_group_poll_at_[16]{};
   uint16_t groups_polled_{0};
+  // Group polls given up in a row, by group number, and the groups found dead since start
+  uint8_t group_failures_[16]{};
+  uint16_t dead_groups_{0};
   uint32_t last_network_status_at_{0};
   bool state_polled_{false};
-  bool power_polled_{false};
 
   uint8_t message_id_{0};
 

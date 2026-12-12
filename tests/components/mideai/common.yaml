@@ -17,6 +17,7 @@ mideai:
   update_interval: 1s
   log_frames: true
   start_on_boot: false
+  energy_format: bcd
 
 climate:
   - platform: mideai
@@ -33,62 +34,3 @@ climate:
 sensor:
   - platform: template
     id: room_temperature
-  - platform: mideai
-    mideai_id: mideai_hub
-    energy_format: bcd
-    indoor_temperature:
-      name: Indoor temperature
-    outdoor_temperature:
-      name: Outdoor temperature
-    humidity_setpoint:
-      name: Humidity setpoint
-    error_code:
-      name: Error code
-    power_on_timer:
-      name: Power on timer
-    power_off_timer:
-      name: Power off timer
-    compressor_frequency:
-      name: Compressor frequency
-    compressor_target_frequency:
-      name: Compressor target frequency
-    compressor_current:
-      name: Compressor current
-    compressor_voltage:
-      name: Compressor voltage
-    indoor_ambient_temperature:
-      name: T1
-    indoor_coil_temperature:
-      name: T2
-    outdoor_coil_temperature:
-      name: T3
-    outdoor_ambient_temperature:
-      name: T4
-    discharge_temperature:
-      name: Discharge temperature
-    indoor_fan_speed:
-      name: Indoor fan speed
-    indoor_fan_target_speed:
-      name: Indoor fan target speed
-    outdoor_fan_speed:
-      name: Outdoor fan speed
-    energy:
-      name: Energy
-    current_energy:
-      name: Energy this run
-    power:
-      name: Power
-    indoor_humidity:
-      name: Indoor humidity
-    outdoor_fan_target_speed:
-      name: Outdoor fan target speed
-    compressor_runtime:
-      name: Compressor runtime
-    compressor_hours:
-      name: Compressor hours
-    outdoor_unit_power:
-      name: Outdoor unit power
-    horizontal_louver_angle:
-      name: Horizontal louver angle
-    vertical_louver_angle:
-      name: Vertical louver angle

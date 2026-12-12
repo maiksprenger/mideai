@@ -382,3 +382,21 @@ entity, then the first flash on authors_first_dimstal_unit.
 **The network status gets no answer to wait for**, as the electronic id query: authors_first_dimstal_unit never answered it in
 two days of logs (`own_captures.md`). The unit's network status query (0x63) is answered with the network status
 data in a frame of type 0x63, as the original module (C-16, C-17) and midea-uart do.
+
+## D-021: Every sensor, created by the hub; dead groups are dropped
+
+`mideai:` creates every sensor itself (`mideai_sensors`); there is no `sensor: platform: mideai` and no sensor
+key in the YAML. The everyday sensors start enabled in Home Assistant, the technical ones disabled; users
+rename, enable and disable them there. Every group a sensor needs is polled every 30 s. A group the unit leaves
+unanswered `dead_group_polls` (3) polls in a row, each with every attempt, is not asked for again until the next
+start, and the shell logs it once.
+
+**Why:** whether an entity is enabled lives only in Home Assistant's entity registry; the device is never told
+and keeps sending every state. So the firmware cannot poll only what is shown, and configuring sensors in the
+YAML would only add a second place to decide what Home Assistant already decides. Polling every group costs
+about 6 frames every 30 s; a group the unit does not answer costs 3 attempts of a timeout each, which is why it
+is dropped. Which groups a unit answers is not in the capabilities, so it is found out by asking.
+
+**What it costs:** RAM for 28 sensors on every unit, about 2 to 3 KB (an ESP8266 build stays near 40 %), and
+sensors that stay unknown on units without the value. `midea` lists each sensor in the YAML; this is one of the
+places where `mideai`'s YAML differs.

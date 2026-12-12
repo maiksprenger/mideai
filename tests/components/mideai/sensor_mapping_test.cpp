@@ -4,9 +4,9 @@
 
 #include <cmath>
 
-#include "esphome/components/mideai/sensor/sensor_mapping.h"
+#include "esphome/components/mideai_sensors/sensor_mapping.h"
 
-namespace esphome::mideai::testing {
+namespace esphome::mideai_sensors::testing {
 
 using mideai_protocol::ResponseType;
 using mideai_protocol::State;
@@ -22,8 +22,8 @@ TEST(SensorMappingTest, Groups) {
   EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_POWER_OFF_TIMER), 0);
   EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_COMPRESSOR_FREQUENCY), 1);
   EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_DISCHARGE_TEMPERATURE), 1);
-  EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_INDOOR_FAN_SPEED), 2);
-  EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED), 3);
+  EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_INDOOR_FAN_ACTUAL_SPEED), 2);
+  EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED), 3);
   EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_ENERGY), 4);
   EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_POWER), 4);
   EXPECT_EQ(sensor_group(SensorType::SENSOR_TYPE_INDOOR_HUMIDITY), 5);
@@ -55,7 +55,7 @@ TEST(SensorMappingTest, EachSensorHasItsSource) {
 
 // A group sensor is not published from the state, where its field is only the default.
 TEST(SensorMappingTest, GroupSensorsIgnoreTheState) {
-  EXPECT_FALSE(sensor_updated_by(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, ResponseType::RESPONSE_TYPE_STATE));
+  EXPECT_FALSE(sensor_updated_by(SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED, ResponseType::RESPONSE_TYPE_STATE));
   EXPECT_FALSE(sensor_updated_by(SensorType::SENSOR_TYPE_ENERGY, ResponseType::RESPONSE_TYPE_STATE));
   EXPECT_FALSE(sensor_updated_by(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, ResponseType::RESPONSE_TYPE_GROUP_1));
 }
@@ -124,9 +124,9 @@ TEST(SensorMappingTest, Values) {
       {SensorType::SENSOR_TYPE_OUTDOOR_COIL_TEMPERATURE, -6.5f},
       {SensorType::SENSOR_TYPE_OUTDOOR_AMBIENT_TEMPERATURE, -2.0f},
       {SensorType::SENSOR_TYPE_DISCHARGE_TEMPERATURE, 71},
-      {SensorType::SENSOR_TYPE_INDOOR_FAN_SPEED, 800},
+      {SensorType::SENSOR_TYPE_INDOOR_FAN_ACTUAL_SPEED, 800},
       {SensorType::SENSOR_TYPE_INDOOR_FAN_TARGET_SPEED, 880},
-      {SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, 792},
+      {SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED, 792},
       {SensorType::SENSOR_TYPE_ENERGY, 2587.14f},
       {SensorType::SENSOR_TYPE_CURRENT_ENERGY, 1.25f},
       {SensorType::SENSOR_TYPE_POWER, 612.5f},
@@ -154,9 +154,9 @@ TEST(SensorMappingTest, Unknown) {
   EXPECT_TRUE(std::isnan(sensor_value(SensorType::SENSOR_TYPE_COMPRESSOR_RUNTIME, state)));
   EXPECT_TRUE(std::isnan(sensor_value(SensorType::SENSOR_TYPE_COMPRESSOR_HOURS, state)));
   // A stopped fan, no timer and no error are real values
-  EXPECT_FLOAT_EQ(sensor_value(SensorType::SENSOR_TYPE_OUTDOOR_FAN_SPEED, state), 0);
+  EXPECT_FLOAT_EQ(sensor_value(SensorType::SENSOR_TYPE_OUTDOOR_FAN_ACTUAL_SPEED, state), 0);
   EXPECT_FLOAT_EQ(sensor_value(SensorType::SENSOR_TYPE_POWER_ON_TIMER, state), 0);
   EXPECT_FLOAT_EQ(sensor_value(SensorType::SENSOR_TYPE_ERROR_CODE, state), 0);
 }
 
-}  // namespace esphome::mideai::testing
+}  // namespace esphome::mideai_sensors::testing

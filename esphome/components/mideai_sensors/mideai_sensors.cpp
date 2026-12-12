@@ -1,16 +1,16 @@
-#include "mideai_sensor.h"
+#include "mideai_sensors.h"
 
 #include "esphome/core/log.h"
 
-namespace esphome::mideai {
+namespace esphome::mideai_sensors {
 
-static const char *const TAG = "mideai.sensor";
+static const char *const TAG = "mideai_sensors";
 
 using mideai_protocol::ResponseType;
 
 static constexpr size_t COUNT = static_cast<size_t>(SensorType::SENSOR_TYPE_COUNT);
 
-void MideaiSensor::set_sensor(SensorType type, sensor::Sensor *sensor) {
+void MideaiSensors::set_sensor(SensorType type, sensor::Sensor *sensor) {
   const auto index = static_cast<size_t>(type);
   if (index >= COUNT)
     return;
@@ -21,17 +21,17 @@ void MideaiSensor::set_sensor(SensorType type, sensor::Sensor *sensor) {
     this->parent_->add_poll_group(group);
 }
 
-void MideaiSensor::setup() {
+void MideaiSensors::setup() {
   this->parent_->add_on_response_callback([this](ResponseType type) { this->on_response_(type); });
 }
 
-void MideaiSensor::dump_config() {
+void MideaiSensors::dump_config() {
   ESP_LOGCONFIG(TAG, "Midea sensors:");
   for (sensor::Sensor *sensor : this->sensors_)
     LOG_SENSOR("  ", "Sensor", sensor);
 }
 
-void MideaiSensor::on_response_(ResponseType type) {
+void MideaiSensors::on_response_(ResponseType type) {
   const mideai_protocol::State &state = this->parent_->link().state();
   for (size_t i = 0; i < COUNT; i++) {
     sensor::Sensor *sensor = this->sensors_[i];
@@ -41,4 +41,4 @@ void MideaiSensor::on_response_(ResponseType type) {
   }
 }
 
-}  // namespace esphome::mideai
+}  // namespace esphome::mideai_sensors

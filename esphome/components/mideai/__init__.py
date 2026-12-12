@@ -1,7 +1,7 @@
 # The device layer's ESPHome shell (D-020): the hub that owns the UART and drives mideai_link (D-018).
 from esphome import automation
 import esphome.codegen as cg
-from esphome.components import uart
+from esphome.components import mideai_sensors, uart
 import esphome.config_validation as cv
 from esphome.const import (
     CONF_DATA,
@@ -14,7 +14,7 @@ from esphome.const import (
 CODEOWNERS = ["@maiksprenger"]
 DOMAIN = "mideai"
 DEPENDENCIES = ["uart"]
-AUTO_LOAD = ["mideai_protocol", "mideai_link"]
+AUTO_LOAD = ["mideai_protocol", "mideai_link", "sensor", "mideai_sensors"]
 
 CONF_FRAME_GAP = "frame_gap"
 CONF_LOG_FRAMES = "log_frames"
@@ -50,6 +50,8 @@ CONFIG_SCHEMA = (
             cv.Optional(CONF_START_ON_BOOT, default=True): cv.boolean,
         }
     )
+    # Every sensor, created here (mideai_sensors), and energy_format
+    .extend(mideai_sensors.HUB_SCHEMA)
     .extend(cv.COMPONENT_SCHEMA)
     .extend(uart.UART_DEVICE_SCHEMA)
 )
@@ -73,6 +75,7 @@ async def to_code(config):
         cg.add(var.set_log_frames(True))
     if not config[CONF_START_ON_BOOT]:
         cg.add(var.set_start_on_boot(False))
+    await mideai_sensors.to_code_for_hub(var, config)
 
 
 def _raw_action_schema():

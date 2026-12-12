@@ -70,6 +70,8 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   mideai_link::Link link_{this};
   bool log_frames_{false};
   bool start_on_boot_{true};
+  // The dead groups already logged
+  uint16_t dead_groups_logged_{0};
   CallbackManager<void(mideai_protocol::ResponseType)> response_callbacks_;
 };
 

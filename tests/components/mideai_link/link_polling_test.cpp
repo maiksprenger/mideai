@@ -2,6 +2,7 @@
 // network status every 2 minutes (D-018).
 
 #include <algorithm>
+#include <cstdint>
 
 #include "link_test_helpers.h"
 
@@ -186,6 +187,93 @@ TEST_P(LinkPollingTest, GroupAnswersAreReported) {
   const auto &responses = this->listener_.responses;
   EXPECT_NE(std::find(responses.begin(), responses.end(), ResponseType::RESPONSE_TYPE_GROUP_2), responses.end());
   EXPECT_NE(std::find(responses.begin(), responses.end(), ResponseType::RESPONSE_TYPE_GROUP_7), responses.end());
+}
+
+// A unit like authors_first_dimstal_unit that does not answer the groups in `silent`, or answers them only once
+// `answer_after` of their frames have gone unanswered.
+class LinkDeadGroupTest : public LinkPollingTest {
+ protected:
+  void unit_without_groups_(uint16_t silent, size_t answer_after = SIZE_MAX) {
+    this->unit_answers(
+        [this, silent, answer_after](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+          const std::string what = describe(frame);
+          if (what.rfind("group ", 0) == 0) {
+            const uint8_t group = frame[13] & 0x0F;
+            if ((silent & (1u << group)) != 0 && this->unanswered_[group]++ < answer_after)
+              return std::nullopt;
+            return group == 4 ? authors_first_dimstal_unit::group_4() : group_answer(0x40 | group);
+          }
+          if (what == "rac serial")
+            return rac_serial_answer();
+          if (what == "appliance info")
+            return authors_first_dimstal_unit::appliance_info();
+          if (what == "capabilities")
+            return authors_first_dimstal_unit::capabilities();
+          if (what == "capabilities 2")
+            return authors_first_dimstal_unit::capabilities_2();
+          if (what == "state")
+            return authors_first_dimstal_unit::state();
+          return std::nullopt;
+        });
+  }
+  size_t unanswered_[16]{};
+};
+MIDEAI_LINK_TEST_SUITE(LinkDeadGroupTest);
+
+// A group the unit never answers is given up after three polls, each with every attempt; the others go on.
+TEST_P(LinkDeadGroupTest, DeadGroupIsDropped) {
+  this->config_.poll_groups = (1u << 1) | (1u << 7);
+  this->unit_without_groups_(1u << 7);
+  this->start();
+  this->run_until(300000);
+  EXPECT_EQ(this->times_of("group 7").size(), 9u);
+  EXPECT_GE(this->times_of("group 1").size(), 9u);
+  EXPECT_EQ(this->link().dead_groups(), 1u << 7);
+}
+
+// Only failures in a row count: a group that answers in between stays.
+TEST_P(LinkDeadGroupTest, AnAnswerResetsTheCount) {
+  this->config_.poll_groups = 1u << 7;
+  // Two whole polls (three attempts each) unanswered, then answered
+  this->unit_without_groups_(1u << 7, 6);
+  this->start();
+  this->run_until(300000);
+  EXPECT_EQ(this->link().dead_groups(), 0u);
+  EXPECT_GE(this->times_of("group 7").size(), 12u);
+}
+
+// The power group can be dead too.
+TEST_P(LinkDeadGroupTest, PowerGroupCanBeDead) {
+  this->config_.poll_power = true;
+  this->unit_without_groups_(1u << 4);
+  this->start();
+  this->run_until(300000);
+  EXPECT_EQ(this->times_of("group 4").size(), 9u);
+  EXPECT_EQ(this->link().dead_groups(), 1u << 4);
+}
+
+// dead_group_polls is a setting.
+TEST_P(LinkDeadGroupTest, DeadGroupPollsIsASetting) {
+  this->config_.poll_groups = 1u << 11;
+  this->config_.dead_group_polls = 1;
+  this->unit_without_groups_(1u << 11);
+  this->start();
+  this->run_until(300000);
+  EXPECT_EQ(this->times_of("group 11").size(), 3u);
+  EXPECT_EQ(this->link().dead_groups(), 1u << 11);
+}
+
+// Starting again asks for dead groups again.
+TEST_P(LinkDeadGroupTest, StartClearsDeadGroups) {
+  this->config_.poll_groups = 1u << 2;
+  this->unit_without_groups_(1u << 2);
+  this->start();
+  this->run_until(200000);
+  ASSERT_EQ(this->link().dead_groups(), 1u << 2);
+  this->link().start(this->now_);
+  EXPECT_EQ(this->link().dead_groups(), 0u);
+  this->run_until(400000);
+  EXPECT_EQ(this->times_of("group 2").size(), 18u);
 }
 
 }  // namespace esphome::mideai_link::testing
