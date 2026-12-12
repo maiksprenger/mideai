@@ -21,6 +21,9 @@ void Link::start(uint32_t now) {
   this->dead_groups_ = 0;
   for (uint8_t &failures : this->group_failures_)
     failures = 0;
+  this->properties_polled_ = false;
+  this->properties_failures_ = 0;
+  this->properties_dead_ = false;
   this->follow_me_flag_sent_ = false;
   this->follow_me_confirmed_ = false;
   this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
@@ -144,6 +147,14 @@ bool Link::next_request_(uint32_t now, Request &request) {
     this->last_group_poll_at_[group] = now;
     return true;
   }
+  if (this->config_.poll_properties.count != 0 && !this->properties_dead_ &&
+      (!this->properties_polled_ || passed_(now, this->last_properties_poll_at_, this->config_.group_interval_ms))) {
+    request.frame = this->config_.poll_properties.to_frame(this->next_message_id());
+    request.properties = true;
+    this->properties_polled_ = true;
+    this->last_properties_poll_at_ = now;
+    return true;
+  }
   return false;
 }
 
@@ -188,6 +199,13 @@ void Link::finish_(RequestResult result, uint32_t reply_ms) {
       this->group_failures_[group] = 0;
     } else if (++this->group_failures_[group] >= this->config_.dead_group_polls) {
       this->dead_groups_ |= 1u << group;
+    }
+  }
+  if (this->current_.properties) {
+    if (result == RequestResult::REQUEST_RESULT_ANSWERED) {
+      this->properties_failures_ = 0;
+    } else if (++this->properties_failures_ >= this->config_.dead_group_polls) {
+      this->properties_dead_ = true;
     }
   }
   this->listener_->on_request_done(this->current_.frame, result, reply_ms);
@@ -274,6 +292,7 @@ bool Link::request(const Frame &frame, bool expects_answer) {
   request.expects_answer = expects_answer;
   request.purpose = Purpose::PURPOSE_USER;
   request.group = 0;
+  request.properties = false;
   this->queue_count_++;
   return true;
 }

@@ -22,7 +22,8 @@ TEST(BinarySensorMappingTest, Groups) {
   EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_COUNT), 0);
 }
 
-// Every binary sensor is updated by the response of its group (the state for group 0), and by nothing unrelated.
+// Every binary sensor is updated by the response of its group (the state for group 0), or the properties response
+// for a property, and by nothing unrelated.
 TEST(BinarySensorMappingTest, EachBinarySensorHasItsSource) {
   const ResponseType group_response[] = {
       ResponseType::RESPONSE_TYPE_STATE,   ResponseType::RESPONSE_TYPE_GROUP_1, ResponseType::RESPONSE_TYPE_GROUP_2,
@@ -32,10 +33,14 @@ TEST(BinarySensorMappingTest, EachBinarySensorHasItsSource) {
     const auto type = static_cast<BinarySensorType>(i);
     const uint8_t group = binary_sensor_group(type);
     ASSERT_LT(group, sizeof(group_response) / sizeof(group_response[0])) << i;
-    EXPECT_TRUE(binary_sensor_updated_by(type, group_response[group])) << i;
+    const bool property = binary_sensor_property(type) != 0;
+    EXPECT_TRUE(
+        binary_sensor_updated_by(type, property ? ResponseType::RESPONSE_TYPE_PROPERTIES : group_response[group]))
+        << i;
     EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_CAPABILITIES)) << i;
     EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_OTHER)) << i;
-    EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_PROPERTIES)) << i;
+    if (!property)
+      EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_PROPERTIES)) << i;
     EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_SENSOR_REPORT)) << i;
   }
   EXPECT_FALSE(binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_COUNT, ResponseType::RESPONSE_TYPE_STATE));
@@ -74,6 +79,7 @@ TEST(BinarySensorMappingTest, Values) {
       {BinarySensorType::BINARY_SENSOR_TYPE_COMPRESSOR_RUNNING, [](State &s) { s.compressor_frequency = 26; }},
       {BinarySensorType::BINARY_SENSOR_TYPE_WATER_PUMP, [](State &s) { s.water_pump_running = true; }},
       {BinarySensorType::BINARY_SENSOR_TYPE_DEFROST, [](State &s) { s.defrost = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_SELF_CLEAN, [](State &s) { s.self_clean = true; }},
   };
   ASSERT_EQ(sizeof(cases) / sizeof(cases[0]), COUNT);
   for (const auto &[type, set] : cases) {
@@ -85,6 +91,26 @@ TEST(BinarySensorMappingTest, Values) {
           << static_cast<int>(type) << " " << static_cast<int>(other);
   }
   EXPECT_FALSE(binary_sensor_value(BinarySensorType::BINARY_SENSOR_TYPE_COUNT, State{}));
+}
+
+// Self clean is a property: polled with the properties query, published from its answer and the set properties
+// acknowledgement (both RESPONSE_TYPE_PROPERTIES), not from the state. No other binary sensor names a property.
+TEST(BinarySensorMappingTest, SelfCleanIsAProperty) {
+  const auto self_clean = BinarySensorType::BINARY_SENSOR_TYPE_SELF_CLEAN;
+  EXPECT_EQ(binary_sensor_property(self_clean), 0x0039);
+  EXPECT_EQ(binary_sensor_group(self_clean), 0);
+  EXPECT_TRUE(binary_sensor_updated_by(self_clean, ResponseType::RESPONSE_TYPE_PROPERTIES));
+  EXPECT_FALSE(binary_sensor_updated_by(self_clean, ResponseType::RESPONSE_TYPE_STATE));
+  State state;
+  EXPECT_FALSE(binary_sensor_value(self_clean, state));
+  state.self_clean = true;
+  EXPECT_TRUE(binary_sensor_value(self_clean, state));
+  for (size_t i = 0; i < COUNT; i++) {
+    const auto type = static_cast<BinarySensorType>(i);
+    if (type != self_clean)
+      EXPECT_EQ(binary_sensor_property(type), 0) << i;
+  }
+  EXPECT_EQ(binary_sensor_property(BinarySensorType::BINARY_SENSOR_TYPE_COUNT), 0);
 }
 
 }  // namespace esphome::mideai_binary_sensors::testing

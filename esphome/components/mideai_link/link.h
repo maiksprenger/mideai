@@ -70,8 +70,12 @@ struct LinkConfig {
   // group_interval, one at a time beside the state poll. For the sensors.
   uint16_t poll_groups{0};
   uint32_t group_interval_ms{30000};
+  // The properties to ask for with one properties query (0xB1), every group_interval beside the state poll. For
+  // the binary sensors (self clean). None: no query.
+  mideai_protocol::GetPropertiesCommand poll_properties{};
   // A group the unit has not answered this many polls in a row (each with every attempt) is dead: it is not
-  // asked for again until the next start. Units answer only some groups.
+  // asked for again until the next start. Units answer only some groups. The properties query is dropped the same
+  // way.
   uint8_t dead_group_polls{3};
   // How often the follow me temperature is resent unchanged, and a follow me the unit did not take is tried
   // again (C-22). Midea's wall controller resends about every 3 minutes; units drop follow me after about 7
@@ -161,6 +165,8 @@ class Link {
   bool started() const;
   // The groups the unit did not answer dead_group_polls times in a row, bit n for group n; cleared by start()
   uint16_t dead_groups() const { return this->dead_groups_; }
+  // The properties query went unanswered dead_group_polls times in a row; cleared by start()
+  bool properties_dead() const { return this->properties_dead_; }
   // True while a request waits for its answer.
   bool busy() const;
 
@@ -187,6 +193,8 @@ class Link {
     Purpose purpose{Purpose::PURPOSE_USER};
     // The group a group poll asks for, 0 for any other request
     uint8_t group{0};
+    // The properties poll
+    bool properties{false};
   };
 
   // The next request due, if any: the user's first, then the start-up, then polling.
@@ -243,6 +251,11 @@ class Link {
   // Group polls given up in a row, by group number, and the groups found dead since start
   uint8_t group_failures_[16]{};
   uint16_t dead_groups_{0};
+  // The same for the properties query
+  uint32_t last_properties_poll_at_{0};
+  bool properties_polled_{false};
+  uint8_t properties_failures_{0};
+  bool properties_dead_{false};
   uint32_t last_network_status_at_{0};
   bool state_polled_{false};
 

@@ -1,0 +1,101 @@
+// The properties poll (0xB1): the properties asked for, every group_interval beside the state poll, dropped as a
+// dead group is when the unit never answers it.
+
+#include <cstdint>
+
+#include "link_test_helpers.h"
+
+namespace esphome::mideai_link::testing {
+
+using mideai_protocol::PropertyId;
+
+// A properties answer: self clean, as the unit reports it, with result 0
+inline std::vector<uint8_t> self_clean_answer(bool on) {
+  std::vector<uint8_t> payload = {0xB1, 0x01, 0x39, 0x00, 0x00, 0x01, static_cast<uint8_t>(on ? 0x01 : 0x00)};
+  payload.push_back(0);  // message id
+  payload.push_back(crc8(payload.data(), payload.size()));
+  return unit_frame(FrameType::FRAME_TYPE_QUERY, payload);
+}
+
+class LinkPropertiesTest : public LinkTest {
+ protected:
+  void SetUp() override {
+    LinkTest::SetUp();
+    this->config_.poll_properties.add(PropertyId::PROPERTY_ID_SELF_CLEAN);
+  }
+
+  // authors_first_dimstal_unit, answering the properties query unless `silent`
+  void unit_(bool silent, bool self_clean = false) {
+    this->unit_answers([silent, self_clean](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+      const std::string what = describe(frame);
+      if (what == "type 03 b1")
+        return silent ? std::nullopt : std::optional<std::vector<uint8_t>>(self_clean_answer(self_clean));
+      if (what == "rac serial")
+        return rac_serial_answer();
+      if (what == "appliance info")
+        return authors_first_dimstal_unit::appliance_info();
+      if (what == "capabilities")
+        return authors_first_dimstal_unit::capabilities();
+      if (what == "capabilities 2")
+        return authors_first_dimstal_unit::capabilities_2();
+      if (what == "state")
+        return authors_first_dimstal_unit::state();
+      return std::nullopt;
+    });
+  }
+};
+MIDEAI_LINK_TEST_SUITE(LinkPropertiesTest);
+
+// The properties are asked for once polling begins, then every 30 s, and the answer fills the state.
+TEST_P(LinkPropertiesTest, PolledEvery30Seconds) {
+  this->unit_(false, true);
+  this->start();
+  this->run_until(100000);
+  const std::vector<uint32_t> times = this->times_of("type 03 b1");
+  ASSERT_GE(times.size(), 3u);
+  for (size_t i = 1; i < times.size(); i++) {
+    EXPECT_GE(times[i] - times[i - 1], 30000u);
+    EXPECT_LT(times[i] - times[i - 1], 31000u);
+  }
+  EXPECT_TRUE(this->link().state().self_clean);
+  EXPECT_FALSE(this->link().properties_dead());
+}
+
+// The query asks for exactly the properties set: b1, the count, then each id little endian.
+TEST_P(LinkPropertiesTest, AsksForWhatIsSet) {
+  this->unit_(false);
+  this->start();
+  this->run_until(20000);
+  bool found = false;
+  for (const Written &w : this->listener_.written) {
+    if (describe(w.bytes) != "type 03 b1")
+      continue;
+    found = true;
+    EXPECT_EQ(w.bytes[11], 0x01);
+    EXPECT_EQ(w.bytes[12], 0x39);
+    EXPECT_EQ(w.bytes[13], 0x00);
+  }
+  EXPECT_TRUE(found);
+}
+
+// Nothing set, no query.
+TEST_P(LinkPropertiesTest, NoneSetNoQuery) {
+  this->config_.poll_properties = {};
+  this->unit_(false);
+  this->start();
+  this->run_until(100000);
+  EXPECT_TRUE(this->times_of("type 03 b1").empty());
+}
+
+// A query the unit never answers is given up after three polls, each with every attempt, until the next start.
+TEST_P(LinkPropertiesTest, UnansweredIsDropped) {
+  this->unit_(true);
+  this->start();
+  this->run_until(300000);
+  EXPECT_EQ(this->times_of("type 03 b1").size(), 9u);
+  EXPECT_TRUE(this->link().properties_dead());
+  this->link().start(this->now_);
+  EXPECT_FALSE(this->link().properties_dead());
+}
+
+}  // namespace esphome::mideai_link::testing

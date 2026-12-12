@@ -50,9 +50,15 @@ tests first, and its tests fail until it is implemented (D-020).
   to 15) stepped once a minute with group 5's runtime byte, and bytes 5 and 6 went down from `4e 19` to `44 36`
   in two days: not an energy counter. Idea: no group 4 when 0x0216 is 0 (authors_comfee_unit reports 1 and
   has a real counter). Open: the louver angles (group 11 byte 12 `f0`).
-- Sensors and binary sensors from the properties (swing angles, fresh air, iECO, breezeless, self clean), the
-  sub-protocol (fresh filter, humidify) and PMV need queries the link does not send yet. Smart eye comes only in
-  unrequested reports. Find out what the dry flag (state byte 9, bit 2, the `dry_clean` binary sensor) does.
+- Clarify smart dry against dry. `State::smart_dry` is set when state byte 19 (the target humidity in dry and
+  smart dry mode, as Midea's Lua) is not 0, so it is a dehumidifying mode with a target, not a flag of its own.
+  The drying of the indoor coil after switching off, with the fan running on, may be the dry flag (state byte 9,
+  bit 2, midea-lan's `dry`, the `dry_clean` binary sensor). Check on a unit: switch coil drying on and off with
+  the remote or the app and watch the flag, and whether the indoor fan runs on after switching off. Then name the
+  binary sensor after what it is, and consider a switch (set state has the same bit).
+- More from the properties (swing angles, fresh air, iECO, breezeless): the link polls them since self clean, so
+  a flag is one line in `binary_sensor_mapping.cpp`. The sub-protocol (fresh filter, humidify) and PMV need
+  queries the link does not send yet. Smart eye comes only in unrequested reports.
 - Check that a mode change and switching on with the remote keep follow me on (C-22). From Home Assistant
   they do (own_captures.md, 2026-12-12).
 - Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no
@@ -95,7 +101,12 @@ tests first, and its tests fail until it is implemented (D-020).
 
 - Stretch goal: Make Wi-Fi display and Wi-Fi display behavior available as entity.
 
-- Try to add self clean.
+- Run the self clean test on authors_first_dimstal_unit (on a mild day: it stops the heating for up to an hour):
+  flash, check the `self_clean` binary sensor reads off, press "Start self clean" with `log_frames`, and note what
+  the state shows while it runs (mode, power, the climate entity), how long it runs, whether the unit takes it
+  while on or only while off, and how to stop it (set state off, or 0x0039 = 0). Keep the frames as tests.
+- Later: try self clean on a unit whose capabilities do not list it (authors_comfee_unit lists no 0x0039).
+  `mideai` sends it only when the capabilities list it; if such units take it anyway, offer it there too.
 
 ## Announce
 

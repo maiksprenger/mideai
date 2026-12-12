@@ -69,7 +69,8 @@ behaves, not ported from another library. It comes in two parts (D-020):
   echoed back at once. The dongle asks for the electronic id; the unit does not.
 - Asks for the capabilities (and the second page if there is one), then polls the state every
   `update_interval`, each group of data a sensor needs (1, 2, 3, 4, 5, 7, 11) every 30 s, one at a time
-  beside the state poll, and any query an entity asks for. A group left unanswered three polls in a row is
+  beside the state poll, the properties a binary sensor needs (self clean) in one properties query every 30 s,
+  and any query an entity asks for. A group, or the properties query, left unanswered three polls in a row is
   not asked for again until the next start (`dead_group_polls`).
 - Parses the reports the unit sends unasked (0x04: A1, A2, A3, A5, A6) into the state.
 - Keeps the current `State`, `Capabilities` and appliance info and tells the entities what changed, by the
@@ -120,16 +121,21 @@ and only when the value changed, since the state comes every second.
 The binary sensors are made the same way (D-021): `mideai_binary_sensors`, also loaded by the hub, makes one
 binary sensor per flag the climate entity does not show already: the state's (error, filter alerts, display,
 follow me, Fahrenheit, auxiliary heat, purifier, power saving, natural wind, dry clean, comfort mode), group 1's
-(compressor running, from the frequency), group 2's (water pump) and group 5's (defrosting).
-`binary_sensor_mapping.h` says for each which flag it shows, which responses carry it and which group it needs.
+(compressor running, from the frequency), group 2's (water pump), group 5's (defrosting) and the properties'
+(self clean). `binary_sensor_mapping.h` says for each which flag it shows, which responses carry it and which
+group or property it needs.
 A binary sensor sends only what changed by itself, so it is handed every response that carries its flag.
+
+The buttons are made the same way: `mideai_buttons` makes one per action. The only one so far starts self clean:
+the hub sends set properties with self clean (0x0039) on, as midea-lan and msmart-ng do, only when the
+capabilities list it, and the self clean binary sensor shows whether it runs.
 Tests with the shell's, in `tests/components/mideai/`, since the hub loads them.
 
 ## 4. Configuration layer
 
 **What it is:** the Python side: the YAML schema, validation, and the code generation that creates and wires
-up the C++ objects. A `mideai:` hub holds the UART and the device options and creates the sensors and binary
-sensors; the climate
+up the C++ objects. A `mideai:` hub holds the UART and the device options and creates the sensors, binary
+sensors and buttons; the climate
 entity is a platform that points at it with `mideai_id` (D-006, D-018, D-021).
 
 **Tests:** YAML `validate.*.yaml` tests.
@@ -144,6 +150,7 @@ esphome/components/
     climate/            3. and 4. Climate entity: C++ and its Python schema
   mideai_sensors/       3. and 4. Sensors, created by the hub
   mideai_binary_sensors/ 3. and 4. Binary sensors, created by the hub
+  mideai_buttons/       3. and 4. Buttons, created by the hub
 tests/components/
   mideai_protocol/      protocol unit tests
   mideai_link/          device core unit tests

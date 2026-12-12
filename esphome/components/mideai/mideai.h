@@ -28,6 +28,8 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   void set_poll_power(bool poll_power);
   // Asks for this group of data every 30 s (group 4 is the power poll), for the sensors that need it
   void add_poll_group(uint8_t group);
+  // Asks for this property every 30 s, in one properties query with the others, for the binary sensors
+  void add_poll_property(mideai_protocol::PropertyId id);
   // How the unit encodes energy and power in group 4; unknown reads both (response.h)
   void set_power_format(mideai_protocol::PowerFormat format) { this->config_.parse_options.power_format = format; }
   void set_log_frames(bool log_frames);
@@ -50,6 +52,9 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   // Set state, with the next message id, as a request: it waits for its answer and goes ahead of polling. While
   // follow me is wanted it carries the flag, so a change of mode does not end it. False when the queue is full.
   bool set_state(const mideai_protocol::SetStateCommand &command);
+  // Starts the unit's self clean (property 0x0039 set to 1). Only on a unit whose capabilities list it, so not
+  // before they are known. False, with a warning, when it is not sent.
+  bool start_self_clean();
   // The entities hear here what a frame from the unit changed; the shell does not know them (D-020).
   void add_on_response_callback(std::function<void(mideai_protocol::ResponseType)> &&callback) {
     this->response_callbacks_.add(std::move(callback));
@@ -72,6 +77,7 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   bool start_on_boot_{true};
   // The dead groups already logged
   uint16_t dead_groups_logged_{0};
+  bool properties_dead_logged_{false};
   CallbackManager<void(mideai_protocol::ResponseType)> response_callbacks_;
 };
 

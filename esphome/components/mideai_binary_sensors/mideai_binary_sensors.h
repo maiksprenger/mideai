@@ -17,7 +17,7 @@ class MideaiBinarySensors : public Component, public Parented<mideai::Mideai> {
   void setup() override;
   void dump_config() override;
 
-  // Call after set_parent: a binary sensor that needs a group of data makes the hub ask for it.
+  // Call after set_parent: a binary sensor that needs a group of data or a property makes the hub ask for it.
   void set_binary_sensor(BinarySensorType type, binary_sensor::BinarySensor *binary_sensor);
 
  protected:

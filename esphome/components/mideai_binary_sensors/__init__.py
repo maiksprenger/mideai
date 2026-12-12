@@ -1,4 +1,4 @@
-# The binary sensors (layer 3): every flag the unit reports that the climate entity does not show
+# The binary sensors (layer 3): every flag the unit reports that the climate entity does not show, and self clean
 # (binary_sensor_mapping.h), created by the mideai hub with no YAML of their own, as the sensors (D-021). The
 # technical ones start disabled in Home Assistant. Loaded by mideai.
 import esphome.codegen as cg
@@ -112,6 +112,13 @@ BINARY_SENSORS = {
         BinarySensorType.BINARY_SENSOR_TYPE_DEFROST,
         binary_sensor.binary_sensor_schema(icon="mdi:snowflake-melt"),
     ),
+    # Properties
+    "self_clean": (
+        BinarySensorType.BINARY_SENSOR_TYPE_SELF_CLEAN,
+        binary_sensor.binary_sensor_schema(
+            icon="mdi:broom", device_class=DEVICE_CLASS_RUNNING
+        ),
+    ),
 }
 
 # key: (default name, enabled in Home Assistant by default). They are polled either way, so an enabled one has a
@@ -133,6 +140,7 @@ DEFAULTS = {
     "compressor_running": ("Compressor running", True),
     "water_pump": ("Water pump", False),
     "defrost": ("Defrosting", True),
+    "self_clean": ("Self clean", True),
 }
 
 

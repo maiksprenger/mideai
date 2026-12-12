@@ -14,6 +14,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - native and modern ESPhome component
 - iECO support
 - all sensor data available (see below)
+- Self clean: start it from Home Assistant with a button, and see when it runs
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
 
 ### Sensors
@@ -62,6 +63,13 @@ On or off: the flags the unit reports that the climate entity does not show alre
 | `compressor_running` | The compressor runs (its frequency is not 0) |
 | `water_pump` | The condensate pump runs |
 | `defrost` | The outdoor unit is defrosting |
+| `self_clean` | Self clean runs (asked for every 30 s) |
+
+### Buttons
+
+| Button | What |
+| ------ | ---- |
+| `self_clean` | Starts self clean, on units whose capabilities list it (otherwise a warning in the log) |
 
 ## Using it
 
@@ -131,7 +139,7 @@ to capture the frames, and [docs/devices.md](docs/devices.md) lists units that a
 
 ## Development
 
-Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity, the sensors and the binary sensors pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 
+Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity, the sensors, binary sensors and buttons pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 

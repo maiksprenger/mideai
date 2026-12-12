@@ -13,8 +13,8 @@ namespace esphome::mideai_binary_sensors {
 
 // The flags the climate entity does not show already (power, turbo, eco, sleep and freeze protection are its
 // mode and presets), from the responses the link receives. Left out: smart dry (the humidity setpoint, a
-// sensor), smart eye (only in unrequested reports) and the flags of the properties and the sub-protocol, which
-// the link does not query.
+// sensor), smart eye (only in unrequested reports) and the flags of the sub-protocol, which the link does not
+// query. Of the properties, only self clean so far.
 enum class BinarySensorType : uint8_t {
   // The state, polled every update_interval
   BINARY_SENSOR_TYPE_ERROR = 0,  // the error code is not 0
@@ -36,13 +36,17 @@ enum class BinarySensorType : uint8_t {
   BINARY_SENSOR_TYPE_WATER_PUMP,
   // Group 5
   BINARY_SENSOR_TYPE_DEFROST,
+  // Properties: self clean (0x0039) runs
+  BINARY_SENSOR_TYPE_SELF_CLEAN,
   BINARY_SENSOR_TYPE_COUNT,
 };
 
 // The value to publish.
 bool binary_sensor_value(BinarySensorType type, const mideai_protocol::State &state);
-// The group of data to ask for, 0 for the state, which is polled anyway.
+// The group of data to ask for, 0 for the state, which is polled anyway, and for a property.
 uint8_t binary_sensor_group(BinarySensorType type);
+// The property to ask for (a mideai_protocol::PropertyId), 0 for none.
+uint16_t binary_sensor_property(BinarySensorType type);
 // Whether a response of this type carries the flag: only then is it published, so a flag the unit never sent is
 // unknown, not off.
 bool binary_sensor_updated_by(BinarySensorType type, mideai_protocol::ResponseType response);

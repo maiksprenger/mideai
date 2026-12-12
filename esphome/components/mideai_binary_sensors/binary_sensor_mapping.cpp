@@ -1,5 +1,7 @@
 #include "binary_sensor_mapping.h"
 
+#include "esphome/components/mideai_protocol/command.h"
+
 namespace esphome::mideai_binary_sensors {
 
 using mideai_protocol::ResponseType;
@@ -14,30 +16,35 @@ static constexpr uint32_t FROM_GROUP_1_OR_REPORT =
     response_bit(ResponseType::RESPONSE_TYPE_GROUP_1) | response_bit(ResponseType::RESPONSE_TYPE_OUTDOOR_UNIT_REPORT);
 static constexpr uint32_t FROM_GROUP_2 = response_bit(ResponseType::RESPONSE_TYPE_GROUP_2);
 static constexpr uint32_t FROM_GROUP_5 = response_bit(ResponseType::RESPONSE_TYPE_GROUP_5);
+// The properties response, and the acknowledgement of set properties, which the parser reports as the same
+static constexpr uint32_t FROM_PROPERTIES = response_bit(ResponseType::RESPONSE_TYPE_PROPERTIES);
+static constexpr auto SELF_CLEAN = static_cast<uint16_t>(mideai_protocol::PropertyId::PROPERTY_ID_SELF_CLEAN);
 
 struct BinarySensorInfo {
   uint8_t group;
   uint32_t sources;
+  uint16_t property{0};
 };
 
 // By BinarySensorType
 static constexpr BinarySensorInfo BINARY_SENSORS[] = {
-    {0, FROM_STATE},              // error
-    {0, FROM_STATE},              // filter alert
-    {0, FROM_STATE},              // fresh air filter alert
-    {0, FROM_STATE},              // display
-    {0, FROM_STATE},              // follow me
-    {0, FROM_STATE},              // fahrenheit
-    {0, FROM_STATE},              // aux heat
-    {0, FROM_STATE},              // aux heat only
-    {0, FROM_STATE},              // purifier
-    {0, FROM_STATE},              // power saving
-    {0, FROM_STATE},              // natural wind
-    {0, FROM_STATE},              // dry clean
-    {0, FROM_STATE},              // comfort mode
-    {1, FROM_GROUP_1_OR_REPORT},  // compressor running
-    {2, FROM_GROUP_2},            // water pump
-    {5, FROM_GROUP_5},            // defrost
+    {0, FROM_STATE},                   // error
+    {0, FROM_STATE},                   // filter alert
+    {0, FROM_STATE},                   // fresh air filter alert
+    {0, FROM_STATE},                   // display
+    {0, FROM_STATE},                   // follow me
+    {0, FROM_STATE},                   // fahrenheit
+    {0, FROM_STATE},                   // aux heat
+    {0, FROM_STATE},                   // aux heat only
+    {0, FROM_STATE},                   // purifier
+    {0, FROM_STATE},                   // power saving
+    {0, FROM_STATE},                   // natural wind
+    {0, FROM_STATE},                   // dry clean
+    {0, FROM_STATE},                   // comfort mode
+    {1, FROM_GROUP_1_OR_REPORT},       // compressor running
+    {2, FROM_GROUP_2},                 // water pump
+    {5, FROM_GROUP_5},                 // defrost
+    {0, FROM_PROPERTIES, SELF_CLEAN},  // self clean
 };
 static_assert(sizeof(BINARY_SENSORS) / sizeof(BINARY_SENSORS[0]) ==
                   static_cast<size_t>(BinarySensorType::BINARY_SENSOR_TYPE_COUNT),
@@ -77,6 +84,8 @@ bool binary_sensor_value(BinarySensorType type, const State &state) {
       return state.water_pump_running;
     case BinarySensorType::BINARY_SENSOR_TYPE_DEFROST:
       return state.defrost;
+    case BinarySensorType::BINARY_SENSOR_TYPE_SELF_CLEAN:
+      return state.self_clean;
     default:
       return false;
   }
@@ -85,6 +94,11 @@ bool binary_sensor_value(BinarySensorType type, const State &state) {
 uint8_t binary_sensor_group(BinarySensorType type) {
   const auto index = static_cast<size_t>(type);
   return index < static_cast<size_t>(BinarySensorType::BINARY_SENSOR_TYPE_COUNT) ? BINARY_SENSORS[index].group : 0;
+}
+
+uint16_t binary_sensor_property(BinarySensorType type) {
+  const auto index = static_cast<size_t>(type);
+  return index < static_cast<size_t>(BinarySensorType::BINARY_SENSOR_TYPE_COUNT) ? BINARY_SENSORS[index].property : 0;
 }
 
 bool binary_sensor_updated_by(BinarySensorType type, ResponseType response) {

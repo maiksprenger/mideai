@@ -17,8 +17,13 @@ void MideaiBinarySensors::set_binary_sensor(BinarySensorType type, binary_sensor
   this->binary_sensors_[index] = binary_sensor;
   // Before the hub's setup, which hands its config to the link: the generated code sets the parent first
   const uint8_t group = binary_sensor_group(type);
-  if (group != 0 && this->parent_ != nullptr)
+  const uint16_t property = binary_sensor_property(type);
+  if (this->parent_ == nullptr)
+    return;
+  if (group != 0)
     this->parent_->add_poll_group(group);
+  if (property != 0)
+    this->parent_->add_poll_property(static_cast<mideai_protocol::PropertyId>(property));
 }
 
 void MideaiBinarySensors::setup() {

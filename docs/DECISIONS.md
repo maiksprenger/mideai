@@ -351,8 +351,8 @@ branch the compiler adds that no input can take, and listed in review. There are
 compile time).
 
 **What is measured:** each component with its own tests. The hub's run (`mideai`) also measures the climate
-platform (`mideai/climate/`), the sensors (`mideai_sensors/`) and the binary sensors (`mideai_binary_sensors/`),
-whose tests run with it (`MEASURED` in
+platform (`mideai/climate/`), the sensors (`mideai_sensors/`), the binary sensors (`mideai_binary_sensors/`) and
+the buttons (`mideai_buttons/`), whose tests run with it (`MEASURED` in
 `script/coverage.py`).
 
 
@@ -393,8 +393,8 @@ data in a frame of type 0x63, as the original module (C-16, C-17) and midea-uart
 
 ## D-021: Every sensor, created by the hub; dead groups are dropped
 
-`mideai:` creates every sensor and binary sensor itself (`mideai_sensors`, `mideai_binary_sensors`); there is no
-`sensor: platform: mideai` or `binary_sensor: platform: mideai`, and no sensor key in the YAML. The everyday sensors start enabled in Home Assistant, the technical ones disabled; users
+`mideai:` creates every sensor, binary sensor and button itself (`mideai_sensors`, `mideai_binary_sensors`,
+`mideai_buttons`); there is no `sensor: platform: mideai` or the like, and no key for them in the YAML. The everyday sensors start enabled in Home Assistant, the technical ones disabled; users
 rename, enable and disable them there. Every group a sensor needs is polled every 30 s. A group the unit leaves
 unanswered `dead_group_polls` (3) polls in a row, each with every attempt, is not asked for again until the next
 start, and the shell logs it once.
@@ -405,6 +405,6 @@ YAML would only add a second place to decide what Home Assistant already decides
 about 6 frames every 30 s; a group the unit does not answer costs 3 attempts of a timeout each, which is why it
 is dropped. Which groups a unit answers is not in the capabilities, so it is found out by asking.
 
-**What it costs:** RAM for 28 sensors and 16 binary sensors on every unit, about 2 to 3 KB (an ESP8266 build stays near 40 %), and
+**What it costs:** RAM for 28 sensors, 17 binary sensors and a button on every unit, about 2 to 3 KB (an ESP8266 build stays near 40 %), and
 sensors that stay unknown on units without the value. `midea` lists each sensor in the YAML; this is one of the
 places where `mideai`'s YAML differs.

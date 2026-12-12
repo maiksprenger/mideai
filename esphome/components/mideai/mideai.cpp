@@ -51,6 +51,8 @@ void Mideai::dump_config() {
                 YESNO(this->start_on_boot_));
   if (this->config_.poll_groups != 0)
     ESP_LOGCONFIG(TAG, "  Group polling: 0x%04X", this->config_.poll_groups);
+  if (this->config_.poll_properties.count != 0)
+    ESP_LOGCONFIG(TAG, "  Properties polled: %u", this->config_.poll_properties.count);
 }
 
 float Mideai::get_setup_priority() const { return setup_priority::DATA; }
@@ -66,6 +68,14 @@ void Mideai::add_poll_group(uint8_t group) {
   } else if (group > 0 && group < 16) {
     this->config_.poll_groups |= 1u << group;
   }
+}
+void Mideai::add_poll_property(mideai_protocol::PropertyId id) {
+  mideai_protocol::GetPropertiesCommand &properties = this->config_.poll_properties;
+  for (uint8_t i = 0; i < properties.count; i++) {
+    if (properties.properties[i] == id)
+      return;
+  }
+  properties.add(id);
 }
 void Mideai::set_log_frames(bool log_frames) { this->log_frames_ = log_frames; }
 void Mideai::set_start_on_boot(bool start_on_boot) { this->start_on_boot_ = start_on_boot; }
@@ -110,6 +120,21 @@ bool Mideai::set_state(const mideai_protocol::SetStateCommand &command) {
   return this->link_.request_set_state(command);
 }
 
+bool Mideai::start_self_clean() {
+  if (!this->link_.capabilities().self_clean) {
+    ESP_LOGW(TAG, "Self clean not started: the unit does not list it in its capabilities, or they are not known yet");
+    return false;
+  }
+  mideai_protocol::SetPropertiesCommand command;
+  command.add({mideai_protocol::PropertyId::PROPERTY_ID_SELF_CLEAN, 1});
+  if (!this->link_.request(command.to_frame(this->link_.next_message_id()))) {
+    ESP_LOGW(TAG, "Self clean not started: the request queue is full");
+    return false;
+  }
+  ESP_LOGI(TAG, "Starting self clean");
+  return true;
+}
+
 void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link::RequestResult result,
                              uint32_t reply_ms) {
   const uint8_t type = request.size > 9 ? request.data[9] : 0;
@@ -117,6 +142,8 @@ void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link:
   const bool group_query = request.size > 13 && type == 0x03 && request.data[10] == 0x41 && request.data[11] == 0x21 &&
                            request.data[12] == 0x01 && (request.data[13] & 0xF0) == 0x40;
   const uint8_t group = group_query ? request.data[13] & 0x0F : 0;
+  // The properties poll: a query with body b1 (a frame's buffer is always whole, so byte 10 can be read)
+  const bool properties_query = type == 0x03 && request.data[10] == 0xB1;
   // A frame sent without waiting for an answer (REQUEST_RESULT_SENT) is not logged
   if (result == mideai_link::RequestResult::REQUEST_RESULT_ANSWERED) {
     ESP_LOGV(TAG, "Frame type %02X answered in %" PRIu32 " ms", type, reply_ms);
@@ -124,6 +151,8 @@ void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link:
     if (group != 0) {
       // Units answer only some groups: expected, and dealt with below
       ESP_LOGD(TAG, "Group %u: no answer after %u attempts", group, this->config_.num_attempts);
+    } else if (properties_query) {
+      ESP_LOGD(TAG, "Properties: no answer after %u attempts", this->config_.num_attempts);
     } else {
       ESP_LOGW(TAG, "Frame type %02X: no answer after %u attempts", type, this->config_.num_attempts);
     }
@@ -132,6 +161,10 @@ void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link:
   if (group != 0 && (dead & (1u << group)) != 0 && (this->dead_groups_logged_ & (1u << group)) == 0)
     ESP_LOGI(TAG, "Group %u: not answered, no longer asked for until the next start", group);
   this->dead_groups_logged_ = dead;
+  const bool properties_dead = this->link_.properties_dead();
+  if (properties_dead && !this->properties_dead_logged_)
+    ESP_LOGI(TAG, "Properties: not answered, no longer asked for until the next start");
+  this->properties_dead_logged_ = properties_dead;
 }
 
 }  // namespace esphome::mideai
