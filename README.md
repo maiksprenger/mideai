@@ -20,6 +20,32 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
   . auto-off/-on timers set via remote (let me know if you want to also be able to set them)
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
 
+### Sensors
+
+Each is optional, under `sensor: platform: mideai`. Not every unit reports every value; a value the unit does not
+report stays unknown. The ones from a group of data make `mideai` ask the unit for that group every 30 s.
+
+| Key | What | From |
+| --- | ---- | ---- |
+| `indoor_temperature` | Room temperature at the indoor unit, in tenths | state |
+| `outdoor_temperature` | Outdoor temperature, in tenths | state |
+| `humidity_setpoint` | Target humidity | state |
+| `error_code` | The unit's error code | state |
+| `power_on_timer`, `power_off_timer` | Minutes left on the on and off timers, as set with the remote | state |
+| `compressor_frequency`, `compressor_target_frequency` | Compressor frequency, actual and target | group 1 |
+| `compressor_current`, `compressor_voltage` | Compressor current and voltage | group 1 |
+| `indoor_ambient_temperature`, `indoor_coil_temperature` | T1 and T2 | group 1 |
+| `outdoor_coil_temperature`, `outdoor_ambient_temperature` | T3 and T4 | group 1 |
+| `discharge_temperature` | Compressor discharge temperature (TP) | group 1 |
+| `indoor_fan_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM | group 2 |
+| `outdoor_fan_speed` | Outdoor fan speed, actual, in RPM | group 3 |
+| `outdoor_fan_target_speed` | Outdoor fan speed, target, in RPM | group 5 |
+| `energy`, `current_energy`, `power` | Total energy, energy of this run, power (`energy_format` picks the encoding) | group 4 |
+| `indoor_humidity` | Room humidity, on units with a sensor | group 5 |
+| `compressor_runtime`, `compressor_hours` | Compressor run time this run, and in total | group 5 |
+| `outdoor_unit_power` | Power of the outdoor unit | group 7 |
+| `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles | group 11 |
+
 ## Development
 
 Current state: early alpha, testing not yet possible. First flash succeeded, booted up fine. First draft of protocol layer is complete, with 400+ tests. The device layer's core and shell pass their tests; coverage of the device layer is not at 100% yet, so CI is red (D-019, D-020).

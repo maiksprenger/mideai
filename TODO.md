@@ -50,7 +50,6 @@ tests first, and its tests fail until it is implemented (D-020).
 - Sensors from the properties (swing angles, fresh air, iECO), the sub-protocol (fresh filter) and PMV need
   queries the link does not send yet; booleans (defrost, filter alert, water pump) belong in a binary_sensor
   platform.
-- Add the sensor platform to the YAML build tests (`tests/components/mideai/common.yaml`).
 - Check that a mode change and switching on with the remote keep follow me on (C-22). From Home Assistant
   they do (own_captures.md, 2026-12-12).
 - Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no
