@@ -163,6 +163,10 @@ SetStateCommand to_command(const State &state, const Change &change) {
       command.sleep = true;
     }
   }
+  // Some units report the power saving bit (byte 8, 0x08) with sleep. Sent back, it keeps the unit in sleep, so it
+  // goes when sleep does (dudanov/MideaUART#59).
+  if (state.sleep && !command.sleep)
+    command.power_saving = false;
   return command;
 }
 
