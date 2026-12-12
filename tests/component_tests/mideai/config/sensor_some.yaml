@@ -16,4 +16,9 @@ sensor:
   - platform: mideai
     id: ac_sensors
     outdoor_temperature:
-      name: Outdoor temperature
+      name: Outside
+    outdoor_fan_speed:
+      name: Outdoor fan
+    energy: false
+    power: false
+    current_energy: false

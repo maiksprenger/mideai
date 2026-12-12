@@ -1,11 +1,14 @@
-# The sensors (layer 3): one platform with a key per value the unit reports (sensor_mapping.h). A sensor that
-# needs a group of data makes the hub ask for that group every 30 s.
+# The sensors (layer 3): one platform with a key per value the unit reports (sensor_mapping.h). All are created
+# by default, the technical ones disabled in Home Assistant; a key set to false leaves its sensor out. A sensor
+# that needs a group of data makes the hub ask for that group every 30 s.
 import esphome.codegen as cg
 from esphome.components import sensor
 import esphome.config_validation as cv
 from esphome.const import (
+    CONF_DISABLED_BY_DEFAULT,
     CONF_ENERGY,
     CONF_ID,
+    CONF_NAME,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_POWER,
     DEVICE_CLASS_CURRENT,
@@ -107,7 +110,8 @@ def _diagnostic(unit, device_class=None, accuracy=0, icon=None):
     )
 
 
-# key: (SensorType, schema). The group each needs is in sensor_mapping.cpp; the C++ asks the hub for it.
+# key: (SensorType, schema). The group each needs is in sensor_mapping.cpp; the C++ asks the hub for it. The
+# default name and whether a sensor starts enabled in Home Assistant are in DEFAULTS below.
 SENSORS = {
     # The state, polled anyway
     "indoor_temperature": (SensorType.SENSOR_TYPE_INDOOR_TEMPERATURE, _temperature()),
@@ -250,6 +254,57 @@ SENSORS = {
     ),
 }
 
+# key: (default name, enabled in Home Assistant by default). Every sensor is created unless set to false; the
+# technical ones start disabled, and Home Assistant shows them once enabled. They are polled either way, so an
+# enabled one has a value at once.
+DEFAULTS = {
+    "indoor_temperature": ("Indoor temperature", True),
+    CONF_OUTDOOR_TEMPERATURE: ("Outdoor temperature", True),
+    "humidity_setpoint": ("Humidity setpoint", False),
+    "error_code": ("Error code", True),
+    "power_on_timer": ("Power on timer", True),
+    "power_off_timer": ("Power off timer", True),
+    "compressor_frequency": ("Compressor frequency", False),
+    "compressor_target_frequency": ("Compressor target frequency", False),
+    "compressor_current": ("Compressor current", False),
+    "compressor_voltage": ("Compressor voltage", False),
+    "indoor_ambient_temperature": ("Indoor ambient temperature", False),
+    "indoor_coil_temperature": ("Indoor coil temperature", False),
+    "outdoor_coil_temperature": ("Outdoor coil temperature", False),
+    "outdoor_ambient_temperature": ("Outdoor ambient temperature", False),
+    "discharge_temperature": ("Discharge temperature", False),
+    "indoor_fan_speed": ("Indoor fan speed", False),
+    "indoor_fan_target_speed": ("Indoor fan target speed", False),
+    "outdoor_fan_speed": ("Outdoor fan speed", False),
+    CONF_ENERGY: ("Energy", True),
+    "current_energy": ("Energy this run", True),
+    CONF_POWER: ("Power", True),
+    "indoor_humidity": ("Indoor humidity", False),
+    "outdoor_fan_target_speed": ("Outdoor fan target speed", False),
+    "compressor_runtime": ("Compressor runtime", False),
+    "compressor_hours": ("Compressor hours", False),
+    "outdoor_unit_power": ("Outdoor unit power", False),
+    "horizontal_louver_angle": ("Horizontal louver angle", False),
+    "vertical_louver_angle": ("Vertical louver angle", False),
+}
+
+
+def _default(key):
+    name, enabled = DEFAULTS[key]
+    return {CONF_NAME: name, CONF_DISABLED_BY_DEFAULT: not enabled}
+
+
+def _sensor_or_false(schema):
+    """A sensor's options, or false to leave it out."""
+
+    def validator(value):
+        if value is False:
+            return False
+        return schema(value)
+
+    return validator
+
+
 CONFIG_SCHEMA = (
     cv.Schema(
         {
@@ -259,7 +314,12 @@ CONFIG_SCHEMA = (
             cv.Optional(CONF_ENERGY_FORMAT): cv.enum(ENERGY_FORMATS, upper=True),
         }
     )
-    .extend({cv.Optional(key): schema for key, (_, schema) in SENSORS.items()})
+    .extend(
+        {
+            cv.Optional(key, default=_default(key)): _sensor_or_false(schema)
+            for key, (_, schema) in SENSORS.items()
+        }
+    )
     .extend(cv.COMPONENT_SCHEMA)
 )
 
@@ -272,6 +332,6 @@ async def to_code(config):
     if CONF_ENERGY_FORMAT in config:
         cg.add(hub.set_power_format(config[CONF_ENERGY_FORMAT]))
     for key, (sensor_type, _) in SENSORS.items():
-        if key in config:
+        if config[key] is not False:
             sens = await sensor.new_sensor(config[key])
             cg.add(var.set_sensor(sensor_type, sens))

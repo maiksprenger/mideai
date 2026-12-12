@@ -110,7 +110,8 @@ target frequency, current, voltage, T1 to T4, discharge temperature), group 2's 
 4's (energy, energy of this run, power; `energy_format` picks the encoding), group 5's (indoor humidity,
 outdoor fan target, compressor run times), group 7's (outdoor unit power) and group 11's (louver angles).
 `sensor/sensor_mapping.h` says for each which field it shows, which responses carry it and which group it
-needs; a configured sensor makes the hub poll its group. A sensor is published only when a response that
+needs; a sensor makes the hub poll its group. All are created by default, the technical ones disabled in
+Home Assistant (`DEFAULTS` in `sensor/__init__.py`), and a key set to `false` leaves one out. A sensor is published only when a response that
 carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0. Tests as
 for the climate entity, in `tests/components/mideai/sensor/`.
 

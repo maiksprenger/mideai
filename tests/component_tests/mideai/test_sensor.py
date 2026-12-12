@@ -6,25 +6,51 @@ from pathlib import Path
 from esphome.components.mideai import sensor as mideai_sensor
 
 
-def test_sensor_one(
+def test_sensor_defaults(
     generate_main: Callable[[str | Path], str],
     component_config_path: Callable[[str], Path],
 ) -> None:
-    """One sensor: the platform finds the only hub and sets that sensor only."""
-    main_cpp = generate_main(component_config_path("sensor_outdoor.yaml"))
+    """A bare platform creates every sensor with its default name; the technical ones start disabled."""
+    main_cpp = generate_main(component_config_path("sensor_defaults.yaml"))
 
     assert "new(ac_sensors) mideai::MideaiSensor();" in main_cpp
     assert "ac_sensors->set_parent(ac);" in main_cpp
-    assert (
-        "ac_sensors->set_sensor(mideai::SensorType::SENSOR_TYPE_OUTDOOR_TEMPERATURE,"
-        in main_cpp
-    )
-    assert main_cpp.count("ac_sensors->set_sensor(") == 1
+    assert main_cpp.count("ac_sensors->set_sensor(") == len(mideai_sensor.SENSORS)
+    for name, _ in mideai_sensor.DEFAULTS.values():
+        assert f'ESPHOME_PSTR("{name}")' in main_cpp
+    disabled = sum(1 for _, enabled in mideai_sensor.DEFAULTS.values() if not enabled)
+    assert main_cpp.count("disabled_by_default: true") == disabled
     assert "set_power_format" not in main_cpp
     # The parent is set before the sensors, which ask it for their groups
     assert main_cpp.index("ac_sensors->set_parent(ac);") < main_cpp.index(
         "ac_sensors->set_sensor("
     )
+
+
+def test_sensor_defaults_cover_every_key() -> None:
+    """Every sensor has a default name, and the everyday ones start enabled."""
+    assert set(mideai_sensor.DEFAULTS) == set(mideai_sensor.SENSORS)
+    for key in ("indoor_temperature", "outdoor_temperature", "energy", "power"):
+        assert mideai_sensor.DEFAULTS[key][1], key
+    for key in ("compressor_frequency", "outdoor_fan_speed", "indoor_coil_temperature"):
+        assert not mideai_sensor.DEFAULTS[key][1], key
+
+
+def test_sensor_some(
+    generate_main: Callable[[str | Path], str],
+    component_config_path: Callable[[str], Path],
+) -> None:
+    """A key renames its sensor, and enables it if it was technical; false leaves a sensor out."""
+    main_cpp = generate_main(component_config_path("sensor_some.yaml"))
+
+    assert main_cpp.count("ac_sensors->set_sensor(") == len(mideai_sensor.SENSORS) - 3
+    for left_out in ("ENERGY,", "POWER,", "CURRENT_ENERGY,"):
+        assert f"SensorType::SENSOR_TYPE_{left_out}" not in main_cpp
+    assert 'ESPHOME_PSTR("Outside")' in main_cpp
+    assert 'ESPHOME_PSTR("Outdoor fan")' in main_cpp
+    assert 'ESPHOME_PSTR("Outdoor temperature")' not in main_cpp
+    disabled = sum(1 for _, enabled in mideai_sensor.DEFAULTS.values() if not enabled)
+    assert main_cpp.count("disabled_by_default: true") == disabled - 1
 
 
 def test_sensor_all(
