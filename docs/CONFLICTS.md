@@ -363,8 +363,9 @@ hvacshark bus adapter send `00 00 00`.
 - Tested on authors_first_dimstal_unit, 2026-12-12 (own_captures.md). Switched on again from off, follow me
   stayed off until the next retry: set state with the flag only arms it, and the unit dropped it when off.
   So the temperature now follows every set state with the flag, the climate entity's too.
-- Range: the byte reaches -25 to 102 C (0xFF is no temperature). The author's units clamp what they use to
-  -9.5 to 69.5 C; authors_first_dimstal_unit's state showed -9.0 and 70.0 C when sent -20 and 99 C. `mideai` clamps to -20 to 99 C, leaving room for units that take more, and clamps
+- Range: the byte reaches -25 to 102 C (0xFF is no temperature). authors_first_dimstal_unit uses -9.5 to 70 C as
+  sent; above, it shows 70 C, and below, -9.0 C, not -9.5 C (2026-11-24 with the stock firmware, and
+  2026-12-12 with mideai, byte by byte at the edges). The same T * 2 + 50 in both, so no off-by-one. `mideai` clamps to -20 to 99 C, leaving room for units that take more, and clamps
   before rounding, so a huge value cannot overflow. NAN and infinity are no temperature: follow me ends, as
   when the sensor is unavailable.
 

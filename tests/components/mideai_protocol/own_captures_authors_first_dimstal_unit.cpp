@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <ostream>
+#include <utility>
 #include <vector>
 
 #include "esphome/components/mideai_protocol/command.h"
@@ -323,6 +324,24 @@ TEST(OwnCapturesAuthorsFirstDimstalUnitTest, TemperaturesInFahrenheit) {
     EXPECT_EQ(state.fahrenheit, from_hex(hex)[20] == 0x04) << hex;
     EXPECT_NEAR(state.indoor_temperature, 20.5f, 0.001f) << hex;
     EXPECT_NEAR(state.outdoor_temperature, 0.8f, 0.001f) << hex;
+  }
+}
+
+// C-22, C-01: the state's indoor temperature after follow me temperatures at the unit's limits, 2026-12-12.
+// -10 C (`1e`) is shown as -9.0 C; -9.5 C (`1f`) as byte 32 (-9.0) with tenths 5, so the tenths replace the
+// half degree below zero too; 70 C (`be`) as sent; 70.5 C (`bf`) as 70 C.
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeLimits) {
+  const std::pair<const char *, float> cases[] = {
+      {"aa23ac00000000000203c00185667f7f00008000002035090090000000000000008dc6c1", -9.0f},
+      {"aa23ac00000000000203c00185667f7f00008000002035090085000000000000009e057c", -9.5f},
+      {"aa23ac00000000000203c00185667f7f0000800000be3509008000000000000000a0a046", 70.0f},
+      {"aa23ac00000000000203c00185667f7f0000800000be3509008000000000000000a21cc8", 70.0f},
+  };
+  for (const auto &[hex, indoor] : cases) {
+    State state;
+    ASSERT_EQ(parse(hex, state).type, ResponseType::RESPONSE_TYPE_STATE) << hex;
+    EXPECT_TRUE(state.follow_me) << hex;
+    EXPECT_NEAR(state.indoor_temperature, indoor, 0.001f) << hex;
   }
 }
 

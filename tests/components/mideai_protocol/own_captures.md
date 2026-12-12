@@ -94,6 +94,9 @@ private LAN address in the network status frame, kept as captured.
   dropped it, and the flag and temperature sent again were ignored; switched on, follow me stayed off until
   the next retry 3 minutes later. Fixed with `Link::request_set_state`, which sends the temperature right
   after any set state with the flag: switched on again, follow me was on within a second.
+- 2026-12-12, for C-22 and C-01: follow me temperatures at the edges, sent with raw_query. -10 C (`1e`) was
+  shown as -9.0 C, -9.5 C (`1f`) as byte 32 (-9.0) with tenths 5, 70 C (`be`) as sent, 70.5 C (`bf`) as
+  70 C. So the tenths replace the half degree below zero too.
 
 ### `own_captures_authors_comfee_unit.cpp`
 
