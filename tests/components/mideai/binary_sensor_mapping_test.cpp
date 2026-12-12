@@ -1,0 +1,90 @@
+// The binary sensors' mapping: which flag, from which responses, and which group each needs.
+
+#include <gtest/gtest.h>
+
+#include "esphome/components/mideai_binary_sensors/binary_sensor_mapping.h"
+
+namespace esphome::mideai_binary_sensors::testing {
+
+using mideai_protocol::ResponseType;
+using mideai_protocol::State;
+
+static constexpr size_t COUNT = static_cast<size_t>(BinarySensorType::BINARY_SENSOR_TYPE_COUNT);
+
+// The state's flags need no extra poll; the others name their group.
+TEST(BinarySensorMappingTest, Groups) {
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_ERROR), 0);
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_FILTER_ALERT), 0);
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_COMFORT_MODE), 0);
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_COMPRESSOR_RUNNING), 1);
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_WATER_PUMP), 2);
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_DEFROST), 5);
+  EXPECT_EQ(binary_sensor_group(BinarySensorType::BINARY_SENSOR_TYPE_COUNT), 0);
+}
+
+// Every binary sensor is updated by the response of its group (the state for group 0), and by nothing unrelated.
+TEST(BinarySensorMappingTest, EachBinarySensorHasItsSource) {
+  const ResponseType group_response[] = {
+      ResponseType::RESPONSE_TYPE_STATE,   ResponseType::RESPONSE_TYPE_GROUP_1, ResponseType::RESPONSE_TYPE_GROUP_2,
+      ResponseType::RESPONSE_TYPE_GROUP_3, ResponseType::RESPONSE_TYPE_GROUP_4, ResponseType::RESPONSE_TYPE_GROUP_5,
+  };
+  for (size_t i = 0; i < COUNT; i++) {
+    const auto type = static_cast<BinarySensorType>(i);
+    const uint8_t group = binary_sensor_group(type);
+    ASSERT_LT(group, sizeof(group_response) / sizeof(group_response[0])) << i;
+    EXPECT_TRUE(binary_sensor_updated_by(type, group_response[group])) << i;
+    EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_CAPABILITIES)) << i;
+    EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_OTHER)) << i;
+    EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_PROPERTIES)) << i;
+    EXPECT_FALSE(binary_sensor_updated_by(type, ResponseType::RESPONSE_TYPE_SENSOR_REPORT)) << i;
+  }
+  EXPECT_FALSE(binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_COUNT, ResponseType::RESPONSE_TYPE_STATE));
+}
+
+// A group flag is not published from the state, where its field is only the default; the compressor frequency
+// also comes in the outdoor unit report.
+TEST(BinarySensorMappingTest, GroupFlagsIgnoreTheState) {
+  const auto state = ResponseType::RESPONSE_TYPE_STATE;
+  EXPECT_FALSE(binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_COMPRESSOR_RUNNING, state));
+  EXPECT_FALSE(binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_WATER_PUMP, state));
+  EXPECT_FALSE(binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_DEFROST, state));
+  EXPECT_FALSE(
+      binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_FILTER_ALERT, ResponseType::RESPONSE_TYPE_GROUP_1));
+  EXPECT_TRUE(binary_sensor_updated_by(BinarySensorType::BINARY_SENSOR_TYPE_COMPRESSOR_RUNNING,
+                                       ResponseType::RESPONSE_TYPE_OUTDOOR_UNIT_REPORT));
+}
+
+// Each binary sensor shows its own flag: off with a default state, and on with only its own field set.
+TEST(BinarySensorMappingTest, Values) {
+  using Setter = void (*)(State &);
+  const std::pair<BinarySensorType, Setter> cases[] = {
+      {BinarySensorType::BINARY_SENSOR_TYPE_ERROR, [](State &s) { s.error_code = 5; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_FILTER_ALERT, [](State &s) { s.filter_alert = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_FRESH_FILTER_ALERT, [](State &s) { s.fresh_filter_timeout = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_DISPLAY, [](State &s) { s.display_on = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_FOLLOW_ME, [](State &s) { s.follow_me = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_FAHRENHEIT, [](State &s) { s.fahrenheit = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT, [](State &s) { s.aux_heat = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT_ONLY, [](State &s) { s.independent_aux_heat = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_PURIFIER, [](State &s) { s.purifier = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_POWER_SAVING, [](State &s) { s.power_saving = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_NATURAL_WIND, [](State &s) { s.natural_wind = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_DRY_CLEAN, [](State &s) { s.dry = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_COMFORT_MODE, [](State &s) { s.comfort_mode = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_COMPRESSOR_RUNNING, [](State &s) { s.compressor_frequency = 26; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_WATER_PUMP, [](State &s) { s.water_pump_running = true; }},
+      {BinarySensorType::BINARY_SENSOR_TYPE_DEFROST, [](State &s) { s.defrost = true; }},
+  };
+  ASSERT_EQ(sizeof(cases) / sizeof(cases[0]), COUNT);
+  for (const auto &[type, set] : cases) {
+    State state;
+    EXPECT_FALSE(binary_sensor_value(type, state)) << static_cast<int>(type);
+    set(state);
+    for (const auto &[other, unused] : cases)
+      EXPECT_EQ(binary_sensor_value(other, state), other == type)
+          << static_cast<int>(type) << " " << static_cast<int>(other);
+  }
+  EXPECT_FALSE(binary_sensor_value(BinarySensorType::BINARY_SENSOR_TYPE_COUNT, State{}));
+}
+
+}  // namespace esphome::mideai_binary_sensors::testing

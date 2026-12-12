@@ -50,9 +50,9 @@ tests first, and its tests fail until it is implemented (D-020).
   to 15) stepped once a minute with group 5's runtime byte, and bytes 5 and 6 went down from `4e 19` to `44 36`
   in two days: not an energy counter. Idea: no group 4 when 0x0216 is 0 (authors_comfee_unit reports 1 and
   has a real counter). Open: the louver angles (group 11 byte 12 `f0`).
-- Sensors from the properties (swing angles, fresh air, iECO), the sub-protocol (fresh filter) and PMV need
-  queries the link does not send yet; booleans (defrost, filter alert, water pump) belong in a binary_sensor
-  platform.
+- Sensors and binary sensors from the properties (swing angles, fresh air, iECO, breezeless, self clean), the
+  sub-protocol (fresh filter, humidify) and PMV need queries the link does not send yet. Smart eye comes only in
+  unrequested reports. Find out what the dry flag (state byte 9, bit 2, the `dry_clean` binary sensor) does.
 - Check that a mode change and switching on with the remote keep follow me on (C-22). From Home Assistant
   they do (own_captures.md, 2026-12-12).
 - Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no

@@ -116,12 +116,20 @@ which responses carry it and which group it needs; every sensor makes the hub po
 stops asking for a group the unit leaves unanswered three polls in a row. A sensor is published only when a
 response that carries its value comes in, so a group the unit does not answer leaves its sensors unknown, not 0,
 and only when the value changed, since the state comes every second.
+
+The binary sensors are made the same way (D-021): `mideai_binary_sensors`, also loaded by the hub, makes one
+binary sensor per flag the climate entity does not show already: the state's (error, filter alerts, display,
+follow me, Fahrenheit, auxiliary heat, purifier, power saving, natural wind, dry clean, comfort mode), group 1's
+(compressor running, from the frequency), group 2's (water pump) and group 5's (defrosting).
+`binary_sensor_mapping.h` says for each which flag it shows, which responses carry it and which group it needs.
+A binary sensor sends only what changed by itself, so it is handed every response that carries its flag.
 Tests with the shell's, in `tests/components/mideai/`, since the hub loads them.
 
 ## 4. Configuration layer
 
 **What it is:** the Python side: the YAML schema, validation, and the code generation that creates and wires
-up the C++ objects. A `mideai:` hub holds the UART and the device options and creates the sensors; the climate
+up the C++ objects. A `mideai:` hub holds the UART and the device options and creates the sensors and binary
+sensors; the climate
 entity is a platform that points at it with `mideai_id` (D-006, D-018, D-021).
 
 **Tests:** YAML `validate.*.yaml` tests.
@@ -135,6 +143,7 @@ esphome/components/
   mideai/               2. Device: the shell, files directly in this folder
     climate/            3. and 4. Climate entity: C++ and its Python schema
   mideai_sensors/       3. and 4. Sensors, created by the hub
+  mideai_binary_sensors/ 3. and 4. Binary sensors, created by the hub
 tests/components/
   mideai_protocol/      protocol unit tests
   mideai_link/          device core unit tests

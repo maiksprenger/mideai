@@ -44,9 +44,94 @@ mideai:
 | `outdoor_unit_power` | Power of the outdoor unit |
 | `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles |
 
+### Binary sensors
+
+On or off: the flags the unit reports that the climate entity does not show already. Created the same way.
+
+| Binary sensor | What |
+| ------------- | ---- |
+| `error` | The unit reports an error (the error code is not 0) |
+| `filter_alert`, `fresh_filter_alert` | The filter, or the fresh air filter, needs cleaning |
+| `display` | The unit's display is lit |
+| `follow_me` | The unit uses the temperature it is sent (follow me) |
+| `fahrenheit` | The unit's display shows Fahrenheit |
+| `aux_heat`, `aux_heat_only` | Electric auxiliary heat is on, or heats alone |
+| `purifier` | The purifier (ioniser) is on |
+| `power_saving`, `natural_wind`, `comfort_mode` | These functions are on, on units that have them |
+| `dry_clean` | The unit's dry flag (byte 9, bit 2), meaning not checked yet |
+| `compressor_running` | The compressor runs (its frequency is not 0) |
+| `water_pump` | The condensate pump runs |
+| `defrost` | The outdoor unit is defrosting |
+
+## Using it
+
+`mideai` is not in ESPHome yet, so you pull it into your own ESPHome config straight from this repository with
+[`external_components`](https://esphome.io/components/external_components.html). Nothing to install: ESPHome clones
+it when you compile. It replaces `midea`, so do not use both for the same unit.
+
+A complete example, for an ESP32 or ESP8266 dongle wired to the unit's UART. Change the pins to your board, and the
+names to yours:
+
+```yaml
+esphome:
+  name: aircon
+
+esp32:  # or esp8266:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+logger:
+  # Keep the logger off the UART the unit is on (use `baud_rate: 0` if you only have one)
+  hardware_uart: UART0
+
+external_components:
+  - source: github://maiksprenger/mideai@main
+    components: [mideai, mideai_link, mideai_protocol, mideai_sensors, mideai_binary_sensors]
+
+uart:
+  id: ac_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 9600  # every Midea unit; checked at validation
+
+mideai:
+  uart_id: ac_uart
+  energy_format: bcd  # the default; see Sensors above if the energy readings look wrong
+
+# The room temperature for the unit to follow (optional), from any sensor
+sensor:
+  - platform: homeassistant
+    id: room_temperature
+    entity_id: sensor.living_room_temperature
+
+climate:
+  - platform: mideai
+    name: Air conditioner
+    external_sensor: room_temperature  # follow me, leave out if you do not want it
+    beeper: false
+    supported_modes: [HEAT_COOL, COOL, HEAT, DRY, FAN_ONLY]
+    supported_presets: [ECO, BOOST, SLEEP]
+    supported_swing_modes: [VERTICAL, HORIZONTAL, BOTH]
+```
+
+Every sensor and binary sensor in the tables above is created by the `mideai:` block with no further YAML, and the
+technical ones start disabled in Home Assistant. The modes, presets and swing modes the unit reports are added to the
+ones you list (`autoconf`, on by default), so the lists can be left out.
+
+To follow a branch or a release instead of `main`, change `@main` to `@<branch>` or `@<tag>`. While this is alpha,
+pinning a commit (`@<commit>`) keeps a later change from surprising you. If something is off, set
+`log_frames: true` under `mideai:` and open an issue with the log. [docs/UART-TESTS.md](docs/UART-TESTS.md) shows how
+to capture the frames, and [docs/devices.md](docs/devices.md) lists units that are known to work: add yours.
+
 ## Development
 
-Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity and the sensors pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 
+Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity, the sensors and the binary sensors pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 
