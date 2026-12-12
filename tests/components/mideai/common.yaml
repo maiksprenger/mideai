@@ -28,8 +28,11 @@ climate:
     supported_presets: [ECO, BOOST, SLEEP]
     custom_presets: [FREEZE_PROTECTION]
     custom_fan_modes: [SILENT, TURBO]
+    external_sensor: room_temperature
 
 sensor:
+  - platform: template
+    id: room_temperature
   - platform: mideai
     mideai_id: mideai_hub
     energy_format: bcd
