@@ -236,6 +236,27 @@ TEST(EdgeCasesCommandTest, SetStateTargetOutsideByteTwo) {
   }
 }
 
+// Byte 18 carries 7 to 37 C (C-02); a target outside is clamped instead of wrapping (5 C went out as 37 C), and
+// NAN sends the default.
+TEST(EdgeCasesCommandTest, SetStateTargetClamped) {
+  const struct {
+    float target;
+    uint8_t byte2;
+    uint8_t byte18;
+  } cases[] = {
+      {7.0f, 0x00, 0x1B},  {5.0f, 0x00, 0x1B},  {-40.0f, 0x00, 0x1B},
+      {37.5f, 0x10, 0x19}, {45.0f, 0x10, 0x19}, {std::numeric_limits<float>::infinity(), 0x10, 0x19},
+      {NAN, 0x08, 0x00},
+  };
+  for (const auto &c : cases) {
+    SetStateCommand command;
+    command.target_temperature = c.target;
+    Frame frame = command.to_frame(0);
+    EXPECT_EQ(frame.data[FRAME_HEADER_LENGTH + 2] & 0x1F, c.byte2) << c.target;
+    EXPECT_EQ(frame.data[FRAME_HEADER_LENGTH + 18], c.byte18) << c.target;
+  }
+}
+
 // midea-lan: the sub-protocol's mode is its table entry minus one, so heat (4) is sent as 3
 TEST(EdgeCasesCommandTest, SubProtocolSetHeat) {
   SubProtocolSetCommand command;
