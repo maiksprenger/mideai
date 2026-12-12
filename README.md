@@ -44,6 +44,20 @@ mideai:
 | `outdoor_unit_power` | Power of the outdoor unit |
 | `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles |
 
+### Vane positions
+
+```yaml
+select:
+  - platform: mideai
+    vertical_vane_position:
+      name: Vertical vane
+    horizontal_vane_position:
+      name: Horizontal vane
+```
+
+Moves a vane to one of five fixed positions (1 to 5), which stops its swing. Units that report the angle move
+the select; on the others it shows the position last set. `beeper: true` makes the unit beep.
+
 ## Development
 
 Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity and the sensors pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 
