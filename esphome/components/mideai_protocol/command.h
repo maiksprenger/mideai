@@ -206,11 +206,18 @@ struct GetStateCommand {
 // shows follow me active once the temperature arrives, and drops it after about 7 minutes without one, on
 // set state without follow_me, and on a mode change. 41 21 (MideaUART) and 41 23 (msmart-ng) work too.
 struct SetFollowMeTemperatureCommand {
-  float temperature{NAN};  // NAN sends "no temperature"
+  float temperature{NAN};  // NAN or infinity sends "no temperature"
+
+  // The byte reaches -25 to 102 C. Clamped tighter, with room to spare: the units we know clamp to -9.5 to
+  // 69.5 C themselves.
+  static constexpr float MIN_TEMPERATURE = -20.0f;
+  static constexpr float MAX_TEMPERATURE = 99.0f;
+  static constexpr uint8_t NO_TEMPERATURE = 0xFF;
 
   Frame to_frame(uint8_t message_id) const;
 
-  // T * 2 + 50, rounded to the nearest half degree. 0xFF for NAN.
+  // T * 2 + 50, clamped to MIN_TEMPERATURE to MAX_TEMPERATURE, rounded to the nearest half degree.
+  // NO_TEMPERATURE for NAN and infinity.
   static uint8_t encode_temperature(float temperature);
 };
 

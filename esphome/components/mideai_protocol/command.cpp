@@ -196,11 +196,11 @@ Frame SetFollowMeTemperatureCommand::to_frame(uint8_t message_id) const {
 }
 
 uint8_t SetFollowMeTemperatureCommand::encode_temperature(float temperature) {
-  if (std::isnan(temperature))
-    return 0xFF;
-  // Half degrees above -25 C; 0xFF is kept for "no temperature".
-  const long value = std::lround(temperature * 2.0f) + 50;
-  return static_cast<uint8_t>(std::clamp(value, 0L, 0xFEL));
+  if (!std::isfinite(temperature))
+    return NO_TEMPERATURE;
+  // Half degrees above -25 C. Clamped before rounding, so lround never sees a value it cannot hold.
+  const float clamped = std::clamp(temperature, MIN_TEMPERATURE, MAX_TEMPERATURE);
+  return static_cast<uint8_t>(std::lround(clamped * 2.0f) + 50);
 }
 
 Frame GetGroupDataCommand::to_frame(uint8_t message_id) const {

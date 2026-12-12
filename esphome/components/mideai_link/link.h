@@ -131,7 +131,8 @@ class Link {
   // Follow me (C-22): while enabled and given a temperature, the unit uses it as the room temperature. The link
   // switches it on with set state once the unit's state is known, sends the temperature with the state poll
   // right after, when it changes (at most every follow_me_min_gap) and every follow_me_interval, and switches it on
-  // again when the unit drops it (a mode change does). Disabling it, or a temperature of NAN (none available), ends it.
+  // again when the unit drops it (a mode change does). Disabling it, or a temperature of NAN or infinity (none
+  // available), ends it.
   void set_follow_me(bool enabled);
   void set_follow_me_temperature(float temperature);
   // Enabled, with a temperature: every set state should carry the follow me flag.
@@ -238,8 +239,8 @@ class Link {
   bool follow_me_confirmed_{false};
   // Follow me was wanted and no longer is: end it, if the unit has it on
   bool follow_me_end_pending_{false};
-  // The temperature last sent, encoded (0 for none), and when
-  uint8_t follow_me_sent_value_{0};
+  // The temperature last sent, encoded (NO_TEMPERATURE for none yet), and when
+  uint8_t follow_me_sent_value_{SetFollowMeTemperatureCommand::NO_TEMPERATURE};
   uint32_t follow_me_sent_at_{0};
   // The temperature goes out with the next request, whatever the gap: the flag was just sent
   bool follow_me_due_{false};

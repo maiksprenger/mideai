@@ -360,6 +360,10 @@ hvacshark bus adapter send `00 00 00`.
   (the sensor unavailable) it is ended with set state without the flag, so the unit does not run on a stale
   temperature for 7 minutes. Follow me switched on by someone else is left alone while ours is not configured.
   Nothing is sent before the unit has reported its state, since set state is built from it.
+- Range: the byte reaches -25 to 102 C (0xFF is no temperature). The author's units clamp what they use to
+  -9.5 to 69.5 C. `mideai` clamps to -20 to 99 C, leaving room for units that take more, and clamps
+  before rounding, so a huge value cannot overflow. NAN and infinity are no temperature: follow me ends, as
+  when the sensor is unavailable.
 
 ### C-24
 

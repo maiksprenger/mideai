@@ -20,7 +20,7 @@ void Link::start(uint32_t now) {
   this->power_polled_ = false;
   this->follow_me_flag_sent_ = false;
   this->follow_me_confirmed_ = false;
-  this->follow_me_sent_value_ = 0;
+  this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
   this->follow_me_due_ = false;
   this->reader_.reset();
   this->loop(now);
@@ -270,7 +270,8 @@ bool Link::busy() const { return this->waiting_; }
 
 namespace esphome::mideai_link {
 
-bool Link::follow_me_wanted() const { return this->follow_me_enabled_ && !std::isnan(this->follow_me_temperature_); }
+// Infinity is no temperature either: a broken sensor ends follow me rather than sending a clamped value
+bool Link::follow_me_wanted() const { return this->follow_me_enabled_ && std::isfinite(this->follow_me_temperature_); }
 
 void Link::set_follow_me(bool enabled) {
   const bool was_wanted = this->follow_me_wanted();
@@ -292,7 +293,7 @@ void Link::follow_me_changed_(bool was_wanted) {
     this->follow_me_end_pending_ = false;
     this->follow_me_flag_sent_ = false;
     this->follow_me_confirmed_ = false;
-    this->follow_me_sent_value_ = 0;
+    this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
     this->follow_me_due_ = false;
   }
 }
@@ -332,7 +333,7 @@ bool Link::next_follow_me_request_(uint32_t now, Request &request) {
   if (!this->follow_me_flag_sent_ && !this->state_.follow_me)
     return false;
   const uint8_t value = SetFollowMeTemperatureCommand::encode_temperature(this->follow_me_temperature_);
-  const bool first = this->follow_me_sent_value_ == 0;
+  const bool first = this->follow_me_sent_value_ == SetFollowMeTemperatureCommand::NO_TEMPERATURE;
   const bool changed = value != this->follow_me_sent_value_ &&
                        passed_(now, this->follow_me_sent_at_, this->config_.follow_me_min_gap_ms);
   if (!this->follow_me_due_ && !first && !changed &&

@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "esphome/components/mideai_protocol/capabilities.h"
@@ -479,6 +480,35 @@ TEST(EdgeCasesCommandTest, SubProtocolSetDryAndTimerNeedTheirPartner) {
   EXPECT_EQ(byte(command, 25) & 0x04, 0x04);
   command.sn8_flag = false;
   EXPECT_EQ(byte(command, 25) & 0x04, 0);
+}
+
+// The follow me temperature is clamped to -20 to 99 C before rounding, so lround never sees a value it cannot
+// hold. Infinity is "no temperature", as NAN is.
+TEST(EdgeCasesTest, FollowMeTemperatureClamp) {
+  auto encode = &SetFollowMeTemperatureCommand::encode_temperature;
+  EXPECT_EQ(encode(-20.0f), 10);
+  EXPECT_EQ(encode(99.0f), 248);
+  EXPECT_EQ(encode(-9.5f), 31);
+  EXPECT_EQ(encode(69.5f), 189);
+  EXPECT_EQ(encode(-20.5f), 10);
+  EXPECT_EQ(encode(-25.0f), 10);
+  EXPECT_EQ(encode(99.5f), 248);
+  EXPECT_EQ(encode(102.0f), 248);
+  EXPECT_EQ(encode(1e30f), 248);
+  EXPECT_EQ(encode(-1e30f), 10);
+  EXPECT_EQ(encode(std::numeric_limits<float>::max()), 248);
+  EXPECT_EQ(encode(std::numeric_limits<float>::lowest()), 10);
+  EXPECT_EQ(encode(INFINITY), SetFollowMeTemperatureCommand::NO_TEMPERATURE);
+  EXPECT_EQ(encode(-INFINITY), SetFollowMeTemperatureCommand::NO_TEMPERATURE);
+  EXPECT_EQ(encode(NAN), SetFollowMeTemperatureCommand::NO_TEMPERATURE);
+}
+
+// No temperature in the frame: byte 5 of the payload is 0xFF.
+TEST(EdgeCasesTest, FollowMeInfinityFrame) {
+  SetFollowMeTemperatureCommand command;
+  command.temperature = INFINITY;
+  Frame frame = command.to_frame(0);
+  EXPECT_EQ(frame.data[10 + 5], 0xFF);
 }
 
 }  // namespace esphome::mideai_protocol::testing

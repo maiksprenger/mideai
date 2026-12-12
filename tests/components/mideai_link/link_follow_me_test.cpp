@@ -281,6 +281,36 @@ TEST_P(LinkFollowMeTest, NoTemperatureEndsItUntilOneComes) {
   EXPECT_TRUE(this->link().state().follow_me);
 }
 
+// Infinity is no temperature either (a broken sensor): follow me ends, as with NAN, and nothing is sent for it.
+TEST_P(LinkFollowMeTest, InfinityEndsIt) {
+  this->link().set_follow_me(true);
+  this->link().set_follow_me_temperature(20.5f);
+  this->start();
+  this->run_until(10000);
+  this->link().set_follow_me_temperature(INFINITY);
+  EXPECT_FALSE(this->link().follow_me_wanted());
+  this->link().set_follow_me_temperature(-INFINITY);
+  EXPECT_FALSE(this->link().follow_me_wanted());
+  this->run_until(400000);
+  EXPECT_THAT(this->follow_me_written_(), ::testing::ElementsAre("flag", "temperature", "no flag"));
+  EXPECT_THAT(this->temperatures_, ::testing::ElementsAre(91));
+  EXPECT_FALSE(this->link().state().follow_me);
+}
+
+// Temperatures beyond the clamp send the clamped value, once: a colder one is no change. -25 C, which used
+// to encode as the "nothing sent yet" mark, is clamped like any other.
+TEST_P(LinkFollowMeTest, ClampedTemperaturesAreNoChange) {
+  this->link().set_follow_me(true);
+  this->link().set_follow_me_temperature(-25.0f);
+  this->start();
+  this->run_until(10000);
+  this->link().set_follow_me_temperature(-40.0f);
+  this->run_until(60000);
+  this->link().set_follow_me_temperature(150.0f);
+  this->run_until(120000);
+  EXPECT_THAT(this->temperatures_, ::testing::ElementsAre(10, 248));
+}
+
 // Follow me switched on by someone else (the remote) is left alone while ours is not enabled.
 TEST_P(LinkFollowMeTest, OthersFollowMeIsLeftAlone) {
   this->on_ = true;
