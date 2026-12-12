@@ -44,9 +44,12 @@ tests first, and its tests fail until it is implemented (D-020).
   all `FF`, the B5 notification `B5 01 10 06 01 0x` (what is capability 0x0610, and why 01 then 02?), and the
   all-zero A3 report after a power cycle.
 
-- Test run of every sensor on authors_first_dimstal_unit: which groups it answers, whether the values make
-  sense (compressor current and voltage units, the louver angles), and which `energy_format` its group 4
-  uses (its bytes are not BCD, e.g. `4e`): compare power and energy with the Shelly 1PM on its supply.
+- Group 4 on units without energy monitoring: authors_first_dimstal_unit reports 0x0216 = 0 and answers group
+  4 with group 5's bytes 4 to 14 (`own_captures.md`, 2026-12-12), so its energy sensors show junk. Watched for
+  7 minutes, its "total" (bytes 4 to 7) did not move while the Shelly counted 0.04 kWh, "this run" (bytes 12
+  to 15) stepped once a minute with group 5's runtime byte, and bytes 5 and 6 went down from `4e 19` to `44 36`
+  in two days: not an energy counter. Idea: no group 4 when 0x0216 is 0 (authors_comfee_unit reports 1 and
+  has a real counter). Open: the louver angles (group 11 byte 12 `f0`).
 - Sensors from the properties (swing angles, fresh air, iECO), the sub-protocol (fresh filter) and PMV need
   queries the link does not send yet; booleans (defrost, filter alert, water pump) belong in a binary_sensor
   platform.

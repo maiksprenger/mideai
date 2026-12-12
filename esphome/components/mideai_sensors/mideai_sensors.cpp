@@ -1,5 +1,7 @@
 #include "mideai_sensors.h"
 
+#include <cmath>
+
 #include "esphome/core/log.h"
 
 namespace esphome::mideai_sensors {
@@ -36,8 +38,15 @@ void MideaiSensors::on_response_(ResponseType type) {
   for (size_t i = 0; i < COUNT; i++) {
     sensor::Sensor *sensor = this->sensors_[i];
     const auto sensor_type = static_cast<SensorType>(i);
-    if (sensor != nullptr && sensor_updated_by(sensor_type, type))
-      sensor->publish_state(sensor_value(sensor_type, state));
+    if (sensor == nullptr || !sensor_updated_by(sensor_type, type))
+      continue;
+    // Only what changed: the state poll comes every second, with the same values most of the time. Home
+    // Assistant is sent every state anyway when it connects.
+    const float value = sensor_value(sensor_type, state);
+    const float last = sensor->get_raw_state();
+    if (sensor->has_state() && (value == last || (std::isnan(value) && std::isnan(last))))
+      continue;
+    sensor->publish_state(value);
   }
 }
 

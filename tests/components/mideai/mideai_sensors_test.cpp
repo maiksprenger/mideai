@@ -13,6 +13,7 @@ using ::testing::NiceMock;
 using mideai::testing::from_hex;
 using mideai::testing::MockUARTComponent;
 using mideai::testing::STATE_HEAT_22;
+using mideai::testing::STATE_OFF;
 
 // authors_comfee_unit's group 4, BCD: 2587.14 kWh in total, no power (own_captures.md)
 static constexpr const char *GROUP_4_COMFEE = "aa1fac00000000000303c1210144002587140000000000000000000000003117";
@@ -88,6 +89,28 @@ TEST_F(MideaiSensorsTest, StateSensors) {
   ASSERT_TRUE(this->outdoor_.has_state());
   EXPECT_FLOAT_EQ(this->outdoor_.state, this->hub_.link().state().outdoor_temperature);
   EXPECT_FALSE(std::isnan(this->outdoor_.state));
+}
+
+// A sensor is published again only when its value changed: the state comes every second.
+TEST_F(MideaiSensorsTest, OnlyChangesArePublished) {
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT, &this->outdoor_);
+  int indoor_published = 0;
+  int humidity_published = 0;
+  this->indoor_.add_on_state_callback([&](float) { indoor_published++; });
+  this->outdoor_.add_on_state_callback([&](float) { humidity_published++; });
+  this->setup_();
+  this->unit_sends_(STATE_HEAT_22);
+  this->unit_sends_(STATE_HEAT_22);
+  EXPECT_EQ(indoor_published, 1);
+  // Unknown stays unknown: NAN is not published twice either
+  EXPECT_TRUE(std::isnan(this->outdoor_.state));
+  EXPECT_EQ(humidity_published, 1);
+  this->unit_sends_(STATE_OFF);
+  EXPECT_EQ(indoor_published, 2);
+  EXPECT_FLOAT_EQ(this->indoor_.state, 24.0f);
+  this->unit_sends_(STATE_HEAT_22);
+  EXPECT_EQ(indoor_published, 3);
 }
 
 // A group sensor waits for its group: the state does not publish the default 0.
