@@ -29,6 +29,9 @@ void Link::start(uint32_t now) {
   this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
   this->follow_me_due_ = false;
   this->reader_.reset();
+  this->capabilities_page_ = 1;
+  this->capabilities_due_ = false;
+  this->capabilities_failures_ = 0;
   this->loop(now);
 }
 
@@ -102,14 +105,9 @@ bool Link::next_request_(uint32_t now, Request &request) {
       this->last_network_status_at_ = now;
       return true;
     case Step::STEP_CAPABILITIES:
-      request.frame = mideai_protocol::GetCapabilitiesCommand{}.to_frame();
+    case Step::STEP_CAPABILITIES_2:
+      this->capabilities_request_(now, request);
       return true;
-    case Step::STEP_CAPABILITIES_2: {
-      mideai_protocol::GetCapabilitiesCommand command;
-      command.additional = true;
-      request.frame = command.to_frame();
-      return true;
-    }
     case Step::STEP_IDLE:  // not reached: loop() sends nothing until start(), which sets the first step
     case Step::STEP_DONE:
       break;
@@ -128,6 +126,12 @@ bool Link::next_request_(uint32_t now, Request &request) {
     request.frame = mideai_protocol::GetStateCommand{}.to_frame(this->next_message_id());
     this->state_polled_ = true;
     this->last_state_poll_at_ = now;
+    return true;
+  }
+  // Capabilities not answered at start, every capabilities_interval; the second page at once after the first
+  if (this->capabilities_page_ != 0 &&
+      (this->capabilities_due_ || passed_(now, this->capabilities_asked_at_, this->config_.capabilities_interval_ms))) {
+    this->capabilities_request_(now, request);
     return true;
   }
   // Group 4 (power) has its own switch and interval, the others share theirs; dead groups are skipped
@@ -158,6 +162,15 @@ bool Link::next_request_(uint32_t now, Request &request) {
   return false;
 }
 
+void Link::capabilities_request_(uint32_t now, Request &request) {
+  mideai_protocol::GetCapabilitiesCommand command;
+  command.additional = this->capabilities_page_ == 2;
+  request.frame = command.to_frame();
+  request.capabilities_page = this->capabilities_page_;
+  this->capabilities_asked_at_ = now;
+  this->capabilities_due_ = false;
+}
+
 void Link::send_(const Request &request, uint32_t now) {
   this->current_ = request;
   this->attempts_++;
@@ -178,6 +191,18 @@ void Link::write_(const uint8_t *data, size_t length, uint32_t now) {
 
 void Link::finish_(RequestResult result, uint32_t reply_ms) {
   this->waiting_ = false;
+  if (this->current_.capabilities_page != 0) {
+    if (result == RequestResult::REQUEST_RESULT_ANSWERED) {
+      this->capabilities_page_ =
+          this->current_.capabilities_page == 1 && this->capabilities_.additional_capabilities ? 2 : 0;
+      this->capabilities_due_ = this->capabilities_page_ != 0;
+      this->capabilities_failures_ = 0;
+    } else if (this->current_.purpose == Purpose::PURPOSE_POLL &&
+               ++this->capabilities_failures_ >= this->config_.dead_capabilities_polls) {
+      // Given up until the next start, as a dead group is
+      this->capabilities_page_ = 0;
+    }
+  }
   if (this->current_.purpose == Purpose::PURPOSE_START_UP) {
     switch (this->step_) {
       case Step::STEP_CAPABILITIES:
@@ -293,6 +318,7 @@ bool Link::request(const Frame &frame, bool expects_answer) {
   request.purpose = Purpose::PURPOSE_USER;
   request.group = 0;
   request.properties = false;
+  request.capabilities_page = 0;
   this->queue_count_++;
   return true;
 }

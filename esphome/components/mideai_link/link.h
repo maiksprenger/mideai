@@ -83,6 +83,11 @@ struct LinkConfig {
   uint32_t follow_me_interval_ms{180000};
   // The least time between two follow me temperatures: a change sooner waits, then goes out as the latest value.
   uint32_t follow_me_min_gap_ms{15000};
+  // How often the capabilities are asked for again while the unit has not answered them, after the start-up.
+  uint32_t capabilities_interval_ms{60000};
+  // Capabilities the unit has not answered this many polls in a row (each with every attempt), after the
+  // start-up, are not asked for again until the next start. Older units do not answer them.
+  uint8_t dead_capabilities_polls{3};
   // A partial frame with no new byte for this long is given up: the line has gone quiet.
   uint32_t line_quiet_ms{50};
   ParseOptions parse_options{};
@@ -125,7 +130,8 @@ class Link {
   const LinkConfig &config() const { return this->config_; }
 
   // Begins the start-up: the electronic id query, the RAC serial query, the appliance info, the network status,
-  // the capabilities, then polling (D-018).
+  // the capabilities, then polling (D-018). Capabilities not answered at start are asked for again every
+  // capabilities_interval until they are, or dead_capabilities_polls polls went unanswered.
   void start(uint32_t now);
   // Bytes from the UART, in whatever pieces they came. Answers the unit's network status query and echoes its
   // notifications at once.
@@ -195,6 +201,8 @@ class Link {
     uint8_t group{0};
     // The properties poll
     bool properties{false};
+    // The capabilities page it asks for (1 or 2), 0 for any other request
+    uint8_t capabilities_page{0};
   };
 
   // The next request due, if any: the user's first, then the start-up, then polling.
@@ -214,6 +222,8 @@ class Link {
   NetworkStatusCommand network_status_(bool answer) const;
   // The follow me request due, if any (C-22).
   bool next_follow_me_request_(uint32_t now, Request &request);
+  // Makes `request` the capabilities query for the page not answered yet.
+  void capabilities_request_(uint32_t now, Request &request);
   void follow_me_changed_(bool was_wanted);
 
   LinkListener *listener_;
@@ -258,6 +268,13 @@ class Link {
   bool properties_dead_{false};
   uint32_t last_network_status_at_{0};
   bool state_polled_{false};
+  // The capabilities page the unit has not answered yet (1 or 2), 0 once it has answered them all; when it was
+  // last asked for, and whether the second page is due at once (the first, just answered, says there is one)
+  uint8_t capabilities_page_{0};
+  uint32_t capabilities_asked_at_{0};
+  bool capabilities_due_{false};
+  // The capabilities polls in a row the unit did not answer
+  uint8_t capabilities_failures_{0};
 
   uint8_t message_id_{0};
 

@@ -68,7 +68,9 @@ behaves, not ported from another library. It comes in two parts (D-020):
   (0x63) is answered at once with the network status in a 0x63 frame, and the unit's notifications (0x05) are
   echoed back at once. The dongle asks for the electronic id; the unit does not.
 - Asks for the capabilities (and the second page if there is one), then polls the state every
-  `update_interval`, each group of data a sensor needs (1, 2, 3, 4, 5, 7, 11) every 30 s, one at a time
+  `update_interval`, asks again for capabilities left unanswered at start every `capabilities_interval` (60 s)
+  until the unit answers them or three polls in a row went unanswered (`dead_capabilities_polls`), each group
+  of data a sensor needs (1, 2, 3, 4, 5, 7, 11) every 30 s, one at a time
   beside the state poll, the properties a binary sensor needs (self clean) in one properties query every 30 s,
   and any query an entity asks for. A group, or the properties query, left unanswered three polls in a row is
   not asked for again until the next start (`dead_group_polls`).
