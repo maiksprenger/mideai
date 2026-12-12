@@ -109,6 +109,174 @@ TEST_P(LinkStartUpTest, NoSecondCapabilitiesPageWhenTheFirstIsTheLast) {
   EXPECT_TRUE(this->times_of("capabilities 2").empty());
 }
 
+// Capabilities given up at start are asked for again every capabilities_interval (60 s), as a poll, until the unit
+// answers; then the second page at once, if the first says there is one, and no more.
+TEST_P(LinkStartUpTest, UnansweredCapabilitiesAreAskedAgain) {
+  bool answer = false;
+  this->unit_like_authors_first_dimstal_unit();
+  auto authors = this->answer_;
+  this->unit_answers([&answer, authors](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    const std::string what = describe(frame);
+    if ((what == "capabilities" || what == "capabilities 2") && !answer)
+      return std::nullopt;
+    return authors(frame);
+  });
+  this->start();
+  this->run_until(8000);
+  EXPECT_TRUE(this->link().started());
+  auto times = this->times_of("capabilities");
+  ASSERT_EQ(times.size(), 3u);
+  const uint32_t first = times[0];
+  // Not before the interval
+  this->run_until(first + 59000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 3u);
+  this->run_until(first + 65000);
+  times = this->times_of("capabilities");
+  ASSERT_EQ(times.size(), 6u);
+  EXPECT_GE(times[3] - first, 60000u);
+  EXPECT_LT(times[3] - first, 61000u);
+  EXPECT_FALSE(this->link().capabilities().heat_mode);
+  answer = true;
+  this->run_until(first + 125000);
+  times = this->times_of("capabilities");
+  ASSERT_EQ(times.size(), 7u);
+  const auto second = this->times_of("capabilities 2");
+  ASSERT_EQ(second.size(), 1u);
+  EXPECT_LT(second[0] - times[6], 2000u);
+  EXPECT_TRUE(this->link().capabilities().heat_mode);
+  bool reported = false;
+  for (ResponseType type : this->listener_.responses)
+    reported |= type == ResponseType::RESPONSE_TYPE_CAPABILITIES;
+  EXPECT_TRUE(reported);
+  // Answered: no more
+  this->run_until(first + 400000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 7u);
+  EXPECT_EQ(this->times_of("capabilities 2").size(), 1u);
+}
+
+// Asking again does not hold up the state poll by more than one request does.
+TEST_P(LinkStartUpTest, StatePollsGoOnBesideTheCapabilities) {
+  this->unit_like_authors_first_dimstal_unit();
+  auto authors = this->answer_;
+  this->unit_answers([authors](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "capabilities")
+      return std::nullopt;
+    return authors(frame);
+  });
+  this->start();
+  this->run_until(200000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 12u);  // 3 at start, 3 more at each of 3 retries
+  const auto times = this->times_of("state");
+  ASSERT_GE(times.size(), 150u);
+  for (size_t i = 1; i < times.size(); i++)
+    EXPECT_LE(times[i] - times[i - 1], 2500u) << times[i];
+}
+
+TEST_P(LinkStartUpTest, CapabilitiesIntervalIsASetting) {
+  this->config_.capabilities_interval_ms = 20000;
+  this->unit_answers([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "state")
+      return authors_first_dimstal_unit::state();
+    return std::nullopt;
+  });
+  this->start();
+  this->run_until(30000);
+  const auto times = this->times_of("capabilities");
+  ASSERT_EQ(times.size(), 6u);
+  EXPECT_GE(times[3] - times[0], 20000u);
+  EXPECT_LT(times[3] - times[0], 21000u);
+}
+
+// The second page given up at start is asked for again; the first, answered, is not.
+TEST_P(LinkStartUpTest, UnansweredSecondPageIsAskedAgain) {
+  bool answer = false;
+  this->unit_like_authors_first_dimstal_unit();
+  auto authors = this->answer_;
+  this->unit_answers([&answer, authors](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "capabilities 2" && !answer)
+      return std::nullopt;
+    return authors(frame);
+  });
+  this->start();
+  this->run_until(8000);
+  EXPECT_EQ(this->times_of("capabilities 2").size(), 3u);
+  answer = true;
+  this->run_until(200000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 1u);
+  EXPECT_EQ(this->times_of("capabilities 2").size(), 4u);
+}
+
+// A restart asks again from the start-up, whatever was answered before.
+TEST_P(LinkStartUpTest, RestartAsksForTheCapabilitiesAgain) {
+  this->unit_like_authors_first_dimstal_unit();
+  this->start();
+  this->run_until(4000);
+  this->link().start(this->now_);
+  this->run_until(8000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 2u);
+  EXPECT_EQ(this->times_of("capabilities 2").size(), 2u);
+  this->run_until(200000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 2u);
+}
+
+// A unit that never answers the capabilities (older units) is not asked for ever: after three polls it is left
+// alone until the next start.
+TEST_P(LinkStartUpTest, UnansweredCapabilitiesAreGivenUp) {
+  this->unit_answers([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "state")
+      return authors_first_dimstal_unit::state();
+    return std::nullopt;
+  });
+  this->start();
+  this->run_until(200000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 12u);  // 3 at start, 3 more at each of 3 polls
+  this->run_until(600000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 12u);
+}
+
+TEST_P(LinkStartUpTest, CapabilitiesPollsIsASetting) {
+  this->config_.dead_capabilities_polls = 1;
+  this->unit_answers([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "state")
+      return authors_first_dimstal_unit::state();
+    return std::nullopt;
+  });
+  this->start();
+  this->run_until(600000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 6u);
+}
+
+// The second page counts too: a first page answered starts the count again.
+TEST_P(LinkStartUpTest, UnansweredSecondPageIsGivenUp) {
+  this->unit_like_authors_first_dimstal_unit();
+  auto authors = this->answer_;
+  this->unit_answers([authors](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "capabilities 2")
+      return std::nullopt;
+    return authors(frame);
+  });
+  this->start();
+  this->run_until(600000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 1u);
+  EXPECT_EQ(this->times_of("capabilities 2").size(), 12u);
+  EXPECT_TRUE(this->link().capabilities().heat_mode);
+}
+
+// A restart asks a unit that was given up on again, with the full count.
+TEST_P(LinkStartUpTest, RestartAsksAGivenUpUnitAgain) {
+  this->unit_answers([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "state")
+      return authors_first_dimstal_unit::state();
+    return std::nullopt;
+  });
+  this->start();
+  this->run_until(300000);
+  ASSERT_EQ(this->times_of("capabilities").size(), 12u);
+  this->link().start(this->now_);
+  this->run_until(900000);
+  EXPECT_EQ(this->times_of("capabilities").size(), 24u);
+}
+
 TEST_P(LinkStartUpTest, ApplianceInfoIsKept) {
   this->unit_like_authors_first_dimstal_unit();
   this->start();
