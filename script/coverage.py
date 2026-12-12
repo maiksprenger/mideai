@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path.cwd() / "script"))
 from build_helpers import (  # noqa: E402
     PLATFORMIO_GOOGLE_TEST_LIB,
     build_and_run,
+    get_platform_components,
     hash_components,
     load_test_manifest_overrides,
 )
@@ -63,8 +64,17 @@ def config_prefix() -> str:
     return f"cov{tag}"[:8]
 
 
+# The source folders each run measures: its own, and those whose tests run with it (the climate platform and
+# the sensors, which the hub loads, are tested with the hub)
+MEASURED = {
+    "mideai": ["mideai", "mideai/climate", "mideai_sensors"],
+}
+
+
 def build_dir(component: str) -> Path:
-    return BUILD_ROOT / f"{config_prefix()}-{hash_components([component])}"
+    # Named as build_and_run names it: the component and the platforms its test folder has (climate.mideai)
+    components = sorted([component, *get_platform_components([component], TESTS_DIR)])
+    return BUILD_ROOT / f"{config_prefix()}-{hash_components(components)}"
 
 
 def run_tests(component: str) -> int:
@@ -97,7 +107,7 @@ def report(component: str, fail_under: float, html: Path | None) -> int:
         "--gcov-executable",
         gcov_executable(),
         "--filter",
-        rf".*src/esphome/components/{component}/[^/]+\.(cpp|h)$",
+        rf".*src/esphome/components/({'|'.join(MEASURED.get(component, [component]))})/[^/]+\.(cpp|h)$",
         # Branches only the compiler adds: exception unwinding, and code it can prove dead
         "--exclude-throw-branches",
         "--exclude-unreachable-branches",

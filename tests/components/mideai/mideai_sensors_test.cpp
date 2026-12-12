@@ -4,12 +4,14 @@
 #include "common.h"
 
 #include <cmath>
+#include <string>
 
 #include "esphome/components/mideai_sensors/mideai_sensors.h"
 
 namespace esphome::mideai_sensors::testing {
 
 using ::testing::NiceMock;
+using mideai::testing::captured_log;
 using mideai::testing::from_hex;
 using mideai::testing::MockUARTComponent;
 using mideai::testing::STATE_HEAT_22;
@@ -111,6 +113,32 @@ TEST_F(MideaiSensorsTest, OnlyChangesArePublished) {
   EXPECT_FLOAT_EQ(this->indoor_.state, 24.0f);
   this->unit_sends_(STATE_HEAT_22);
   EXPECT_EQ(indoor_published, 3);
+}
+
+// A value that becomes unknown, or known again, is published.
+TEST_F(MideaiSensorsTest, UnknownAndBackArePublished) {
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT, &this->outdoor_);
+  this->setup_();
+  this->indoor_.publish_state(NAN);
+  this->outdoor_.publish_state(40.0f);
+  this->unit_sends_(STATE_HEAT_22);
+  EXPECT_FLOAT_EQ(this->indoor_.state, 22.0f);
+  EXPECT_TRUE(std::isnan(this->outdoor_.state));
+}
+
+// A sensor set before the hub is known asks for no group, and does not crash.
+TEST_F(MideaiSensorsTest, NoParentNoGroup) {
+  MideaiSensors sensors;
+  sensors.set_sensor(SensorType::SENSOR_TYPE_COMPRESSOR_FREQUENCY, &this->energy_);
+  this->setup_();
+  EXPECT_EQ(this->hub_.link().config().poll_groups, 0u);
+}
+
+TEST_F(MideaiSensorsTest, DumpConfig) {
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_INDOOR_TEMPERATURE, &this->indoor_);
+  const std::string log = captured_log([&] { this->sensors_.dump_config(); });
+  EXPECT_NE(log.find("Midea sensors:"), std::string::npos) << log;
 }
 
 // A group sensor waits for its group: the state does not publish the default 0.

@@ -80,6 +80,18 @@ TEST_P(LinkReceiveTest, FrameOfAnotherDeviceTypeIsDropped) {
   EXPECT_EQ(this->listener_.frames.back().error, FrameError::FRAME_ERROR_DEVICE_TYPE);
 }
 
+// A frame addressed to any appliance (device type 0xFF) is read as a frame, not skipped as noise.
+TEST_P(LinkReceiveTest, FrameForAnyApplianceIsAFrame) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  std::vector<uint8_t> state = authors_first_dimstal_unit::state();
+  state[2] = 0xFF;
+  state.back() = frame_checksum(state.data() + 1, state.size() - 2);
+  const size_t frames = this->received_frames_();
+  this->unit_sends(this->now_ - this->t0_ + 1, state);
+  EXPECT_EQ(this->received_frames_(), frames + 1);
+  EXPECT_EQ(this->listener_.frames.back().bytes, state);
+}
+
 // The frames after a corrupt length byte are not lost: a length that runs past them is given up when the line
 // goes quiet, and the bytes after its start are searched again.
 TEST_P(LinkReceiveTest, FrameBehindACorruptLengthIsFound) {

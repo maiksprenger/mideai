@@ -284,4 +284,71 @@ TEST(ClimateMappingTest, TemperatureRange) {
   EXPECT_FLOAT_EQ(max_temperature(caps), 31.0f);
 }
 
+// Every mode to the unit's; auto and heat-cool are the same mode, and a mode it does not know keeps the current.
+TEST(ClimateMappingTest, ModesToCommand) {
+  const struct {
+    ClimateMode mode;
+    uint8_t raw;
+  } cases[] = {{CLIMATE_MODE_HEAT_COOL, MODE_AUTO}, {CLIMATE_MODE_AUTO, MODE_AUTO},
+               {CLIMATE_MODE_COOL, MODE_COOL},      {CLIMATE_MODE_DRY, MODE_DRY},
+               {CLIMATE_MODE_HEAT, MODE_HEAT},      {CLIMATE_MODE_FAN_ONLY, MODE_FAN_ONLY}};
+  for (const auto &c : cases) {
+    Change change;
+    change.mode = c.mode;
+    EXPECT_EQ(to_command(heating_at(22.0f), change).operational_mode, c.raw) << int(c.mode);
+  }
+  Change change;
+  change.mode = static_cast<ClimateMode>(99);
+  EXPECT_EQ(to_command(heating_at(22.0f), change).operational_mode, MODE_HEAT);
+}
+
+// The same mode again, with the unit on, keeps the preset.
+TEST(ClimateMappingTest, SameModeKeepsThePreset) {
+  State state = heating_at(22.0f);
+  state.sleep = true;
+  Change change;
+  change.mode = CLIMATE_MODE_HEAT;
+  EXPECT_TRUE(to_command(state, change).sleep);
+}
+
+// Switching on in the mode it was in still ends the preset: it belonged to the run before.
+TEST(ClimateMappingTest, SwitchingOnEndsThePreset) {
+  State state = heating_at(22.0f);
+  state.power_on = false;
+  state.sleep = true;
+  Change change;
+  change.mode = CLIMATE_MODE_HEAT;
+  SetStateCommand command = to_command(state, change);
+  EXPECT_TRUE(command.power_on);
+  EXPECT_FALSE(command.sleep);
+}
+
+TEST(ClimateMappingTest, SwingDirectionsToCommand) {
+  Change change;
+  change.swing_mode = CLIMATE_SWING_VERTICAL;
+  EXPECT_EQ(to_command(heating_at(22.0f), change).swing_mode, SWING_VERTICAL);
+  change.swing_mode = CLIMATE_SWING_HORIZONTAL;
+  EXPECT_EQ(to_command(heating_at(22.0f), change).swing_mode, SWING_HORIZONTAL);
+}
+
+TEST(ClimateMappingTest, SleepPresetToCommand) {
+  State state = heating_at(22.0f);
+  state.eco = true;
+  Change change;
+  change.preset = CLIMATE_PRESET_SLEEP;
+  SetStateCommand command = to_command(state, change);
+  EXPECT_TRUE(command.sleep);
+  EXPECT_FALSE(command.eco);
+}
+
+TEST(ClimateMappingTest, HorizontalSwingOnly) {
+  Capabilities caps;
+  caps.swing_horizontal = true;
+  ClimateTraits traits;
+  add_traits(traits, caps);
+  EXPECT_TRUE(traits.supports_swing_mode(CLIMATE_SWING_HORIZONTAL));
+  EXPECT_FALSE(traits.supports_swing_mode(CLIMATE_SWING_VERTICAL));
+  EXPECT_FALSE(traits.supports_swing_mode(CLIMATE_SWING_BOTH));
+}
+
 }  // namespace esphome::mideai::testing

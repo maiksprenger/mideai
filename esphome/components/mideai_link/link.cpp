@@ -81,9 +81,8 @@ bool Link::next_request_(uint32_t now, Request &request) {
   }
   request.purpose = Purpose::PURPOSE_START_UP;
   request.expects_answer = true;
-  switch (this->step_) {
-    case Step::STEP_IDLE:
-      return false;
+  // Every Step has its case; the branch the compiler adds for a value outside them cannot be taken (D-019)
+  switch (this->step_) {  // GCOVR_EXCL_BR_LINE
     case Step::STEP_ELECTRONIC_ID:
       request.frame = mideai_protocol::GetElectronicIdCommand{}.to_frame();
       request.expects_answer = false;
@@ -108,6 +107,7 @@ bool Link::next_request_(uint32_t now, Request &request) {
       request.frame = command.to_frame();
       return true;
     }
+    case Step::STEP_IDLE:  // not reached: loop() sends nothing until start(), which sets the first step
     case Step::STEP_DONE:
       break;
   }
@@ -361,9 +361,8 @@ bool Link::next_follow_me_request_(uint32_t now, Request &request) {
     return true;
   }
   // The temperature, as the state poll: right after the flag, on a change once min_gap has passed, and every
-  // interval. Also when the unit already had follow me on before we started.
-  if (!this->follow_me_flag_sent_ && !this->state_.follow_me)
-    return false;
+  // interval. Also when the unit already had follow me on before we started. (Without the flag sent and follow
+  // me off, the flag went out above.)
   const uint8_t value = SetFollowMeTemperatureCommand::encode_temperature(this->follow_me_temperature_);
   const bool first = this->follow_me_sent_value_ == SetFollowMeTemperatureCommand::NO_TEMPERATURE;
   const bool changed = value != this->follow_me_sent_value_ &&

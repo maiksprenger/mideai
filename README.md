@@ -46,7 +46,7 @@ mideai:
 
 ## Development
 
-Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer's core and shell pass their tests; coverage of the device layer is not at 100% yet, so CI is red (D-019, D-020). No promises of a stable API yet. 
+Current state: alpha, testing possible, contact author first. Is running on the authors aircon fine. First draft of protocol layer is complete, with 400+ tests. The device layer, the climate entity and the sensors pass their tests, with 100% line and branch coverage (D-019, D-020). No promises of a stable API yet. 
 
 Needs `git` and [`uv`](https://docs.astral.sh/uv/).
 

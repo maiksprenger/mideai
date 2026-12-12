@@ -352,4 +352,35 @@ TEST_P(LinkFollowMeTest, OthersFollowMeIsLeftAlone) {
   EXPECT_TRUE(this->link().state().follow_me);
 }
 
+// With the request queue full, set state is refused, and the temperature is not sent for a flag that did not
+// go out.
+TEST_P(LinkFollowMeTest, FullQueueRefusesSetState) {
+  this->link().set_follow_me(true);
+  this->link().set_follow_me_temperature(20.5f);
+  this->start();
+  this->run_until(10000);
+  const size_t temperatures = this->temperatures_.size();
+  const SetStateCommand command = SetStateCommand::from_state(this->link().state());
+  size_t accepted = 0;
+  while (this->link().request_set_state(command))
+    accepted++;
+  EXPECT_EQ(accepted, REQUEST_QUEUE_SIZE);
+  // The queued ones go out, each followed by the temperature as before; the refused one adds nothing
+  this->run_until(20000);
+  EXPECT_EQ(this->set_states_.size(), 1u + accepted);
+  EXPECT_LE(this->temperatures_.size(), temperatures + accepted);
+}
+
+// Follow me that ends before the unit ever had it on needs no set state to end it.
+TEST_P(LinkFollowMeTest, EndBeforeTheUnitHadItIsNothingToEnd) {
+  this->start();
+  this->run_until(5000);
+  ASSERT_TRUE(this->link().state_known());
+  this->link().set_follow_me(true);
+  this->link().set_follow_me_temperature(20.5f);
+  this->link().set_follow_me_temperature(NAN);
+  this->run_until(10000);
+  EXPECT_TRUE(this->follow_me_written_().empty());
+}
+
 }  // namespace esphome::mideai_link::testing

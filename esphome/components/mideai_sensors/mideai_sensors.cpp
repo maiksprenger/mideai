@@ -27,7 +27,9 @@ void MideaiSensors::setup() {
   this->parent_->add_on_response_callback([this](ResponseType type) { this->on_response_(type); });
 }
 
-void MideaiSensors::dump_config() {
+// gcc puts a branch here from ESP_LOGCONFIG without arguments: whether its text holds a %, fixed at compile time
+// (D-019)
+void MideaiSensors::dump_config() {  // GCOVR_EXCL_BR_LINE
   ESP_LOGCONFIG(TAG, "Midea sensors:");
   for (sensor::Sensor *sensor : this->sensors_)
     LOG_SENSOR("  ", "Sensor", sensor);

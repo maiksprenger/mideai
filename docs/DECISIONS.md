@@ -345,7 +345,13 @@ command while a poll is in flight), and the tests are mostly written by us rathe
 a measurement shows what they miss.
 
 **Exceptions** are marked in the code (`// GCOVR_EXCL_LINE` and its kin) with the reason, for example a
-branch the compiler adds that no input can take, and listed in review.
+branch the compiler adds that no input can take, and listed in review. There are two: the branch gcc adds to `switch (this->step_)` in
+`mideai_link/link.cpp` for a value outside the enum, and the one ESP_LOGCONFIG without arguments adds to
+`MideaiSensors::dump_config()` (whether its text holds a `%`, fixed at compile time).
+
+**What is measured:** each component with its own tests. The hub's run (`mideai`) also measures the climate
+platform (`mideai/climate/`) and the sensors (`mideai_sensors/`), whose tests run with it (`MEASURED` in
+`script/coverage.py`).
 
 
 ## D-020: The device layer is a core without ESPHome and a thin shell, written tests first

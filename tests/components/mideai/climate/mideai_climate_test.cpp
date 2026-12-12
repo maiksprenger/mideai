@@ -3,6 +3,10 @@
 
 #include "../common.h"
 
+#include <algorithm>
+#include <cstring>
+#include <string>
+
 #include "esphome/components/mideai/climate/climate_mapping.h"
 #include "esphome/components/mideai/climate/mideai_climate.h"
 
@@ -175,6 +179,90 @@ TEST_F(MideaiClimateTest, NothingIsSentBeforeTheState) {
   const std::vector<uint8_t> sent = this->first_frame_out_();
   ASSERT_GE(sent.size(), 11u);
   EXPECT_NE(sent[10], 0x40);  // the start-up, not set state
+}
+
+// STATE_HEAT_22 with payload byte `index` set to `value`, CRC-8 and checksum recomputed.
+static std::vector<uint8_t> state_with(size_t index, uint8_t value) {
+  std::vector<uint8_t> frame = from_hex(STATE_HEAT_22);
+  frame[10 + index] = value;
+  frame[frame.size() - 2] = crc8(frame.data() + 10, frame.size() - 12);
+  frame[frame.size() - 1] = frame_checksum(frame.data() + 1, frame.size() - 2);
+  return frame;
+}
+
+static std::string hex_of(const std::vector<uint8_t> &bytes) {
+  static const char *const digits = "0123456789abcdef";
+  std::string hex;
+  for (uint8_t b : bytes) {
+    hex += digits[b >> 4];
+    hex += digits[b & 0x0F];
+  }
+  return hex;
+}
+
+// A custom fan speed and a custom preset are shown as such.
+TEST_F(MideaiClimateTest, CustomFanModeAndPresetAreShown) {
+  this->climate_.set_supported_custom_fan_modes({"SILENT", "TURBO"});
+  this->climate_.set_supported_custom_presets({"FREEZE_PROTECTION"});
+  this->unit_sends_(hex_of(state_with(3, FAN_SPEED_TURBO)).c_str());
+  EXPECT_STREQ(this->climate_.get_custom_fan_mode().c_str(), FAN_MODE_TURBO);
+  this->unit_sends_(hex_of(state_with(21, 0x80)).c_str());
+  EXPECT_STREQ(this->climate_.get_custom_preset().c_str(), PRESET_FREEZE_PROTECTION);
+}
+
+// Freeze protection is added once, however often the capabilities come, beside the presets from the YAML.
+TEST_F(MideaiClimateTest, FreezeProtectionIsAddedOnce) {
+  this->climate_.set_autoconf(true);
+  this->climate_.set_supported_custom_presets({"OTHER"});
+  this->capabilities_();
+  this->capabilities_();
+  const auto &presets = this->climate_.get_traits().get_supported_custom_presets();
+  EXPECT_EQ(std::count_if(presets.begin(), presets.end(),
+                          [](const char *p) { return std::strcmp(p, PRESET_FREEZE_PROTECTION) == 0; }),
+            1);
+  EXPECT_EQ(presets.size(), 2u);
+}
+
+// Other responses do not touch the entity.
+TEST_F(MideaiClimateTest, OtherResponsesAreIgnored) {
+  int published = 0;
+  this->climate_.add_on_state_callback([&](climate::Climate &) { published++; });
+  this->unit_sends_("aa20ac00000000000203c121014700fd04010600780100000000000000002eb79f");
+  EXPECT_EQ(published, 0);
+}
+
+TEST_F(MideaiClimateTest, CustomPresetIsSent) {
+  this->climate_.set_supported_custom_presets({"FREEZE_PROTECTION"});
+  this->unit_sends_(STATE_HEAT_22);
+  this->climate_.make_call().set_preset("FREEZE_PROTECTION").perform();
+  std::vector<uint8_t> sent = this->first_frame_out_();
+  Change change;
+  change.custom_preset = PRESET_FREEZE_PROTECTION;
+  EXPECT_EQ(sent, this->expected_(change, sent));
+}
+
+// When the request queue is full, the change is dropped with a warning.
+TEST_F(MideaiClimateTest, FullQueueDropsTheChange) {
+  this->climate_.set_supported_modes({CLIMATE_MODE_HEAT});
+  this->unit_sends_(STATE_HEAT_22);
+  const std::string log = captured_log([&] {
+    for (int i = 0; i < 20; i++)
+      this->climate_.make_call().set_target_temperature(20.0f + i * 0.5f).perform();
+  });
+  EXPECT_NE(log.find("Request queue full"), std::string::npos) << log;
+}
+
+TEST_F(MideaiClimateTest, DumpConfig) {
+  this->climate_.set_beeper(true);
+  this->climate_.set_autoconf(false);
+  std::string log = captured_log([&] { this->climate_.dump_config(); });
+  EXPECT_NE(log.find("Beeper: YES"), std::string::npos) << log;
+  EXPECT_NE(log.find("Autoconf: NO"), std::string::npos) << log;
+  this->climate_.set_beeper(false);
+  this->climate_.set_autoconf(true);
+  log = captured_log([&] { this->climate_.dump_config(); });
+  EXPECT_NE(log.find("Beeper: NO"), std::string::npos) << log;
+  EXPECT_NE(log.find("Autoconf: YES"), std::string::npos) << log;
 }
 
 class MideaiClimateExternalSensorTest : public MideaiClimateTest {

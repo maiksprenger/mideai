@@ -5,14 +5,35 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <vector>
 
+#include "esphome/components/logger/logger.h"
 #include "esphome/components/mideai/mideai.h"
 #include "esphome/components/uart/uart_component.h"
 #include "esphome/core/application.h"
 
 namespace esphome::mideai::testing {
+
+// What `f` logged. The test logger prints only while it has a baud rate (as ESPHome's pcf8563 tests do).
+template<typename F> std::string captured_log(F &&f) {
+  const uint32_t baud_rate = logger::global_logger->get_baud_rate();
+  logger::global_logger->set_baud_rate(115200);
+  ::testing::internal::CaptureStdout();
+  f();
+  std::string log = ::testing::internal::GetCapturedStdout();
+  logger::global_logger->set_baud_rate(baud_rate);
+  return log;
+}
+
+// How often `what` occurs in `text`
+inline size_t count_of(const std::string &text, const std::string &what) {
+  size_t count = 0;
+  for (size_t at = text.find(what); at != std::string::npos; at = text.find(what, at + what.size()))
+    count++;
+  return count;
+}
 
 // Mock UART: bytes in rx are what the shell reads, written holds what it wrote.
 class MockUARTComponent : public uart::UARTComponent {
