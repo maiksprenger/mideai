@@ -143,4 +143,73 @@ TEST_P(LinkRequestTest, PollsUseTheSameCounter) {
   EXPECT_EQ(poll[poll.size() - 3], static_cast<uint8_t>(next + 1));  // then the CRC-8 and the checksum
 }
 
+// Set state on its way: the next one is built on it (expected_state), or a change made before the last one is
+// answered would undo it.
+
+static SetStateCommand cool_at_20() {
+  SetStateCommand command;
+  command.power_on = true;
+  command.operational_mode = 2;
+  command.target_temperature = 20.0f;
+  return command;
+}
+
+TEST_P(LinkRequestTest, ExpectedStateHasTheSetStateOnItsWay) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  ASSERT_EQ(this->link().state().operational_mode, 4);  // heat
+  ASSERT_TRUE(this->link().request_set_state(cool_at_20()));
+  EXPECT_EQ(this->link().expected_state().operational_mode, 2);
+  EXPECT_FLOAT_EQ(this->link().expected_state().target_temperature, 20.0f);
+  EXPECT_EQ(this->link().state().operational_mode, 4);
+  // Answered: the unit's state is what counts again (this unit answers heat at 22 C)
+  this->run_until(this->now_ - this->t0_ + 1500);
+  EXPECT_EQ(this->link().expected_state().operational_mode, this->link().state().operational_mode);
+  EXPECT_FLOAT_EQ(this->link().expected_state().target_temperature, this->link().state().target_temperature);
+}
+
+// Two on their way: the last one counts until both are done.
+TEST_P(LinkRequestTest, ExpectedStateHasTheLastSetState) {
+  ASSERT_NO_FATAL_FAILURE(this->started_());
+  ASSERT_TRUE(this->link().request_set_state(cool_at_20()));
+  SetStateCommand off = cool_at_20();
+  off.power_on = false;
+  ASSERT_TRUE(this->link().request_set_state(off));
+  EXPECT_FALSE(this->link().expected_state().power_on);
+  this->run_until(this->now_ - this->t0_ + 3000);
+  EXPECT_TRUE(this->link().expected_state().power_on);  // this unit answers on
+}
+
+TEST_P(LinkRequestTest, GivenUpSetStateIsNotExpected) {
+  this->unit_like_authors_first_dimstal_unit();
+  auto authors = this->answer_;
+  this->unit_answers([authors](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "set state")
+      return std::nullopt;
+    return authors(frame);
+  });
+  this->start();
+  this->run_until(4000);
+  ASSERT_TRUE(this->link().started());
+  ASSERT_TRUE(this->link().request_set_state(cool_at_20()));
+  this->run_until(this->now_ - this->t0_ + 5000);
+  EXPECT_EQ(this->link().expected_state().operational_mode, 4);
+}
+
+// A restart drops the request that was waiting, but keeps the queue.
+TEST_P(LinkRequestTest, RestartKeepsOnlyQueuedSetStates) {
+  ASSERT_TRUE(this->link().request_set_state(cool_at_20()));  // queued, not started
+  ASSERT_TRUE(this->link().request(this->group_(1)));
+  this->unit_answers([](const std::vector<uint8_t> &) { return std::nullopt; });
+  this->start();
+  // The set state went out first and waits; the group query is still queued
+  ASSERT_EQ(this->written(), (std::vector<std::string>{"set state"}));
+  EXPECT_EQ(this->link().expected_state().operational_mode, 2);
+  this->link().start(this->now_);
+  EXPECT_EQ(this->link().expected_state().operational_mode, 0);
+  // Queued again before a restart: kept
+  ASSERT_TRUE(this->link().request_set_state(cool_at_20()));
+  this->link().start(this->now_);
+  EXPECT_EQ(this->link().expected_state().operational_mode, 2);
+}
+
 }  // namespace esphome::mideai_link::testing

@@ -236,6 +236,29 @@ SetStateCommand SetStateCommand::from_state(const State &state) {
   return command;
 }
 
+void SetStateCommand::apply_to(State &state) const {
+  state.power_on = this->power_on;
+  state.operational_mode = this->operational_mode;
+  state.target_temperature = this->target_temperature;
+  state.fan_speed = this->fan_speed;
+  state.swing_mode = this->swing_mode;
+  state.target_humidity = this->target_humidity;
+  state.eco = this->eco;
+  state.turbo = this->turbo;
+  state.sleep = this->sleep;
+  state.freeze_protection = this->freeze_protection;
+  state.fahrenheit = this->fahrenheit;
+  state.follow_me = this->follow_me;
+  state.purifier = this->purifier;
+  state.aux_heat = this->aux_heat;
+  state.independent_aux_heat = this->independent_aux_heat;
+  state.power_saving = this->power_saving;
+  state.smart_eye = this->smart_eye;
+  state.dry = this->dry;
+  state.natural_wind = this->natural_wind;
+  state.comfort_mode = this->comfort_mode;
+}
+
 Frame SetStateCommand::to_frame(uint8_t message_id) const {
   std::array<uint8_t, 24> body{};
   body[0] = 0x40;

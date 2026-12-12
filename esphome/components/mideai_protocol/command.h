@@ -265,6 +265,9 @@ struct SetStateCommand {
   // Everything as the unit last reported it (D-018), so a set state changes only what its sender changes.
   // No beep and no forced aux heat, which the state does not carry.
   static SetStateCommand from_state(const State &state);
+  // The other way round: writes into `state` what from_state reads, so `state` is what the unit should report
+  // once it has taken this command. The device layer builds the next set state from it while this one is on its way.
+  void apply_to(State &state) const;
 };
 
 // node-mideahvac: asks the unit for its electronic id (frame type 0x07, device type 0xFF). The unit's

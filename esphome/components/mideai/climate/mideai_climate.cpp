@@ -124,7 +124,8 @@ void MideaiClimate::control(const ClimateCall &call) {
   } else {
     change.preset = call.get_preset();
   }
-  if (!this->parent_->set_state(to_command(this->parent_->link().state(), change)))
+  // From the state the unit will have once a change still on its way has landed, so this one does not undo it
+  if (!this->parent_->set_state(to_command(this->parent_->link().expected_state(), change)))
     ESP_LOGW(TAG, "Request queue full, change not sent");
 }
 
