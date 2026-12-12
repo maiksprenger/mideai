@@ -155,6 +155,9 @@ class Link {
   const State &state() const { return this->state_; }
   const Capabilities &capabilities() const { return this->capabilities_; }
   const ApplianceInfo &appliance_info() const { return this->appliance_info_; }
+  // The state to build the next set state from: the unit's, with the last set state still queued or waiting for
+  // its answer applied. Built from state() alone, a change made before the last one is answered would undo it.
+  State expected_state() const;
   // True once the unit has reported its state, so set state can be built from it.
   bool state_known() const { return this->state_known_; }
   // True once the start-up is done and polling has begun.
@@ -187,6 +190,8 @@ class Link {
     Purpose purpose{Purpose::PURPOSE_USER};
     // The group a group poll asks for, 0 for any other request
     uint8_t group{0};
+    // Queued by request_set_state: counted in set_states_pending_ until done
+    bool set_state{false};
   };
 
   // The next request due, if any: the user's first, then the start-up, then polling.
@@ -249,6 +254,9 @@ class Link {
   uint8_t message_id_{0};
 
   bool state_known_{false};
+  // Set states of request_set_state queued or waiting for their answer, and the last of them
+  uint8_t set_states_pending_{0};
+  SetStateCommand last_set_state_{};
   bool follow_me_enabled_{false};
   float follow_me_temperature_{NAN};
   // Set state with the flag sent, and when
