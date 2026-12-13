@@ -291,7 +291,10 @@ misses the first seconds otherwise.
 3. Appliance info (0xA0), long form: authors_first_dimstal_unit answers only that one (C-25).
 4. Network status (0x0D), then every 2 minutes.
 5. Capabilities (0xB5), and the second page if the first says there is more. The module does not ask at boot,
-   but every library does, and `autoconf` needs it.
+   but every library does, and `autoconf` needs it. A page left unanswered is asked for again every 60 s
+   (`capabilities_interval`), beside the state poll, until the unit answers it. After three polls in a row
+   without an answer (`dead_capabilities_polls`) it is left alone until the next start, as a dead group is:
+   older units never answer, and each poll costs three attempts and a warning in the log.
 6. Then polling: the state every `update_interval`; group 4 every 30 s when an energy or power sensor
    is configured, as MideaUART does. Other queries (properties, group 5) are added by the entities that need
    them.
