@@ -64,8 +64,8 @@ bool Mideai::can_proceed() {
   if (this->entities_decided_)
     return true;
   const uint32_t waited = App.get_loop_component_start_time() - this->setup_at_;
-  if (this->start_on_boot_ && !this->entity_conditions_.empty() && !this->link_.started() &&
-      waited < CAPABILITIES_WAIT_MS)
+  if (this->start_on_boot_ && (this->wait_for_capabilities_ || !this->entity_conditions_.empty()) &&
+      !this->link_.started() && waited < CAPABILITIES_WAIT_MS)
     return false;
   this->entities_decided_ = true;
   const mideai_protocol::Capabilities &capabilities = this->link_.capabilities();

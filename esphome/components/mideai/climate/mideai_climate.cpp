@@ -14,6 +14,9 @@ using namespace climate;
 using mideai_protocol::ResponseType;
 
 void MideaiClimate::setup() {
+  // The API reads the traits once: the boot waits for the capabilities that add the modes
+  if (this->autoconf_)
+    this->parent_->wait_for_capabilities();
   this->parent_->add_on_response_callback([this](ResponseType type) { this->on_response_(type); });
   if (this->external_sensor_ != nullptr) {
     this->parent_->set_follow_me(true);
@@ -92,6 +95,12 @@ ClimateTraits MideaiClimate::traits() {
     add_traits(traits, capabilities);
     traits.set_visual_min_temperature(min_temperature(capabilities));
     traits.set_visual_max_temperature(max_temperature(capabilities));
+  } else if (this->autoconf_ && traits.get_supported_modes().empty()) {
+    // The unit's capabilities are not known and the YAML lists no modes: offer them all, as the sensors show
+    // every entity. Better a mode too many than a dropdown with none
+    for (ClimateMode mode :
+         {CLIMATE_MODE_HEAT_COOL, CLIMATE_MODE_COOL, CLIMATE_MODE_HEAT, CLIMATE_MODE_DRY, CLIMATE_MODE_FAN_ONLY})
+      traits.add_supported_mode(mode);
   }
   if (!traits.get_supported_modes().empty())
     traits.add_supported_mode(CLIMATE_MODE_OFF);

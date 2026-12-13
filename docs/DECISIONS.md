@@ -452,6 +452,13 @@ entity whose condition fails (`EntityBase::set_internal`): Home Assistant never 
 attempts. Capabilities not known by then (no capabilities answer, the start-up not done in time, or
 `start_on_boot: false`, which also skips the wait) show every entity.
 
+The climate entity asks for the same wait (`Mideai::wait_for_capabilities`, with `autoconf`), because the API
+lists its traits once, at connect: modes that arrive later never reach Home Assistant, and a hub with only a
+climate entity would otherwise not wait at all. When the capabilities are still not known, and the YAML lists no
+modes, it offers every mode (heat/cool, cool, heat, dry, fan only, off): the same "too many rather than too few".
+Presets and swing modes stay as the YAML lists them. `start_on_boot: false` is a developer setting, for capturing
+traces, and not for production.
+
 - **Buttons** are shown only when the unit lists what they do: self clean (0x0039) and filter reset (a filter
   reminder, 0x0217). A button that does nothing is no use.
 - **Sensors and binary sensors** are hidden only when the unit reports the capability that speaks for them and

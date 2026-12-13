@@ -103,6 +103,27 @@ TEST_F(MideaiClimateTest, TraitsBeforeTheCapabilities) {
   EXPECT_TRUE(traits.has_feature_flags(CLIMATE_SUPPORTS_CURRENT_TEMPERATURE));
 }
 
+// Capabilities not known and no modes in the YAML: every mode, as every sensor is shown.
+TEST_F(MideaiClimateTest, UnknownCapabilitiesOfferEveryMode) {
+  ClimateTraits traits = this->climate_.get_traits();
+  for (ClimateMode mode : {CLIMATE_MODE_OFF, CLIMATE_MODE_HEAT_COOL, CLIMATE_MODE_COOL, CLIMATE_MODE_HEAT,
+                           CLIMATE_MODE_DRY, CLIMATE_MODE_FAN_ONLY})
+    EXPECT_TRUE(traits.supports_mode(mode)) << mode;
+  EXPECT_TRUE(traits.get_supported_presets().empty());
+  EXPECT_TRUE(traits.get_supported_swing_modes().empty());
+}
+
+// The modes from the YAML are the owner's word, and so is no autoconf.
+TEST_F(MideaiClimateTest, UnknownCapabilitiesKeepTheModesFromTheYaml) {
+  this->climate_.set_supported_modes({CLIMATE_MODE_HEAT});
+  EXPECT_FALSE(this->climate_.get_traits().supports_mode(CLIMATE_MODE_DRY));
+}
+
+TEST_F(MideaiClimateTest, WithoutAutoconfUnknownCapabilitiesOfferNoMode) {
+  this->climate_.set_autoconf(false);
+  EXPECT_TRUE(this->climate_.get_traits().get_supported_modes().empty());
+}
+
 TEST_F(MideaiClimateTest, AutoconfAddsTheCapabilities) {
   this->capabilities_();
   ClimateTraits traits = this->climate_.get_traits();
@@ -306,5 +327,65 @@ class MideaiClimateSensorFirstTest : public MideaiClimateTest {
 
 // A sensor that already has a value at setup is used at once.
 TEST_F(MideaiClimateSensorFirstTest, ValueAtSetupIsUsed) { EXPECT_TRUE(this->hub_.link().follow_me_wanted()); }
+
+// The API lists the traits once, when the boot is over. A hub with only a climate entity (no sensor, binary sensor
+// or button that waits for the capabilities) must still hold the boot until the unit has sent them, or the modes
+// and presets are missing in Home Assistant for good.
+class MideaiClimateBootTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    this->hub_.set_uart_parent(&this->uart_);
+    this->climate_.set_parent(&this->hub_);
+    LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+    this->hub_.setup();
+    this->climate_.setup();
+  }
+  bool can_proceed_() {
+    LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+    return this->hub_.can_proceed();
+  }
+  void run_for_(uint32_t ms, const std::vector<uint8_t> &bytes = {}) {
+    this->uart_.rx.insert(this->uart_.rx.end(), bytes.begin(), bytes.end());
+    for (uint32_t end = this->now_ + ms; this->now_ < end;) {
+      this->now_ += 10;
+      LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+      this->hub_.loop();
+    }
+  }
+
+  uint32_t now_{5000};
+  NiceMock<MockUARTComponent> uart_;
+  Mideai hub_;
+  MideaiClimate climate_;
+};
+
+TEST_F(MideaiClimateBootTest, BootWaitsForTheCapabilitiesSoTheTraitsHaveTheModes) {
+  // Nothing else waits for the unit, yet the boot must
+  EXPECT_FALSE(this->can_proceed_());
+  this->run_for_(10, from_hex(CAPABILITIES));
+  this->run_for_(10, from_hex(CAPABILITIES_2));
+  for (uint32_t waited = 0; !this->can_proceed_() && waited < 60000; waited += 10)
+    this->run_for_(10);
+  EXPECT_TRUE(this->hub_.link().started());
+  // What the API reads now
+  ClimateTraits traits = this->climate_.get_traits();
+  EXPECT_TRUE(traits.supports_mode(CLIMATE_MODE_COOL));
+  EXPECT_TRUE(traits.supports_mode(CLIMATE_MODE_HEAT));
+  EXPECT_TRUE(traits.supports_mode(CLIMATE_MODE_OFF));
+}
+
+// Without autoconf the capabilities change nothing in the climate, so the boot does not wait for them.
+TEST_F(MideaiClimateBootTest, NoWaitWithoutAutoconf) {
+  MideaiClimate climate;
+  Mideai hub;
+  NiceMock<MockUARTComponent> uart;
+  hub.set_uart_parent(&uart);
+  climate.set_parent(&hub);
+  climate.set_autoconf(false);
+  LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+  hub.setup();
+  climate.setup();
+  EXPECT_TRUE(hub.can_proceed());
+}
 
 }  // namespace esphome::mideai::testing

@@ -83,7 +83,7 @@ A button is shown only on units whose capabilities offer it: self clean (capabil
 ### Entities the unit does not offer
 
 To know what a unit offers, `mideai` waits at boot until it has sent its capabilities, a few seconds and at most
-10, before Wi-Fi starts. Then it hides the buttons the unit does not list, and the sensors it says it lacks:
+10, before Wi-Fi starts. Then the climate entity has the modes, presets and swing modes the unit reports (`autoconf`), and it hides the buttons the unit does not list, and the sensors it says it lacks:
 
 | Hidden | When the unit's capabilities say |
 | ------ | -------------------------------- |
@@ -93,7 +93,16 @@ To know what a unit offers, `mideai` waits at boot until it has sent its capabil
 | `aux_heat`, `aux_heat_only` | no electric heater (0x0219 is not 1) and no aux mode (0x0214) |
 
 A sensor the unit does not mention stays: better a sensor too many than one too few. When the capabilities are not
-known (the unit does not answer, or `start_on_boot: false`, which also skips the wait), every entity is shown.
+known (the unit does not answer, or `start_on_boot: false`, which also skips the wait), every entity is shown, and
+the climate entity offers every mode (heat/cool, cool, heat, dry, fan only, and off) unless the YAML lists some.
+Presets and swing modes are then offered only as the YAML lists them.
+
+### `start_on_boot` is for developers
+
+`start_on_boot: false` makes the dongle only listen after boot and send nothing until `mideai.start`. It exists to
+capture traces ([docs/CAPTURING.md](docs/CAPTURING.md)) and is **not recommended for production use**: the unit's
+capabilities are not asked for, so nothing is hidden and the climate entity cannot offer the modes, presets and
+swing modes the unit reports. Leave it out, or `true`, for a unit you actually use.
 
 ## Using it
 
