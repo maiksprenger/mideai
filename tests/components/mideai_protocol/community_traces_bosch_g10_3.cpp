@@ -175,6 +175,9 @@ TEST(CommunityTracesBoschG103Test, SetStateSixteen) {
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_STATE);
   EXPECT_FLOAT_EQ(state.target_temperature, 16.0f);
   EXPECT_EQ(state.operational_mode, 4);
+  // C-34: code 25, anti-cold air in heating, with the fault flag clear
+  EXPECT_EQ(state.error_code, 25);
+  EXPECT_FALSE(state.fault);
 }
 
 // The unit's answers to the module's set state, each confirming the change. Heat at 20 C, fan auto.

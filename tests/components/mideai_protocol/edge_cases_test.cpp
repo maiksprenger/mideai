@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -622,6 +623,30 @@ TEST(EdgeCasesCommandTest, SetStateFromEmptyState) {
   EXPECT_FALSE(command.power_on);
   EXPECT_FALSE(command.eco);
   EXPECT_FALSE(command.fahrenheit);
+}
+
+// C-34: Midea's protection codes, from its app's fault number table; every other code is not one.
+TEST(EdgeCasesStateTest, ProtectionCodes) {
+  const std::vector<int> protections{13, 14, 15, 16, 17, 21, 23, 25, 26, 29, 30, 31, 33};
+  for (int code = 0; code < 256; code++) {
+    const bool expected = std::find(protections.begin(), protections.end(), code) != protections.end();
+    EXPECT_EQ(is_protection_code(static_cast<uint8_t>(code)), expected) << code;
+  }
+}
+
+// C-34: byte 1 bit 7 is the fault flag, apart from power (bit 0). No unit was seen to set it.
+TEST(EdgeCasesStateTest, FaultFlag) {
+  for (uint8_t byte1 : {0x80, 0x81, 0x01, 0x00}) {
+    std::vector<uint8_t> payload(23, 0);
+    payload[0] = 0xC0;
+    payload[1] = byte1;
+    State state;
+    Capabilities capabilities;
+    ASSERT_EQ(parse_payload(FrameType::FRAME_TYPE_QUERY, payload.data(), payload.size(), state, capabilities),
+              ResponseType::RESPONSE_TYPE_STATE);
+    EXPECT_EQ(state.fault, (byte1 & 0x80) != 0) << static_cast<int>(byte1);
+    EXPECT_EQ(state.power_on, (byte1 & 0x01) != 0) << static_cast<int>(byte1);
+  }
 }
 
 }  // namespace esphome::mideai_protocol::testing

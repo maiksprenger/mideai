@@ -7,8 +7,9 @@
 > - **Pin a commit** (`@<commit>`) rather than `@main`. Names of entities and options may still change before
 >   the first release, which can rename entity IDs in Home Assistant.
 > - **Check the readings before you rely on them.** The energy and power sensors differ by unit, and on some
->   units they show values that are not energy; compare them with a meter. The error code can be non-zero in
->   normal running (seen after defrost), so don't alert on it yet.
+>   units they show values that are not energy; compare them with a meter. The error code is non-zero in
+>   normal running on some units (protections, such as 25 after defrost): alert on the `error` binary sensor,
+>   which leaves those out, not on the code.
 > - **Some units list features they don't have**, such as horizontal swing or louver positions: disable those
 >   entities in Home Assistant.
 > - **Needs the dev version of ESPHome** until the first 2027 release (see [Using it](#using-it)).
@@ -45,7 +46,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 | `indoor_temperature` | Room temperature at the indoor unit, in tenths |
 | `outdoor_temperature` | Outdoor temperature, in tenths |
 | `humidity_setpoint` | Target humidity |
-| `error_code` | The unit's error code |
+| `error_code` | The unit's error code, Midea's fault number: a fault, or a protection of normal running such as 25 (see below) |
 | `power_on_timer`, `power_off_timer` | Minutes left on the on and off timers, as set with the remote |
 | `compressor_frequency`, `compressor_target_frequency` | Compressor frequency, actual and target |
 | `compressor_current`, `compressor_voltage` | Compressor current and voltage |
@@ -108,7 +109,7 @@ On or off: the flags the unit reports that the climate entity does not show alre
 
 | Binary sensor | What |
 | ------------- | ---- |
-| `error` | The unit reports an error (the error code is not 0) |
+| `error` | The unit reports a fault: its fault flag, or an error code that is not a protection (see below) |
 | `filter_alert`, `fresh_filter_alert` | The filter, or the fresh air filter, needs cleaning |
 | `display` | The unit's display is lit; hidden while the `display` switch is shown |
 | `follow_me` | The unit uses the temperature it is sent (follow me) |
@@ -122,6 +123,24 @@ On or off: the flags the unit reports that the climate entity does not show alre
 | `defrost` | The outdoor unit is defrosting |
 | `self_clean` | Self clean runs (asked for every 30 s) |
 | `wind_on_me`, `wind_off_me` | The airflow follows, or avoids, the person the unit sees; hidden on units that say they lack it |
+
+### Error codes
+
+`error_code` is the unit's fault number, as Midea's own app names it. Most codes are faults, such as a failed
+sensor (6, 7, 8, 10, 11) or lost communication (1, 3). Some are protections: the unit holds back on its own and
+goes on running. These come in normal running on some units:
+
+| Code | Midea's name | Seen |
+| ---- | ------------ | ---- |
+| 25 | Anti-cold air in heating | For about 1.5 minutes after each defrost, while the compressor starts again |
+| 29 | Evaporator high or low temperature protection | Rarely, in heat |
+| 31 | Discharge high or low temperature protection | In heat, as the compressor slows down sharply |
+
+The other protections are 13 (IPM module), 14 (voltage), 15 (compressor top temperature), 16 (outdoor temperature
+too low), 17 (compressor position), 21 (outdoor coil temperature), 23 (discharge temperature high), 26 (current),
+30 (condenser temperature) and 33 (refrigerant leakage). The `error` binary sensor is on for a fault, and for a
+code not in this list, but not for a protection. The whole table and the sources are in
+[docs/CONFLICTS.md](docs/CONFLICTS.md) (C-34).
 
 ### Buttons
 

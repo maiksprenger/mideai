@@ -51,6 +51,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-31](#c-31) | Set state below 17 C: byte 2 | decided: 0, as Midea's Lua |
 | [C-32](#c-32) | Replies with CRC-8 00 | decided: accepted after message id 00 |
 | [C-33](#c-33) | Lowest target when the unit reports no temperature range | decided: 17 C, as ESPHome's midea |
+| [C-34](#c-34) | State byte 16: an error, or also a protection | decided: protections are no error, as Midea's app |
 
 ## Responses
 
@@ -274,6 +275,35 @@ passes 0x0225 on and assumes nothing.
 - Decided: the climate entity's lowest target is 17 C when the unit reports no 0x0225, or its capabilities are not
   known, and the unit's own limits otherwise. The protocol layer keeps msmart-ng's defaults, and the highest stays
   30 C. A unit that can go lower without saying so gets it with ESPHome's `visual: min_temperature:`.
+
+### C-34
+
+**State byte 16: an error, or also a protection.** msmart-ng and midea-lan call byte 16 the error code and
+give no meaning to its values; MideaUART (ESPHome's `midea`) does not read it, so with `midea` it never showed.
+midea-uart calls it `errorCode`, node-mideahvac `statusCode`, both with a table of codes 1 to 33 (and 38).
+Byte 1 bit 7 is a separate flag: `inError` in both, `appliance_error` in a comment in msmart-ng, not read by
+msmart-ng, midea-lan or `mideai` before.
+
+- The source of the table: Midea's own app (msmart-ng `reference/0xAC.zip`, `view/js/AC_MSG.js`) reads byte 16
+  as 故障代号 (fault number) and byte 1 bit 7 as 故障标志 (fault flag: 无故障 no fault, 有故障 fault). Its
+  table names codes 1 to 12 and 18 faults (故障), such as sensor and communication failures, and 13 to 17, 21,
+  23, 26 and 29 to 31 and 33 protections (保护). 25 is 制热防冷风, anti-cold air in heating: the indoor fan held
+  back until the coil is warm. 32 is a protocol mismatch between indoor and outdoor unit. hvacshark lists
+  `error_code` (0 to 33) and `in_error` among its fields, with no values seen.
+- authors_first_dimstal_unit, 2026-12-12 to 15, heating: 25 for about 1.5 minutes after every defrost, while the
+  compressor ramps up again, 51 spells; 31 mid-run, each time the compressor frequency drops sharply (74 to 32 Hz),
+  21 spells; 29 once, 34 s. About 2.7 h in all, in normal running. authors_comfee_unit (since 2026-12-13) and
+  authors_second_dimstal_unit (since 2026-12-15) stayed at 0.
+- Every state frame in our tests with a code (25 from the Bosch Climate 7000i, 25 and 29 from msmart-ng's
+  [issue 89](https://github.com/mill1000/midea-msmart/issues/89), 31 from authors_first_dimstal_unit) is in heat,
+  with the fault flag clear. No frame has the flag set.
+- Tests: `BinarySensorMappingTest.ErrorIsAFaultNotAProtection`, `EdgeCasesStateTest.ProtectionCodes`,
+  `EdgeCasesStateTest.FaultFlag`, `OwnCapturesAuthorsFirstDimstalUnitTest.ProtectionCodeIsNoFault`,
+  `CommunityTracesBoschG103Test.SetStateSixteen`.
+- Decided: as Midea's app. The `error_code` sensor shows byte 16 as it is. The `error` binary sensor is on with
+  the fault flag, or a code Midea does not name a protection (an unknown one too): 25, 29 and 31 leave it off. A
+  protection that lasts, such as refrigerant leakage (33), still shows in the error code, for an automation to
+  watch if wanted.
 
 ## Commands
 
