@@ -541,7 +541,7 @@ byte 2 (low nibble 1) and 4 in byte 18.
   30 C (50 to 86 F), so Midea's app never sends below 10 C or above 30 C, though byte 18 can carry 7 to 37 C (C-02).
   The G10-3 is Bosch's module, so by D-017 the Lua comes first, and only a unit that rejects our form would
   outweigh it.
-- Open: [#16](https://github.com/maiksprenger/mideai/issues/16), with #3 and the Schlafhaus unit's minimum.
+- Open: [#16](https://github.com/maiksprenger/mideai/issues/16), with the Schlafhaus unit's minimum. [#3](https://github.com/maiksprenger/mideai/pull/3), merged, clamps the target to 13 to 37.5 C (C-02).
 
 ## Framing
 

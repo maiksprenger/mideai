@@ -126,7 +126,7 @@
   shows on during sleep on such units; what byte 9 bit 6 is; and whether sending byte 8 bit 3 back while
   staying in sleep is right (no capture has a change made during sleep).
 
-- C-31, with #3 and Schlafhaus (below): targets below 17 C, see
+- C-31, with Schlafhaus (below): targets below 17 C (#3, merged, clamps them to 13 to 37.5 C), see
   [#16](https://github.com/maiksprenger/mideai/issues/16).
 
 - The Bosch G10-3's polling, for the device layer (D-018): one property per B1 query about every 0.6 s, in
