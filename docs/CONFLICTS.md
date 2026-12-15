@@ -527,7 +527,12 @@ byte 2 (low nibble 1) and 4 in byte 18.
   byte 2 = 17 and byte 13 = 4 (C-02). Every other set state the module sent, one per app action, is ours byte for byte
   (`CommunityTracesBoschG103SetStateTest`).
 - The module's form mirrors what units report, and a unit that ignores byte 18 would get 17 C, not 16 C.
-  Midea's Lua is not checked yet.
+- Midea's 2024 Lua plugins (`T_0000_AC_00000Q14` and `Q17`, checked 2026-12-15) send it as we do: byte 2's
+  temperature bits are the target minus 16 from 16 C up and 0 below, with the half degree bit in either case, so
+  16 C goes out with bits 0 and byte 18 = 4. Before building the frame, the plugin clamps the target to 10 to
+  30 C (50 to 86 F), so Midea's app never sends below 10 C or above 30 C, though byte 18 can carry 7 to 37 C (C-02).
+  The G10-3 is Bosch's module, so by D-017 the Lua comes first, and only a unit that rejects our form would
+  outweigh it.
 - Open: [#16](https://github.com/maiksprenger/mideai/issues/16), with #3 and the Schlafhaus unit's minimum.
 
 ## Framing
