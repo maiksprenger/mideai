@@ -19,6 +19,8 @@ using mideai::testing::STATE_OFF;
 
 // authors_comfee_unit's group 4, BCD: 2587.14 kWh in total, no power (own_captures.md)
 static constexpr const char *GROUP_4_COMFEE = "aa1fac00000000000303c1210144002587140000000000000000000000003117";
+// The Bosch Climate 7000i's group 4, binary: 7.97 kWh, 0.01 kWh this run, 468.5 W ([#11])
+static constexpr const char *GROUP_4_BOSCH = "aa20ac00000000000803c12101440000031d000000000000000100124d0050fd35";
 // authors_first_dimstal_unit's group 3, the outdoor fan running at 792 RPM (own_captures.md, 2026-12-11)
 static constexpr const char *GROUP_3_RUNNING = "aa20ac00000000000203c12101030000000000086300"
                                                "72b1b30041000000decf1a";
@@ -77,6 +79,8 @@ class MideaiSensorsTest : public ::testing::Test {
   sensor::Sensor indoor_;
   sensor::Sensor outdoor_;
   sensor::Sensor energy_;
+  sensor::Sensor current_energy_;
+  sensor::Sensor power_;
   sensor::Sensor outdoor_fan_;
 };
 
@@ -184,20 +188,28 @@ TEST_F(MideaiSensorsTest, SensorsAskForTheirGroups) {
     EXPECT_FALSE(this->group_asked_for_(group)) << int(group);
 }
 
-// energy_format picks how group 4 is read, in its own step when energy_scale is not set.
-TEST_F(MideaiSensorsTest, EnergyFormat) {
-  this->hub_.set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY);
+// energy_meters: each field is read in its own format and scale. The Bosch Climate 7000i's group 4, binary in
+// 0.01 kWh and 0.1 W (community_traces_bosch_g10_3.cpp).
+TEST_F(MideaiSensorsTest, EnergyMeters) {
+  this->hub_.set_total_energy_meter(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY, 0.01f);
+  this->hub_.set_current_energy_meter(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY, 0.01f);
+  this->hub_.set_power_meter(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY, 0.1f);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_CURRENT_ENERGY, &this->current_energy_);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_POWER, &this->power_);
   this->setup_();
-  this->unit_sends_(GROUP_4_COMFEE);
+  this->unit_sends_(GROUP_4_BOSCH);
   ASSERT_TRUE(this->energy_.has_state());
-  EXPECT_NEAR(this->energy_.state, 245941.2f, 0.1f);
+  EXPECT_NEAR(this->energy_.state, 7.97f, 0.001f);
+  ASSERT_TRUE(this->current_energy_.has_state());
+  EXPECT_NEAR(this->current_energy_.state, 0.01f, 0.001f);
+  ASSERT_TRUE(this->power_.has_state());
+  EXPECT_NEAR(this->power_.state, 468.5f, 0.01f);
 }
 
-// energy_scale overrides the format's own step: the Comfee's BCD total read in 0.1 kWh steps.
-TEST_F(MideaiSensorsTest, EnergyScale) {
-  this->hub_.set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BCD);
-  this->hub_.set_energy_scale(0.1f);
+// Any scale: the Comfee's BCD total read in 0.1 kWh steps.
+TEST_F(MideaiSensorsTest, EnergyMeterScale) {
+  this->hub_.set_total_energy_meter(mideai_protocol::PowerFormat::POWER_FORMAT_BCD, 0.1f);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
   this->setup_();
   this->unit_sends_(GROUP_4_COMFEE);

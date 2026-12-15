@@ -41,10 +41,16 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   void add_poll_group(uint8_t group);
   // Asks for this property every 30 s, in one properties query with the others, for the binary sensors
   void add_poll_property(mideai_protocol::PropertyId id);
-  // How the unit encodes energy and power in group 4; unknown reads both (response.h)
-  void set_power_format(mideai_protocol::PowerFormat format) { this->config_.parse_options.power_format = format; }
-  // The kWh one step of the energy counters is worth; 0 is the format's own (response.h)
-  void set_energy_scale(float scale) { this->config_.parse_options.energy_scale = scale; }
+  // How the unit encodes each group 4 field it fills (energy_meters, D-025). Only the fields set are read.
+  void set_total_energy_meter(mideai_protocol::PowerFormat format, float scale) {
+    this->set_meter_(this->config_.parse_options.total_energy, format, scale);
+  }
+  void set_current_energy_meter(mideai_protocol::PowerFormat format, float scale) {
+    this->set_meter_(this->config_.parse_options.current_energy, format, scale);
+  }
+  void set_power_meter(mideai_protocol::PowerFormat format, float scale) {
+    this->set_meter_(this->config_.parse_options.power, format, scale);
+  }
   void set_log_frames(bool log_frames);
   // false: the link only listens after boot, until start() (D-018)
   void set_start_on_boot(bool start_on_boot);
@@ -109,6 +115,11 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
                        uint32_t reply_ms) override;
 
  protected:
+  void set_meter_(mideai_protocol::MeterFormat &meter, mideai_protocol::PowerFormat format, float scale) {
+    this->config_.parse_options.power_format = mideai_protocol::PowerFormat::POWER_FORMAT_METERS;
+    meter.format = format;
+    meter.scale = scale;
+  }
   mideai_link::LinkConfig config_{};
   mideai_link::Link link_{this};
   bool log_frames_{false};

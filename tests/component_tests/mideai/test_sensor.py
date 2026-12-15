@@ -43,63 +43,74 @@ def test_hub_creates_every_sensor(
     assert main_cpp.index("->set_parent(ac);") < main_cpp.index("->set_sensor(")
 
 
-def test_energy_format(
+def test_energy_meters(
     generate_main: Callable[[str | Path], str],
     component_config_path: Callable[[str], Path],
 ) -> None:
-    """energy_format and energy_scale reach the hub, and create the energy sensors."""
-    main_cpp = generate_main(component_config_path("energy_format.yaml"))
+    """Each meter listed reaches the hub and creates its sensor; one not listed creates none."""
+    main_cpp = generate_main(component_config_path("energy_meters.yaml"))
 
     assert (
-        "ac->set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY);"
+        "ac->set_total_energy_meter(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY, 0.1f);"
         in main_cpp
     )
-    assert "ac->set_energy_scale(0.1f);" in main_cpp
-    for key in mideai_sensors.ENERGY_SENSORS:
+    assert (
+        "ac->set_power_meter(mideai_protocol::PowerFormat::POWER_FORMAT_BCD, 0.1f);"
+        in main_cpp
+    )
+    assert "set_current_energy_meter" not in main_cpp
+    for key, created in (("energy", True), ("power", True), ("current_energy", False)):
         sensor_type, _ = mideai_sensors.SENSORS[key]
-        assert f"->set_sensor({sensor_type}," in main_cpp
-    assert main_cpp.count("->set_sensor(") == len(mideai_sensors.SENSORS)
+        assert (f"->set_sensor({sensor_type}," in main_cpp) == created, key
+    assert main_cpp.count("->set_sensor(") == len(mideai_sensors.SENSORS) - 1
 
 
 @pytest.mark.parametrize(
-    ("energy_format", "energy_scale"),
-    [
-        ("bcd", 0.01),
-        ("BCD", "0.1"),
-        ("mixed", 0.01),
-        ("bcd_energy_binary_power", 0.01),
-        ("binary", 0.1),
-        ("binary", 0.001),
-    ],
+    ("meter_format", "scale"),
+    [("bcd", 0.01), ("BCD", "0.1"), ("mixed", 0.01), ("binary", 0.001)],
 )
-def test_energy_formats(energy_format, energy_scale) -> None:
-    """Any format takes any scale: the user knows their unit."""
+def test_meter_formats(meter_format, scale) -> None:
+    """Any format takes any scale above 0: the user knows their unit."""
     config = mideai.CONFIG_SCHEMA(
         {
             CONF_UART_ID: ID("bus"),
-            "energy_format": energy_format,
-            "energy_scale": energy_scale,
+            "energy_meters": {
+                "energy_this_run": {"format": meter_format, "scale": scale}
+            },
         }
     )
-    assert (
-        config["energy_format"] == mideai_sensors.ENERGY_FORMATS[energy_format.lower()]
-    )
-    assert config["energy_scale"] == float(energy_scale)
+    meter = config["energy_meters"]["energy_this_run"]
+    assert meter["format"] == mideai_sensors.METER_FORMATS[meter_format.lower()]
+    assert meter["scale"] == float(scale)
 
 
 @pytest.mark.parametrize(
-    ("energy", "message"),
+    ("meter", "message"),
     [
-        ({"energy_format": "bcd"}, "set together"),
-        ({"energy_scale": 0.01}, "set together"),
-        ({"energy_format": "binary", "energy_scale": 0}, "higher than 0"),
-        ({"energy_format": "hex", "energy_scale": 0.01}, "Unknown value"),
+        ({"format": "bcd"}, "scale"),
+        ({"scale": 0.01}, "format"),
+        ({}, "required key not provided"),
+        ({"format": "binary", "scale": 0}, "higher than 0"),
+        ({"format": "hex", "scale": 0.01}, "Unknown value"),
     ],
 )
-def test_energy_format_and_scale_together(energy, message) -> None:
-    """Format and scale come together, with a scale above 0."""
+def test_meter_needs_format_and_scale(meter, message) -> None:
+    """A meter needs both its format and a scale above 0."""
     with pytest.raises(cv.Invalid, match=message):
-        mideai.CONFIG_SCHEMA({CONF_UART_ID: ID("bus"), **energy})
+        mideai.CONFIG_SCHEMA(
+            {CONF_UART_ID: ID("bus"), "energy_meters": {"power": meter}}
+        )
+
+
+def test_unknown_meter_refused() -> None:
+    """Only the three fields of group 4 are meters."""
+    with pytest.raises(cv.Invalid, match="extra keys not allowed"):
+        mideai.CONFIG_SCHEMA(
+            {
+                CONF_UART_ID: ID("bus"),
+                "energy_meters": {"outdoor_unit_power": {"format": "bcd", "scale": 1}},
+            }
+        )
 
 
 def test_sensors_are_not_configured() -> None:

@@ -142,7 +142,7 @@ monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
   `0x0216 = 0` and has no counter: its group 4 answer repeats group 5's bytes 4 to 14.
 - Decided: energy monitoring, as Midea's Lua and app and msmart-ng. midea-lan's raw `electricity` value is
   dropped. The capability decides nothing about the energy sensors, in either direction: they are created when
-  the YAML sets `energy_format` and `energy_scale` (D-025).
+  the YAML lists their meters in `energy_meters` (D-025).
 
 ### C-05
 

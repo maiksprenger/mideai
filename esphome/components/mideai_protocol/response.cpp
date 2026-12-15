@@ -624,14 +624,26 @@ static double read_number(PowerFormat base, const uint8_t *data, size_t count) {
   return value;
 }
 
+// One field as its MeterFormat says; one without a format is left alone
+static void read_meter(const MeterFormat &meter, const uint8_t *data, size_t count, float &value) {
+  if (meter.format == PowerFormat::POWER_FORMAT_UNKNOWN)
+    return;
+  value = static_cast<float>(read_number(meter.format, data, count) * meter.scale);
+}
+
 // Group 4: total energy in bytes 4 to 7, energy of this run in 12 to 15, power in 16 to 18. Energy is in
-// 0.01 kWh and power in 0.1 W unless the format or energy_scale says otherwise.
+// 0.01 kWh and power in 0.1 W unless the format says otherwise.
 static void parse_group_four(const uint8_t *payload, State &state, const ParseOptions &options) {
-  const PowerFormat format = options.power_format;
   const uint8_t *total = payload + 4;
   const uint8_t *current = payload + 12;
   const uint8_t *power = payload + 16;
+  const PowerFormat format = options.power_format;
   switch (format) {
+    case PowerFormat::POWER_FORMAT_METERS:
+      read_meter(options.total_energy, total, 4, state.total_energy);
+      read_meter(options.current_energy, current, 4, state.current_energy);
+      read_meter(options.power, power, 3, state.real_time_power);
+      break;
     case PowerFormat::POWER_FORMAT_UNKNOWN: {
       // Not known which one the unit uses: decode both. All zero means no energy monitoring.
       const double total_bcd = read_number(PowerFormat::POWER_FORMAT_BCD, total, 4) / 100;
@@ -654,10 +666,9 @@ static void parse_group_four(const uint8_t *payload, State &state, const ParseOp
       const bool mixed_energy_base_bcd = format == PowerFormat::POWER_FORMAT_BCD_ENERGY_BINARY_POWER;
       const PowerFormat energy_base = mixed_energy_base_bcd ? PowerFormat::POWER_FORMAT_BCD : format;
       const PowerFormat power_base = mixed_energy_base_bcd ? PowerFormat::POWER_FORMAT_BINARY : format;
-      const double format_scale = format == PowerFormat::POWER_FORMAT_BINARY ? 0.1 : 0.01;
-      const double scale = options.energy_scale > 0 ? options.energy_scale : format_scale;
-      state.total_energy = static_cast<float>(read_number(energy_base, total, 4) * scale);
-      state.current_energy = static_cast<float>(read_number(energy_base, current, 4) * scale);
+      const double divisor = format == PowerFormat::POWER_FORMAT_BINARY ? 10 : 100;
+      state.total_energy = static_cast<float>(read_number(energy_base, total, 4) / divisor);
+      state.current_energy = static_cast<float>(read_number(energy_base, current, 4) / divisor);
       state.real_time_power = static_cast<float>(read_number(power_base == PowerFormat::POWER_FORMAT_BINARY_CENTI
                                                                  ? PowerFormat::POWER_FORMAT_BINARY
                                                                  : power_base,

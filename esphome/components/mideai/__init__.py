@@ -71,7 +71,7 @@ CONFIG_SCHEMA = (
             cv.Optional(CONF_START_ON_BOOT, default=True): cv.boolean,
         }
     )
-    # Every sensor, created here (mideai_sensors), and energy_format and energy_scale
+    # Every sensor, created here (mideai_sensors), and energy_meters
     .extend(mideai_sensors.HUB_SCHEMA)
     # Every binary sensor, created here (mideai_binary_sensors)
     .extend(mideai_binary_sensors.HUB_SCHEMA)

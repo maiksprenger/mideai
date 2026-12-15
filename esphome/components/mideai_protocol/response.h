@@ -37,14 +37,23 @@ enum class PowerFormat : uint8_t {
   POWER_FORMAT_MIXED = 3,   // each byte is a number 0 to 99; midea-lan's default
   POWER_FORMAT_BINARY_CENTI = 12,
   POWER_FORMAT_BCD_ENERGY_BINARY_POWER = 101,
+  // Each field as its own MeterFormat says (energy_meters in the YAML, D-025); a field without one is left alone
+  POWER_FORMAT_METERS = 200,
+};
+
+// How one group 4 field is read, for POWER_FORMAT_METERS
+struct MeterFormat {
+  PowerFormat format{PowerFormat::POWER_FORMAT_UNKNOWN};  // BCD, BINARY or MIXED; UNKNOWN: not read
+  float scale{0};                                         // kWh (energy) or W (power) per step
 };
 
 struct ParseOptions {
   // With a known format, group 4 writes total_energy, current_energy and real_time_power only.
   PowerFormat power_format{PowerFormat::POWER_FORMAT_UNKNOWN};
-  // With a known format, the kWh one step of the energy counters is worth (energy_scale in the YAML); 0 is the
-  // format's own, 0.1 for POWER_FORMAT_BINARY and 0.01 for the others.
-  float energy_scale{0};
+  // With POWER_FORMAT_METERS: the total, the energy of this run and the power
+  MeterFormat total_energy;
+  MeterFormat current_energy;
+  MeterFormat power;
   // midea-lan: some models report their temperatures in the status payload (0x7E) in another layout.
   bool new_protocol_temperature{false};
 };
