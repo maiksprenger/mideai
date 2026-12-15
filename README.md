@@ -1,6 +1,21 @@
 # mideai
 
-> **Current state:** alpha, testing possible, you're welcome to contact @maiksprenger. Is running on the authors aircon fine. First version of layers are ready, with 400+ tests. Loads of tiny things to look at (see TODO.md) No promises of a stable API yet.
+> **Current state:** > **early adopters welcome.** Not feature complete, but in daily use on three units since December 2026, only source of heat. Modes, targets, presets, follow me and the sensors are
+> covered by tests built from hundreds of real frames, with 100% line and branch coverage.
+>
+> What to expect:
+> - **Pin a commit** (`@<commit>`) rather than `@main`. Names of entities and options may still change before
+>   the first release, which can rename entity IDs in Home Assistant.
+> - **Check the readings before you rely on them.** The energy and power sensors differ by unit, and on some
+>   units they show values that are not energy; compare them with a meter. The error code can be non-zero in
+>   normal running (seen after defrost), so don't alert on it yet.
+> - **Some units list features they don't have**, such as horizontal swing or louver positions: disable those
+>   entities in Home Assistant.
+> - **Needs the dev version of ESPHome** until the first 2027 release (see [Using it](#using-it)).
+> - Coming from `midea`? The migration notes are not written yet; the example below is a complete config.
+>
+> Your unit isn't in [docs/devices.md](docs/devices.md), or something is off? Please open an issue, ideally with a
+> capture ([docs/CAPTURING.md](docs/CAPTURING.md)). Every unit we see makes it better for the next one.
 
 AI-built, feature-complete, native ESPhome component to drive Midea-built aircons, built and tested against hundreds of traces.
 
