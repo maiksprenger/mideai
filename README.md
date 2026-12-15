@@ -29,13 +29,13 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 - 100% test coverage, CI, tested against hundreds of traces from other projects and our own
 - native and modern ESPhome component
-- iECO support
-- all sensor data available (see below)
-- Self clean: start it from Home Assistant with a button, and see when it runs
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
 - Support for the full temperature range, down to 16 °C where the unit reports it (17 °C otherwise)
+- all sensor data available, including power and energy readings and diagnostics (see below)
+- Self clean: start it from Home Assistant with a button, and see when it runs
 - Great auto-configuration, no YAML needed: modes, presets, swing modes and the silent and turbo fan speeds come
   from what the unit reports, and the entities it lacks are hidden
+- iECO support
 - Anything missing? Create an issue!
 
 ### Sensors
