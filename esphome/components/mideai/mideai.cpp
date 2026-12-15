@@ -247,6 +247,11 @@ void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link:
   const uint8_t group = group_query ? request.data[13] & 0x0F : 0;
   // The properties poll: a query with body b1 (a frame's buffer is always whole, so byte 10 can be read)
   const bool properties_query = type == 0x03 && request.data[10] == 0xB1;
+  // The start-up's serial number and appliance info queries: nothing depends on their answers, and not every unit
+  // answers them (C-25: authors_comfee_unit answers neither)
+  const bool optional_start_up_query =
+      type == static_cast<uint8_t>(mideai_protocol::FrameType::FRAME_TYPE_RAC_SERIAL) ||
+      type == static_cast<uint8_t>(mideai_protocol::FrameType::FRAME_TYPE_QUERY_APPLIANCE);
   // A frame sent without waiting for an answer (REQUEST_RESULT_SENT) is not logged
   if (result == mideai_link::RequestResult::REQUEST_RESULT_ANSWERED) {
     ESP_LOGV(TAG, "Frame type %02X answered in %" PRIu32 " ms", type, reply_ms);
@@ -256,6 +261,9 @@ void Mideai::on_request_done(const mideai_protocol::Frame &request, mideai_link:
       ESP_LOGD(TAG, "Group %u: no answer after %u attempts", group, this->config_.num_attempts);
     } else if (properties_query) {
       ESP_LOGD(TAG, "Properties: no answer after %u attempts", this->config_.num_attempts);
+    } else if (optional_start_up_query) {
+      ESP_LOGD(TAG, "Frame type %02X: no answer after %u attempts, fine: not every unit answers it", type,
+               this->config_.num_attempts);
     } else {
       ESP_LOGW(TAG, "Frame type %02X: no answer after %u attempts", type, this->config_.num_attempts);
     }

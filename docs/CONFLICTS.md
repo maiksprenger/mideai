@@ -476,6 +476,9 @@ a message id and CRC-8.
   with no state. authors_comfee_unit answers none of them.
 - Decided: Midea's two frames, short and long (the default, which authors_first_dimstal_unit answers), as
   `GetApplianceInfoCommand`. midea-lan's 0x03 queries are dropped.
+- authors_comfee_unit and authors_second_dimstal_unit (2026-12-15) answer neither the appliance info query nor the
+  start-up's RAC serial query (0x65), which authors_first_dimstal_unit answers. Nothing depends on either answer,
+  so `mideai` logs their give-up at debug, not as a warning.
 
 ### C-26
 
@@ -604,7 +607,8 @@ captured responses have 2, 3 or 8, which is what the unit sends, not what it nee
   page (`b5 01 01 00`) and the state query, each sent with version 0, 2 and 3. authors_first_dimstal_unit (answers with 2) and
   authors_comfee_unit (answers with 3) gave byte-identical replies for every version, apart from live sensor bytes;
   authors_comfee_unit also answered state queries with byte 3 = 0 and with the XOR. So on these units the version
-  does not change the reply.
+  does not change the reply. authors_second_dimstal_unit (2026-12-15) answers with 3 as well, being the same platform as
+  authors_comfee_unit (byte-identical capabilities).
 - Evidence, the Bosch G10-3 ([mideai#11](https://github.com/maiksprenger/mideai/issues/11)), to a unit that answers
   with 8: 0 for the state query (`41 81`); 2 for group data (`41 21`) and the network status; 3 for set state (0x40),
   0xB1, 0xB5, 0xA0 and 0x90. Its unit put 8 in every reply. So two original modules differ in all but B5, A0 and the

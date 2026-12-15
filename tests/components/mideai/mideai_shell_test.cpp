@@ -288,8 +288,8 @@ TEST_F(MideaiShellTest, RawFrameEmptyOrTooLongIsRefused) {
   EXPECT_FALSE(this->mideai_.send_raw_frame(raw.data(), raw.size()));
 }
 
-// What is logged when a request ends: nothing for a frame sent without waiting, short or not; a warning when
-// the unit does not answer a request.
+// What is logged when a request ends: nothing for a frame sent without waiting, short or not; debug when the unit
+// does not answer the start-up's serial number or appliance info query, which not every unit answers (C-25).
 TEST_F(MideaiShellTest, RequestOutcomesAreLogged) {
   this->mideai_.set_start_on_boot(false);
   this->setup_();
@@ -303,8 +303,17 @@ TEST_F(MideaiShellTest, RequestOutcomesAreLogged) {
     this->loop_through_(11, 6000);
   });
   EXPECT_EQ(log.find("Frame type 00"), std::string::npos) << log;
-  // The start-up's first query is not answered
-  EXPECT_NE(log.find("no answer after 3 attempts"), std::string::npos) << log;
+  // Neither start-up query is answered, as on authors_comfee_unit
+  // Both at debug: the line that says so starts with [D]
+  for (const char *what :
+       {"Frame type 65: no answer after 3 attempts, fine", "Frame type A0: no answer after 3 attempts, fine"}) {
+    const size_t at = log.find(what);
+    ASSERT_NE(at, std::string::npos) << log;
+    const size_t line = log.rfind('\n', at) + 1;  // npos + 1 is 0: the first line
+    EXPECT_NE(log.substr(line, at - line).find("[D]"), std::string::npos) << log;
+  }
+  // The capabilities query is not answered either: that one stays a warning
+  EXPECT_NE(log.find("Frame type 03: no answer after 3 attempts"), std::string::npos) << log;
   EXPECT_EQ(log.find("Group"), std::string::npos) << log;
 }
 

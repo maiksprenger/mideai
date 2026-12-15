@@ -149,11 +149,6 @@
   status codes of normal running rather than faults: find what Midea calls them, and whether `error` (the
   binary sensor) should be on for them. Minze (same platform as authors_comfee_unit) is watched for them too.
 
-- Start-up warnings on units that answer no serial number (0x65) or appliance info (0xA0), C-25: Minze logs
-  `Frame type 65: no answer after 3 attempts` and `Frame type A0: no answer after 3 attempts` at every start,
-  as authors_comfee_unit does. Expected on this platform, so a warning sounds worse than it is: log it at INFO,
-  or say it is fine on some units.
-
 - Run the self clean test on authors_first_dimstal_unit (on a mild day: it stops the heating for up to an hour):
   flash, check the `self_clean` binary sensor reads off, press "Start self clean" with `log_frames`, and note what
   the state shows while it runs (mode, power, the climate entity), how long it runs, whether the unit takes it
