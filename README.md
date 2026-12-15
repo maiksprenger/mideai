@@ -149,6 +149,11 @@ the unit has it or not.
 [`external_components`](https://esphome.io/components/external_components.html). Nothing to install: ESPHome clones
 it when you compile. It replaces `midea`, so do not use both for the same unit.
 
+> **Needs the dev version of ESPHome.** `mideai` uses features that only come with the first ESPHome release of 2027,
+> which is not out yet. With a released ESPHome (2026.x), compiling or flashing fails. Use the dev version until then: in
+> the ESPHome Device Builder add-on, switch to its dev channel; with Docker, use `esphome/esphome:dev`; with pip, run
+> `pip install git+https://github.com/esphome/esphome.git@dev`. This note goes away once ESPHome 2027 is released.
+
 A complete example for the [SMLIGHT SLWF-01](https://smlight.tech/product/slwf-01) dongle (an ESP8266). Change the
 names to yours:
 
