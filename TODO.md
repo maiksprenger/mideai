@@ -142,7 +142,17 @@
 
 - Investigate PortaSplit support.
 
-- Investigate error codes: is that new, or just wasn't surfaced before?
+- Investigate error codes: is that new, or just wasn't surfaced before? Findings 2026-12-15: authors_first_dimstal_unit
+  reports 25, 31 and once 29 in heat (73 spells, about 2.7 h in 3 days); authors_comfee_unit stays at 0. Code 25
+  starts within seconds of every defrost ending and lasts about 1.5 minutes while the compressor ramps up again;
+  31 comes mid-run, each time the compressor frequency drops sharply (74 to 32 Hz). They look like protection or
+  status codes of normal running rather than faults: find what Midea calls them, and whether `error` (the
+  binary sensor) should be on for them. Minze (same platform as authors_comfee_unit) is watched for them too.
+
+- Start-up warnings on units that answer no serial number (0x65) or appliance info (0xA0), C-25: Minze logs
+  `Frame type 65: no answer after 3 attempts` and `Frame type A0: no answer after 3 attempts` at every start,
+  as authors_comfee_unit does. Expected on this platform, so a warning sounds worse than it is: log it at INFO,
+  or say it is fine on some units.
 
 - Run the self clean test on authors_first_dimstal_unit (on a mild day: it stops the heating for up to an hour):
   flash, check the `self_clean` binary sensor reads off, press "Start self clean" with `log_frames`, and note what
