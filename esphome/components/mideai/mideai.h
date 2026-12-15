@@ -43,6 +43,8 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   void add_poll_property(mideai_protocol::PropertyId id);
   // How the unit encodes energy and power in group 4; unknown reads both (response.h)
   void set_power_format(mideai_protocol::PowerFormat format) { this->config_.parse_options.power_format = format; }
+  // The kWh one step of the energy counters is worth; 0 is the format's own (response.h)
+  void set_energy_scale(float scale) { this->config_.parse_options.energy_scale = scale; }
   void set_log_frames(bool log_frames);
   // false: the link only listens after boot, until start() (D-018)
   void set_start_on_boot(bool start_on_boot);

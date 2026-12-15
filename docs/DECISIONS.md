@@ -520,8 +520,9 @@ waits for frames from a unit that has it, and is missing on that unit until then
 
 The energy sensors (`energy`, `current_energy`, `power`, from group 4) are created only when the YAML sets both
 `energy_format` (how the numbers are encoded: `bcd`, `binary`, `mixed` or `bcd_energy_binary_power`) and
-`energy_scale` (the kWh one step of the energy counters is worth: 0.01 or 0.1). Without them there are no
-energy sensors and group 4 is not polled. Combinations no unit is known to use are refused. This is an
+`energy_scale` (the kWh one step of the energy counters is worth: 0.01 or 0.1 on the units known so far).
+Without them there are no energy sensors and group 4 is not polled. Any format takes any scale: the user knows
+their unit, and a combination not seen yet is no reason to refuse it. This is an
 exception to D-021 and D-023, where every sensor is created and the capabilities decide.
 
 **Why:** units do not say how they encode group 4, and nothing they report is a reliable guide:

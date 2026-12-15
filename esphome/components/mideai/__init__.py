@@ -44,7 +44,7 @@ CONF_START_ON_BOOT = "start_on_boot"
 mideai_ns = cg.esphome_ns.namespace("mideai")
 Mideai = mideai_ns.class_("Mideai", cg.Component, uart.UARTDevice)
 
-CONFIG_SCHEMA = cv.All(
+CONFIG_SCHEMA = (
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(Mideai),
@@ -82,8 +82,7 @@ CONFIG_SCHEMA = cv.All(
     # Every select, created here (mideai_selects), and supported_selects
     .extend(mideai_selects.HUB_SCHEMA)
     .extend(cv.COMPONENT_SCHEMA)
-    .extend(uart.UART_DEVICE_SCHEMA),
-    mideai_sensors.validate_hub,
+    .extend(uart.UART_DEVICE_SCHEMA)
 )
 
 # Every Midea unit talks at 9600 baud, 8N1

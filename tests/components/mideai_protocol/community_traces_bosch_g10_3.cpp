@@ -300,7 +300,7 @@ TEST(CommunityTracesBoschG103Test, GroupData) {
 
 // Group 4 in binary, 0.01 kWh and 0.1 W: total 03 1D is no BCD. Through the captures the total went from 7.95
 // to 8.00 kWh, in step with the sum of the 0x009D fields (6.15 to 6.20 kWh), and the power from 3.0 W off to
-// 468.5 W heating with fan auto (05_luefter_auto). The total is not the app's (6.16 kWh). TODO.md.
+// 468.5 W heating with fan auto (05_luefter_auto). The total is not the app's (6.16 kWh).
 TEST(CommunityTracesBoschG103Test, GroupFourEnergy) {
   State state;
   ParseOptions options;
@@ -308,6 +308,18 @@ TEST(CommunityTracesBoschG103Test, GroupFourEnergy) {
   ParseResult result = parse_hex("aa20ac00000000000803c12101440000031d000000000000000100124d0050fd35", state, options);
   EXPECT_EQ(result.error, FrameError::FRAME_ERROR_NONE);
   EXPECT_EQ(result.type, ResponseType::RESPONSE_TYPE_GROUP_4);
+  EXPECT_NEAR(state.total_energy, 7.97f, 0.001f);
+  EXPECT_NEAR(state.current_energy, 0.01f, 0.001f);
+  EXPECT_NEAR(state.real_time_power, 468.5f, 0.01f);
+}
+
+// The same frame as the YAML reads it with energy_format: binary and energy_scale: 0.01 (D-025).
+TEST(CommunityTracesBoschG103Test, GroupFourEnergyScale) {
+  State state;
+  ParseOptions options;
+  options.power_format = PowerFormat::POWER_FORMAT_BINARY;
+  options.energy_scale = 0.01f;
+  parse_hex("aa20ac00000000000803c12101440000031d000000000000000100124d0050fd35", state, options);
   EXPECT_NEAR(state.total_energy, 7.97f, 0.001f);
   EXPECT_NEAR(state.current_energy, 0.01f, 0.001f);
   EXPECT_NEAR(state.real_time_power, 468.5f, 0.01f);
