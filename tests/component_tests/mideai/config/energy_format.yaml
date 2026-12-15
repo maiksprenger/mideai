@@ -13,3 +13,4 @@ uart:
 mideai:
   id: ac
   energy_format: binary
+  energy_scale: 0.1

@@ -300,8 +300,8 @@ misses the first seconds otherwise.
 4. Network status (0x0D), then every 2 minutes.
 5. Capabilities (0xB5), and the second page if the first says there is more. The module does not ask at boot,
    but every library does, and `autoconf` needs it.
-6. Then polling: the state every `update_interval`; group 4 every 30 s when an energy or power sensor
-   is configured, as MideaUART does. Other queries (properties, group 5) are added by the entities that need
+6. Then polling: the state every `update_interval`; group 4 every 30 s when the energy sensors are
+   configured (`energy_format` and `energy_scale`, D-025), as MideaUART does. Other queries (properties, group 5) are added by the entities that need
    them.
 
 **Frames from the unit:**
@@ -515,3 +515,29 @@ model. Aiming at all of them, and asking owners for traces, is how the coverage 
 Midea's own code is enough to start, and we say in the code and in `TODO.md` what is only documented and not
 yet seen on a unit. Without documentation or traces it is not always possible: a feature nobody has described
 waits for frames from a unit that has it, and is missing on that unit until then.
+
+## D-025: Energy sensors only with a configured format and scale
+
+The energy sensors (`energy`, `current_energy`, `power`, from group 4) are created only when the YAML sets both
+`energy_format` (how the numbers are encoded: `bcd`, `binary`, `mixed` or `bcd_energy_binary_power`) and
+`energy_scale` (the kWh one step of the energy counters is worth: 0.01 or 0.1). Without them there are no
+energy sensors and group 4 is not polled. Combinations no unit is known to use are refused. This is an
+exception to D-021 and D-023, where every sensor is created and the capabilities decide.
+
+**Why:** units do not say how they encode group 4, and nothing they report is a reliable guide:
+
+- Capability 0x0216 cannot be trusted (C-04), and group 4 is answered either way. `authors_comfee_unit` and `authors_second_dimstal_unit` report 1
+  (no energy) and count energy in BCD that follows their meters (a Shelly 1PM; an ET340). The Bosch Climate 7000i
+  reports 0 and counts in binary. `authors_first_dimstal_unit` also reports 0 and has no counter at all: its group
+  4 answer repeats bytes 4 to 14 of group 5.
+- Binary units differ in scale: the Bosch counts 0.01 kWh, the Q15 unit of esphome/esphome#21607 0.1 kWh
+  (dudanov/MideaUART#55, #56). Nothing in the frame says which.
+- The digits are no guide either: a binary byte such as `0x45` or `0x82` is also valid BCD (dudanov/MideaUART#56
+  found this on a real unit), so a reading can look right for hours and still be wrong.
+- Some units fill only the total: on `authors_comfee_unit`, `authors_second_dimstal_unit` and a Qlima SC4225
+  (dudanov/MideaUART#37), power and energy of this run stay 0 with the compressor running.
+
+A wrong guess is worse than no sensor: Home Assistant's energy dashboard keeps a jump of a total for good.
+
+**What it costs:** a user who wants energy has to find their unit's format (README, `docs/devices.md`). A
+stretch goal in `TODO.md` is to work it out by watching the counters and to store it in flash once sure.

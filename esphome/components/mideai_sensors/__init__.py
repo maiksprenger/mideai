@@ -1,5 +1,6 @@
 # The sensors (layer 3): every value the unit reports (sensor_mapping.h), created by the mideai hub with no YAML
-# of their own. The technical ones start disabled in Home Assistant. Every group of data is polled every 30 s;
+# of their own, but for the energy sensors, which need energy_format and energy_scale. The technical ones start
+# disabled in Home Assistant. Every group of data is polled every 30 s;
 # the link stops asking for a group the unit does not answer. Loaded by mideai.
 import esphome.codegen as cg
 from esphome.components import sensor
@@ -44,6 +45,7 @@ DEPENDENCIES = ["mideai"]
 AUTO_LOAD = ["sensor"]
 
 CONF_ENERGY_FORMAT = "energy_format"
+CONF_ENERGY_SCALE = "energy_scale"
 CONF_MIDEAI_SENSORS = "mideai_sensors"
 
 mideai_sensors_ns = cg.esphome_ns.namespace("mideai_sensors")
@@ -53,15 +55,21 @@ SensorType = mideai_sensors_ns.enum("SensorType", is_class=True)
 PowerFormat = cg.esphome_ns.namespace("mideai_protocol").enum(
     "PowerFormat", is_class=True
 )
-# How the unit encodes group 4 (response.h). Not set: both are decoded and the BCD reading is shown, which is
-# what authors_comfee_unit uses (C-04).
+# How the unit encodes group 4 (response.h): the number format, and the kWh one step of the energy counters is
+# worth. Units do not report either, and their capabilities are no guide (0x0216, C-04), so both are set in the
+# YAML; only then are the energy sensors created. Keyed by (format, scale); a combination no unit is known to
+# use is refused. Power is in 0.1 W in every one.
 ENERGY_FORMATS = {
-    "BCD": PowerFormat.POWER_FORMAT_BCD,
-    "BINARY": PowerFormat.POWER_FORMAT_BINARY,
-    "MIXED": PowerFormat.POWER_FORMAT_MIXED,
-    "BINARY_CENTI": PowerFormat.POWER_FORMAT_BINARY_CENTI,
-    "BCD_ENERGY_BINARY_POWER": PowerFormat.POWER_FORMAT_BCD_ENERGY_BINARY_POWER,
+    ("bcd", 0.01): PowerFormat.POWER_FORMAT_BCD,
+    ("mixed", 0.01): PowerFormat.POWER_FORMAT_MIXED,
+    ("bcd_energy_binary_power", 0.01): PowerFormat.POWER_FORMAT_BCD_ENERGY_BINARY_POWER,
+    ("binary", 0.1): PowerFormat.POWER_FORMAT_BINARY,
+    ("binary", 0.01): PowerFormat.POWER_FORMAT_BINARY_CENTI,
 }
+ENERGY_SCALES = sorted({scale for _, scale in ENERGY_FORMATS})
+
+# The sensors of group 4, created only with energy_format and energy_scale
+ENERGY_SENSORS = (CONF_ENERGY, "current_energy", CONF_POWER)
 
 
 def _temperature(**kwargs):
@@ -318,13 +326,41 @@ SENSORS_SCHEMA = cv.All(
     ),
 )
 
+
+def _energy_scale(value):
+    value = cv.positive_float(value)
+    if value not in ENERGY_SCALES:
+        raise cv.Invalid(
+            f"energy_scale is the kWh per step: one of {', '.join(map(str, ENERGY_SCALES))}"
+        )
+    return value
+
+
+ENERGY_TOGETHER = "energy_format and energy_scale are set together, or not at all"
+
 # For the hub's schema
 HUB_SCHEMA = {
     cv.GenerateID(CONF_MIDEAI_SENSORS): cv.declare_id(MideaiSensors),
-    # How the unit encodes energy and power (group 4); not set reads it as BCD
-    cv.Optional(CONF_ENERGY_FORMAT): cv.enum(ENERGY_FORMATS, upper=True),
+    # How the unit encodes energy and power (group 4), both or neither; without them there are no energy sensors
+    cv.Inclusive(CONF_ENERGY_FORMAT, "energy", msg=ENERGY_TOGETHER): cv.one_of(
+        *sorted({energy_format for energy_format, _ in ENERGY_FORMATS}), lower=True
+    ),
+    cv.Inclusive(CONF_ENERGY_SCALE, "energy", msg=ENERGY_TOGETHER): _energy_scale,
     cv.Optional("sensors", default={}): SENSORS_SCHEMA,
 }
+
+
+def validate_hub(config):
+    """Refuses an energy format and scale that no unit is known to use: the hub's whole-config check."""
+    if CONF_ENERGY_FORMAT in config:
+        key = (config[CONF_ENERGY_FORMAT], config[CONF_ENERGY_SCALE])
+        if key not in ENERGY_FORMATS:
+            raise cv.Invalid(
+                f"No unit is known to report {key[0]} energy in steps of {key[1]} kWh. If yours does, "
+                "please open an issue with its group 4 frames",
+                path=[CONF_ENERGY_SCALE],
+            )
+    return config
 
 
 async def to_code_for_hub(hub, config):
@@ -332,8 +368,12 @@ async def to_code_for_hub(hub, config):
     var = cg.new_Pvariable(config[CONF_MIDEAI_SENSORS])
     await cg.register_component(var, {})
     cg.add(var.set_parent(hub))
-    if CONF_ENERGY_FORMAT in config:
-        cg.add(hub.set_power_format(config[CONF_ENERGY_FORMAT]))
+    energy = CONF_ENERGY_FORMAT in config
+    if energy:
+        energy_format = (config[CONF_ENERGY_FORMAT], config[CONF_ENERGY_SCALE])
+        cg.add(hub.set_power_format(ENERGY_FORMATS[energy_format]))
     for key, (sensor_type, _) in SENSORS.items():
+        if key in ENERGY_SENSORS and not energy:
+            continue
         sens = await sensor.new_sensor(config["sensors"][key])
         cg.add(var.set_sensor(sensor_type, sens))

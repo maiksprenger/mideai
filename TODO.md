@@ -8,8 +8,7 @@
 ## Features
 
 - More entities to hide when the unit says it lacks them (D-023), once we are sure of the capability: the
-  louver angle sensors (0x0009, 0x000A), the fresh air filter alert (0x004B), the filter alert (0x0217) and
-  the energy sensors (0x0216, after the group 4 items below).
+  louver angle sensors (0x0009, 0x000A), the fresh air filter alert (0x004B) and the filter alert (0x0217).
 
 - Switches for wind on me and wind off me (property 0x0032 and 0x0033, set with the properties command): the
   binary sensors show them. Lua sets 0x0032 to 1 or 2 by series (wind off me on the YB
@@ -69,12 +68,6 @@
   after setpoint and fan changes, an all-zero A3 after every power on and off, and `B5 02 A5 00 01 05 48 00 01
   64 00` right after mains on (`CommunityTracesBoschG103Test`, [#11](https://github.com/maiksprenger/mideai/issues/11)).
 
-- Group 4 on units without energy monitoring: authors_first_dimstal_unit reports 0x0216 = 0 and answers group
-  4 with group 5's bytes 4 to 14 (`own_captures.md`, 2026-12-12), so its energy sensors show junk. Watched for
-  7 minutes, its "total" (bytes 4 to 7) did not move while the Shelly counted 0.04 kWh, "this run" (bytes 12
-  to 15) stepped once a minute with group 5's runtime byte, and bytes 5 and 6 went down from `4e 19` to `44 36`
-  in two days: not an energy counter. Idea: no group 4 when 0x0216 is 0 (authors_comfee_unit reports 1 and
-  has a real counter). Open: the louver angles (group 11 byte 12 `f0`).
 - Clarify smart dry against dry. `State::smart_dry` is set when state byte 19 (the target humidity in dry and
   smart dry mode, as Midea's Lua) is not 0, so it is a dehumidifying mode with a target, not a flag of its own.
   The drying of the indoor coil after switching off, with the fan running on, may be the dry flag (state byte 9,
@@ -89,35 +82,6 @@
 - Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no
   captured frame has a byte for tenths, as the state has. Try a spare byte of 41 81 00 ff 01 T on a unit and
   watch whether the indoor temperature in the state answer shows them.
-
-- Investigate energy readings thoroughly: total energy, energy of this run and real-time power (group 4, and
-  the 0xC1 power formats), and which format each unit uses (the BCD or binary choice). authors_comfee_unit reports
-  `0x0216 = 1`, so Midea's app hides energy, yet it answers group 4 with a total that matches its Shelly
-  (C-04): find out what else works there, so `mideai` can offer energy on units whose capabilities deny it.
-  The Shelly 1PMs metering the authors_first_dimstal_unit and authors_comfee_unit supplies give a reference: compare a run's power and
-  energy against them, as `OwnCapturesAuthorsComfeeUnitTest.GroupFourEnergy` did for the total.
-  also look at https://github.com/esphome/esphome/issues/21607
-  - Energy per mode, from the Bosch Climate 7000i traces in [#11](https://github.com/maiksprenger/mideai/issues/11)
-    (`community_traces_bosch_g10_3.cpp`). Its stock module asks every 30 s for properties 0x009D and 0x009C, one per
-    B1 query (`b1 01 9d 00`), both listed in the unit's capabilities (0x009C = 2, 0x009D = 0). The values are 4-byte
-    big endian fields in 0.01 kWh, after one byte (00 or 01, then 02 in 0x009C) at value offset 0, so from payload
-    byte 7.
-    - 0x009D, electricity, 9 fields, at the end of the captures `4, 606, 1, 0, 5, 1, 3, 0, 0`. WookyDO reads
-      field 1 as cool, 2 heat, 4 dry, 5 fan, and their sum matched the app's yearly total, 6.16 kWh. But 1, 2, 4
-      and 5 make 6.15; with field 3 (0.01, which went from 0 to 1 around the cool and dry captures) it is 6.16.
-      So maybe fields 1 to 5 are in mode order but cool, heat, auto, dry, fan; 6 and 7 are unknown. Check against
-      the app on a unit, one mode at a time.
-    - 0x009C, heat produced: field 2 went from 20.44 to 20.69 kWh while heating (against 6.06 kWh of electricity
-      for heat, a COP of 3.4), field 3 and 4 were 0.09 and 0.18. Then two bytes, 0 when off and up to 0x0616
-      while heating, maybe the heat output now; 9 more zero bytes.
-    - Group 4 on that unit is binary in 0.01 kWh and 0.1 W (`binary_centi`): `03 1b` is no BCD. Its total went
-      from 7.95 to 8.00 kWh over the captures, step for step with the sum of all 0x009D fields (6.15 to 6.20),
-      so it counts the same energy, from another start (not the app's total). This run went 0 to 0.04 kWh,
-      power 3.0 W off and up to 468.5 W heating. The unit reports 0x0216 = 0 (no energy, C-04), so a unit's
-      capabilities do not tell whether it has group 4, nor its format.
-    - Idea: sensors for energy per mode (heat, cool, the rest) and heat produced, from 0x009D and 0x009C, on
-      units that list them; the link would poll them as it polls the other properties. And find out what
-      0x009C = 2 and 0x009D = 0 in the capabilities mean, as both answer.
 
 - Sleep on the Bosch Climate 7000i ([#11](https://github.com/maiksprenger/mideai/issues/11)): set with byte 10
   bit 0 alone, the unit answers with byte 8 bit 3 (power saving) and byte 9 bit 6 as well, as
@@ -158,6 +122,12 @@
 
 ## Stretch goals
 
+- Auto-configure the energy sensors by observing the values, and store the configuration in flash once
+  confident (D-025). For example, the lowest byte of the total shows A to F digits only in binary, never goes
+  above 0x63 in mixed, and steps from 0x09 to 0x10 in BCD. The scale might come from comparing the total with
+  the power the unit reports. Units that leave power and energy of this run at 0, and units whose group 4
+  repeats group 5, would lose those sensors. Energy per mode (properties 0x009C and 0x009D, Bosch Climate 7000i,
+  `community_traces_bosch_g10_3.cpp` and this file's history) could follow.
 - Make Wi-Fi display and Wi-Fi display behavior available as entity.
 - Give the unit the dongle's real address and Wi-Fi signal in the network status it gets (`Link::set_network_status`,
   from ESPHome's Wi-Fi component when it is there). This is for the air conditioner, not Home Assistant: the unit

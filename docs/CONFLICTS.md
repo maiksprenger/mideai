@@ -135,9 +135,14 @@ monitoring (`energy_stats` for 2 to 5, `energy_setting` for 3 and 5).
 - A Bosch Climate 7000i ([mideai#11](https://github.com/maiksprenger/mideai/issues/11)) reports `0x0216 = 0` and
   answers group 4 with a binary energy counter that moves with the energy per mode it reports in properties 0x009C and
   0x009D (`CommunityTracesBoschG103Test.GroupFourEnergy`, `TODO.md`).
+- 2026-12-15, against the meters over 46 hours: `authors_comfee_unit`'s BCD total went up 20.06 kWh while its
+  Shelly counted 21.97 (the Shelly also meters about 20 W standby); `authors_second_dimstal_unit`, also `0x0216 =
+  1`, went up 0.71 kWh in an hour while the ET340 metering its building counted 0.70. Neither fills power or
+  energy of this run (bytes 8 to 18 stay 0 with the compressor running). `authors_first_dimstal_unit` reports
+  `0x0216 = 0` and has no counter: its group 4 answer repeats group 5's bytes 4 to 14.
 - Decided: energy monitoring, as Midea's Lua and app and msmart-ng. midea-lan's raw `electricity` value is
-  dropped. The capability does not rule out energy readings: the device layer should try group 4 even when
-  it says no (see `TODO.md`).
+  dropped. The capability decides nothing about the energy sensors, in either direction: they are created when
+  the YAML sets `energy_format` and `energy_scale` (D-025).
 
 ### C-05
 
