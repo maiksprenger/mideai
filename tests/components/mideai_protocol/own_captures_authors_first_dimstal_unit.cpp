@@ -361,6 +361,19 @@ TEST(OwnCapturesAuthorsFirstDimstalUnitTest, FollowMeLimits) {
   }
 }
 
+// C-34: protection codes in normal running, heating, with the fault flag (byte 1 bit 7) clear. 31 (discharge
+// temperature) from the SetStateByte18 run, 2026-12-15; 25 (anti-cold air after defrost) and 29 come the same
+// way (own_captures.md). The error binary sensor stays off for them; the error code sensor shows them.
+TEST(OwnCapturesAuthorsFirstDimstalUnitTest, ProtectionCodeIsNoFault) {
+  State state;
+  ASSERT_EQ(parse("aa23ac00000000000202c0018e667f7f00008000005b351200851f00000000000024cec2", state).type,
+            ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_EQ(state.operational_mode, 4);
+  EXPECT_EQ(state.error_code, 31);
+  EXPECT_TRUE(is_protection_code(state.error_code));
+  EXPECT_FALSE(state.fault);
+}
+
 // C-22, C-01: no byte of the follow me query carries tenths, 2026-12-15, heating at 20 C with follow me on at
 // 21.5 C. The query with 21.0 C (`5c`) and 03 in one spare byte at a time (6 and 8 to 19), then 30 in byte 6,
 // 32 in byte 7 and 31 in byte 4, each sent with raw_query. Each reply, right after with the same message id,

@@ -160,6 +160,7 @@ void parse_state(const uint8_t *payload, size_t length, State &state) {
     return;
 
   state.power_on = payload[1] & 0x01;
+  state.fault = payload[1] & 0x80;
 
   state.operational_mode = (payload[2] >> 5) & 0x07;
   const bool half_degree = payload[2] & 0x10;

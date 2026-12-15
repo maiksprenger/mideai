@@ -96,6 +96,27 @@ TEST(BinarySensorMappingTest, Values) {
   EXPECT_FALSE(binary_sensor_value(BinarySensorType::BINARY_SENSOR_TYPE_COUNT, State{}));
 }
 
+// Error (C-34): the fault flag, or a code Midea does not name a protection. 25, 29 and 31, which come in normal
+// running, leave it off; an unknown code turns it on.
+TEST(BinarySensorMappingTest, ErrorIsAFaultNotAProtection) {
+  const auto error = BinarySensorType::BINARY_SENSOR_TYPE_ERROR;
+  for (uint8_t code : {13, 14, 15, 16, 17, 21, 23, 25, 26, 29, 30, 31, 33}) {
+    State state;
+    state.error_code = code;
+    EXPECT_FALSE(binary_sensor_value(error, state)) << static_cast<int>(code);
+    state.fault = true;
+    EXPECT_TRUE(binary_sensor_value(error, state)) << static_cast<int>(code);
+  }
+  for (uint8_t code : {1, 3, 10, 12, 18, 19, 32, 38, 255}) {
+    State state;
+    state.error_code = code;
+    EXPECT_TRUE(binary_sensor_value(error, state)) << static_cast<int>(code);
+  }
+  State state;
+  state.fault = true;
+  EXPECT_TRUE(binary_sensor_value(error, state));
+}
+
 // Self clean is a property: polled with the properties query, published from its answer and the set properties
 // acknowledgement (both RESPONSE_TYPE_PROPERTIES), not from the state. Only it and wind on me and off me name a
 // property.

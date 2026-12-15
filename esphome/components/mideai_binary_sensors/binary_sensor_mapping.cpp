@@ -5,6 +5,7 @@
 namespace esphome::mideai_binary_sensors {
 
 using mideai_protocol::ResponseType;
+using mideai_protocol::is_protection_code;
 using mideai_protocol::State;
 
 static constexpr uint32_t response_bit(ResponseType type) { return 1u << static_cast<uint8_t>(type); }
@@ -57,7 +58,8 @@ static_assert(sizeof(BINARY_SENSORS) / sizeof(BINARY_SENSORS[0]) ==
 bool binary_sensor_value(BinarySensorType type, const State &state) {
   switch (type) {
     case BinarySensorType::BINARY_SENSOR_TYPE_ERROR:
-      return state.error_code != 0;
+      // A fault, not a protection the unit runs through (C-34). An unknown code counts as a fault.
+      return state.fault || (state.error_code != 0 && !is_protection_code(state.error_code));
     case BinarySensorType::BINARY_SENSOR_TYPE_FILTER_ALERT:
       return state.filter_alert;
     case BinarySensorType::BINARY_SENSOR_TYPE_FRESH_FILTER_ALERT:

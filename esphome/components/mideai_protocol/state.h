@@ -11,6 +11,31 @@ static constexpr uint8_t DEFROST_PHASE_ACTIVE = 2;
 static constexpr uint8_t DEFROST_PHASE_ENDING = 3;
 static constexpr uint8_t DEFROST_PHASE_UNKNOWN = 0xFF;
 
+// Byte 16 of the state, Midea's fault number (故障代号 in its app, msmart-ng's reference/0xAC.zip; the same
+// table in midea-uart and node-mideahvac). Midea names most codes faults (故障) and these protections (保护,
+// and 25, 防冷风): the unit holds back on its own and goes on running. 25 (anti-cold air in heating), 29
+// (evaporator temperature) and 31 (discharge temperature) come in normal running (C-34).
+inline bool is_protection_code(uint8_t code) {
+  switch (code) {
+    case 13:  // IPM module
+    case 14:  // voltage
+    case 15:  // compressor top temperature
+    case 16:  // outdoor temperature too low
+    case 17:  // compressor position
+    case 21:  // outdoor coil temperature
+    case 23:  // discharge temperature high
+    case 25:  // anti-cold air in heating
+    case 26:  // current
+    case 29:  // evaporator temperature high or low
+    case 30:  // condenser temperature high or low, frequency limited
+    case 31:  // discharge temperature high or low
+    case 33:  // refrigerant leakage
+      return true;
+    default:
+      return false;
+  }
+}
+
 // Everything the unit reports about itself, filled from state, properties, group data, unrequested
 // reports and the sub-protocol. A response only writes the fields it carries. An unknown float is NAN.
 // Fields marked midea-lan come from its tests (https://github.com/wuwentao/midea-lan, MIT).
@@ -62,7 +87,7 @@ struct State {
   uint8_t fan_speed{0};  // 0 to 100, or 102 for auto
   uint8_t swing_mode{0};
   uint8_t target_humidity{0};
-  uint8_t error_code{0};
+  uint8_t error_code{0};  // byte 16, see is_protection_code
 
   // Group 1
   uint8_t compressor_frequency{0};
@@ -94,6 +119,9 @@ struct State {
 
   // State response
   bool power_on{false};
+  // Byte 1 bit 7, Midea's fault flag (故障标志): the unit has a fault. Clear in every frame we have, also with
+  // codes 25, 29 and 31 (C-34).
+  bool fault{false};
   bool turbo{false};
   bool eco{false};
   bool sleep{false};
