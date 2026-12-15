@@ -217,6 +217,10 @@ void add_all_traits(ClimateTraits &traits) {
 }
 
 float min_temperature(const Capabilities &capabilities) {
+  // A unit that does not report its limits gets ESPHome's midea minimum, 17 C: such units are known that go no
+  // lower, and none that goes lower without reporting it (C-33)
+  if (!capabilities.temperature_range)
+    return MIN_TEMPERATURE_NOT_REPORTED;
   return std::min(
       {capabilities.cool_min_temperature, capabilities.auto_min_temperature, capabilities.heat_min_temperature});
 }

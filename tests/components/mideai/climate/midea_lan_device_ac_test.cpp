@@ -235,10 +235,12 @@ TEST(MideaLanDeviceAcClimateTest, Presets) {
 
 // test_capability_temperature_limits_missing_range, test_customize_temperature_limits: a unit that sends no
 // temperature range has the default 16 to 30 C.
+// CONFLICT (C-33): mideai offers 17 C as the lowest then, as ESPHome's midea; the protocol layer keeps 16 to 30 C.
 // Not taken: the range of the current mode only, and limits from customization. mideai shows the range over every
 // mode (TemperatureRange in climate_mapping_test.cpp).
 TEST(MideaLanDeviceAcClimateTest, DefaultTemperatureRange) {
-  EXPECT_FLOAT_EQ(min_temperature(Capabilities{}), 16.0f);
+  EXPECT_FLOAT_EQ(Capabilities{}.min_temperature(), 16.0f);
+  EXPECT_FLOAT_EQ(min_temperature(Capabilities{}), 17.0f);
   EXPECT_FLOAT_EQ(max_temperature(Capabilities{}), 30.0f);
 }
 

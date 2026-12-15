@@ -363,6 +363,7 @@ static void read_capability(uint16_t id, const uint8_t *data, uint8_t size, Capa
       c.auto_max_temperature = data[3] * 0.5f;
       c.heat_min_temperature = data[4] * 0.5f;
       c.heat_max_temperature = data[5] * 0.5f;
+      c.temperature_range = true;
       // With only 6 bytes the decimals flag is the third
       c.decimals = (size > TEMPERATURES_SHORT_LENGTH ? data[6] : data[2]) != 0;
       break;

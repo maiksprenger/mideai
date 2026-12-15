@@ -18,7 +18,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 - all sensor data available (see below)
 - Self clean: start it from Home Assistant with a button, and see when it runs
 - Feed any room temperature to the aircon - they run more efficiently, the room actually gets to the desired temperature, and the compressor runs more steadily. It's called "Follow me" support, and this component can do it via the dongle, no infrared necessary!
-- Support for the full temperature range, down to 16 °C where the unit allows it
+- Support for the full temperature range, down to 16 °C where the unit reports it (17 °C otherwise)
 - Great auto-configuration, no YAML needed: modes, presets, swing modes and the silent and turbo fan speeds come
   from what the unit reports, and the entities it lacks are hidden
 - Anything missing? Create an issue!
@@ -133,9 +133,11 @@ To know what a unit offers, `mideai` waits at boot until it has sent its capabil
 | `aux_heat`, `aux_heat_only` | no electric heater (0x0219 is not 1) and no aux mode (0x0214) |
 
 A sensor the unit does not mention stays: better a sensor too many than one too few. The climate entity gets the
-modes, presets, swing modes and silent and turbo fan the unit reports in the same way (`autoconf`). When the
-capabilities are not known by then (the unit does not answer in time, or `start_on_boot: false`), every entity is
-shown, and the climate entity offers every mode, preset, swing mode and fan speed `mideai` can send. This is decided once per boot.
+modes, presets, swing modes and silent and turbo fan the unit reports in the same way (`autoconf`), and the target
+range it reports (0x0225). A unit that reports no range gets 17 to 30 °C, as ESPHome's `midea`: units are known
+that go no lower. When the capabilities are not known by then (the unit does not answer in time, or
+`start_on_boot: false`), every entity is shown, and the climate entity offers every mode, preset, swing mode and fan
+speed `mideai` can send, from 17 to 30 °C. This is decided once per boot.
 
 `start_on_boot: false` is for developers only: the dongle only listens after boot and sends nothing until
 `mideai.start` (see [docs/CAPTURING.md](docs/CAPTURING.md)). It skips the wait, so it shows everything, whether

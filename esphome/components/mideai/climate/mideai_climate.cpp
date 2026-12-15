@@ -116,7 +116,7 @@ ClimateTraits MideaiClimate::traits() {
   traits.add_supported_fan_mode(CLIMATE_FAN_MEDIUM);
   traits.add_supported_fan_mode(CLIMATE_FAN_HIGH);
   if (this->autoconf_) {
-    // Capabilities not known: everything the protocol can send, over the full range of the defaults
+    // Capabilities not known: everything the protocol can send, from 17 to 30 C (C-33)
     static const mideai_protocol::Capabilities NOT_KNOWN{};
     const bool used = this->parent_->capabilities_used();
     const mideai_protocol::Capabilities &capabilities = used ? this->parent_->link().capabilities() : NOT_KNOWN;

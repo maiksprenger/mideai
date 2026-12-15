@@ -113,7 +113,7 @@ TEST_F(MideaiClimateTest, WithoutStartOnBootEverythingIsOffered) {
   EXPECT_TRUE(traits.supports_custom_fan_mode(FAN_MODE_SILENT));
   EXPECT_TRUE(traits.supports_custom_fan_mode(FAN_MODE_TURBO));
   EXPECT_TRUE(traits.has_feature_flags(CLIMATE_SUPPORTS_CURRENT_TEMPERATURE));
-  EXPECT_FLOAT_EQ(traits.get_visual_min_temperature(), 16.0f);
+  EXPECT_FLOAT_EQ(traits.get_visual_min_temperature(), 17.0f);
   EXPECT_FLOAT_EQ(traits.get_visual_max_temperature(), 30.0f);
 }
 
@@ -234,8 +234,9 @@ TEST_F(MideaiClimateBootTest, CapabilitiesAtBootGiveTheTraits) {
   EXPECT_TRUE(traits.supports_preset(CLIMATE_PRESET_SLEEP));
   EXPECT_EQ(traits.get_supported_swing_modes().empty(), expected.get_supported_swing_modes().empty());
   EXPECT_EQ(traits.get_supported_presets().empty(), expected.get_supported_presets().empty());
-  EXPECT_FLOAT_EQ(traits.get_visual_min_temperature(), min_temperature(capabilities));
-  EXPECT_FLOAT_EQ(traits.get_visual_max_temperature(), max_temperature(capabilities));
+  // It reports 16 to 30 C (0x0225)
+  EXPECT_FLOAT_EQ(traits.get_visual_min_temperature(), 16.0f);
+  EXPECT_FLOAT_EQ(traits.get_visual_max_temperature(), 30.0f);
   ASSERT_TRUE(capabilities.freeze_protection);
   EXPECT_EQ(this->freeze_protections_(), 1u);
   ASSERT_TRUE(capabilities.fan_custom);

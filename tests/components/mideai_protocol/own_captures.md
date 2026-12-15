@@ -130,3 +130,6 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-11, for C-11, C-15 and C-18: the same capabilities and group queries as on authors_first_dimstal_unit. All were
   answered.
 - 2026-12-11, for C-25: the same A0 frames as on authors_first_dimstal_unit. None was answered.
+- 2026-12-15, for #16 (C-31, C-33), heat at 17 C: the capabilities again, the same page as on 2026-12-10 (no
+  0x0225). 16 C from the climate entity set 17 C; with the remote it went no lower than 17 C in heat and cool.
+  Set state with byte 2 at 18 C and byte 18 = 4, sent with raw_frame, set 18 C. `SetStateByteTwoOnly`.

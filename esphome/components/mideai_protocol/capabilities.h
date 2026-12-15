@@ -15,6 +15,9 @@ struct Capabilities {
   float auto_max_temperature{30.0f};
   float heat_min_temperature{16.0f};
   float heat_max_temperature{30.0f};
+  // The unit reported its limits (0x0225). Without them the limits above are msmart-ng's defaults, and the climate
+  // entity starts at 17 C instead (C-33).
+  bool temperature_range{false};
 
   // Raw iECO values: 1, 3, 8 cool, 3, 4, 8 heat. ieco_end: 1, 2, 8 cool, 2, 3, 8 heat. 8 is ECOMaster.
   uint8_t ieco{0};

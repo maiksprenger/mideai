@@ -48,8 +48,9 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-28](#c-28) | Set state byte 22 bit 3: fresh air filter reset or not | decided: not sent for a filter reset |
 | [C-29](#c-29) | Property `0x0032`: is 2 wind off me | decided: yes, as Midea's Lua |
 | [C-30](#c-30) | Leaving dry mode: fan speed and the dry flag | decided: fan auto, the dry flag kept |
-| [C-31](#c-31) | Set state below 17 C: byte 2 | open |
+| [C-31](#c-31) | Set state below 17 C: byte 2 | decided: 0, as Midea's Lua |
 | [C-32](#c-32) | Replies with CRC-8 00 | decided: accepted after message id 00 |
+| [C-33](#c-33) | Lowest target when the unit reports no temperature range | decided: 17 C, as ESPHome's midea |
 
 ## Responses
 
@@ -252,6 +253,22 @@ is 1, and `0x0033` (wind avoid, wind off me) as on when it is not 0. It says on 
 - Decided: as the Lua. A 2 in `0x0032` is wind off me, a later `0x0033` in the same answer has the last word.
   midea-lan's tests pass unchanged: a unit with both ids reports both. Writing wind off me as 2 in `0x0032` needs
   the SN8, which `mideai` does not know; it writes `0x0033`.
+
+### C-33
+
+**Lowest target when the unit reports no temperature range.** Capability 0x0225 gives the lowest and highest
+target for cool, auto and heat. A unit that does not send it: msmart-ng and midea-lan assume 16 to 30 C;
+MideaUART assumes 17 to 30 C, and ESPHome's `midea` offers 17 to 30 C whatever the unit reports. Midea's Lua
+passes 0x0225 on and assumes nothing.
+
+- Tests: `ClimateMappingTest.TemperatureRangeNotReported`, `MideaLanDeviceAcClimateTest.DefaultTemperatureRange`,
+  `MideaiClimateTest.WithoutStartOnBootEverythingIsOffered`, `OwnCapturesAuthorsComfeeUnitTest.ReportedCapabilities`.
+- authors_comfee_unit reports no 0x0225 and goes no lower than 17 C, in heat and cool, with its remote and over
+  the UART: asked for 16 C it sets 17 C ([#16](https://github.com/maiksprenger/mideai/issues/16), 2026-12-15).
+  authors_first_dimstal_unit reports 16 C and takes it. No unit is known that goes below 17 C without reporting it.
+- Decided: the climate entity's lowest target is 17 C when the unit reports no 0x0225, or its capabilities are not
+  known, and the unit's own limits otherwise. The protocol layer keeps msmart-ng's defaults, and the highest stays
+  30 C. A unit that can go lower without saying so gets it with ESPHome's `visual: min_temperature:`.
 
 ## Commands
 
@@ -541,7 +558,14 @@ byte 2 (low nibble 1) and 4 in byte 18.
   30 C (50 to 86 F), so Midea's app never sends below 10 C or above 30 C, though byte 18 can carry 7 to 37 C (C-02).
   The G10-3 is Bosch's module, so by D-017 the Lua comes first, and only a unit that rejects our form would
   outweigh it.
-- Open: [#16](https://github.com/maiksprenger/mideai/issues/16), with the Schlafhaus unit's minimum. [#3](https://github.com/maiksprenger/mideai/pull/3), merged, clamps the target to 13 to 37.5 C (C-02).
+- authors_comfee_unit, 2026-12-15, heat at 17 C: it reads byte 2 and not byte 18. Set state with byte 2 at 18 C
+  and byte 18 = 4 (16 C) set it to 18 C. Our 16 C (bits 0, byte 18 = 4) set it to 17 C, its lowest in heat and
+  cool, as the module's form would have. On a unit like it whose lowest is 16 C, ours gives 16 C and the
+  module's 17 C (`OwnCapturesAuthorsComfeeUnitTest.SetStateByteTwoOnly`).
+- Decided: byte 2's temperature bits 0 below 17 C, as Midea's Lua and as we send. The unit
+  ([#16](https://github.com/maiksprenger/mideai/issues/16)) that would not go below 17 C does not report its
+  temperature range; the climate entity now offers 17 C as its lowest then (C-33).
+  [#3](https://github.com/maiksprenger/mideai/pull/3) clamps the target to 13 to 37.5 C (C-02).
 
 ## Framing
 

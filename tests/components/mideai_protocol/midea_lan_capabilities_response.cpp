@@ -109,6 +109,7 @@ TEST(MideaLanCapabilitiesTest, TemperaturesShort) {
   EXPECT_TRUE(c.decimals);
   EXPECT_FLOAT_EQ(c.cool_min_temperature, 17.0f);
   EXPECT_FLOAT_EQ(c.cool_max_temperature, 30.0f);
+  EXPECT_TRUE(c.temperature_range);
 }
 
 // test_message_query_b5_temperature_too_short: 5 bytes are skipped
@@ -118,6 +119,7 @@ TEST(MideaLanCapabilitiesTest, TemperaturesTooShort) {
   EXPECT_FLOAT_EQ(c.cool_min_temperature, defaults.cool_min_temperature);
   EXPECT_FLOAT_EQ(c.heat_max_temperature, defaults.heat_max_temperature);
   EXPECT_FALSE(c.decimals);
+  EXPECT_FALSE(c.temperature_range);
 }
 
 // test_message_query_b5_detects_additional_capabilities: frames captured from a PortaSplit. The first

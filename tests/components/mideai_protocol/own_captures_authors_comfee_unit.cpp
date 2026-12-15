@@ -32,6 +32,9 @@ TEST(OwnCapturesAuthorsComfeeUnitTest, ReportedCapabilities) {
     EXPECT_TRUE(c.reported(id)) << id;
   EXPECT_FALSE(c.reported(0x021F));
   EXPECT_FALSE(c.reported(0x0039));
+  // No temperature range: the climate entity starts at 17 C, the lowest the unit takes (C-33)
+  EXPECT_FALSE(c.reported(0x0225));
+  EXPECT_FALSE(c.temperature_range);
 }
 
 TEST(OwnCapturesAuthorsComfeeUnitTest, Capabilities) {
@@ -123,6 +126,34 @@ TEST(OwnCapturesAuthorsComfeeUnitTest, GetStateModuleForm) {
   EXPECT_EQ(state.operational_mode, 4);
   EXPECT_FLOAT_EQ(state.target_temperature, 17.0f);
   EXPECT_FLOAT_EQ(state.indoor_temperature, 17.5f);
+}
+
+// C-31 and C-33 (#16, 2026-12-15, heat at 17 C, follow me on): the unit reads byte 2 and not byte 18, and goes
+// no lower than 17 C. 16 C as mideai sends it (byte 2 temperature bits 0, byte 18 = 4) set it to 17 C; with the
+// remote it went no lower than 17 C in heat and cool either. Then, with raw_frame, byte 2 at 18 C and byte 18 = 4
+// (16 C): it set 18 C. Its state replies never set byte 13. Each pair: set state as sent, the unit's reply.
+TEST(OwnCapturesAuthorsComfeeUnitTest, SetStateByteTwoOnly) {
+  State state;
+  Capabilities c;
+  SetStateCommand command;
+  command.power_on = true;
+  command.beep_on = false;
+  command.eco = false;
+  command.fahrenheit = false;
+  command.operational_mode = 4;
+  command.fan_speed = 0x66;
+  command.follow_me = true;
+  command.target_temperature = 16.0f;
+  EXPECT_EQ(to_hex(to_vector(command.to_frame(0xDA))),
+            "aa24ac00000000000002400380667f7f003080000000000000000000040000000000dae990");
+  ASSERT_EQ(parse_into("aa22ac00000000000302c00181667f7f0030800000523800000000000000000000c08d", state, c).type,
+            ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_FLOAT_EQ(state.target_temperature, 17.0f);
+
+  // Sent with raw_frame: aa24ac00000000000002400382667f7f003080000000000000000000040000000000420708
+  ASSERT_EQ(parse_into("aa22ac00000000000302c00182667f7f0030800000523800000000000000000000e765", state, c).type,
+            ResponseType::RESPONSE_TYPE_STATE);
+  EXPECT_FLOAT_EQ(state.target_temperature, 18.0f);
 }
 
 }  // namespace esphome::mideai_protocol::testing::own_captures

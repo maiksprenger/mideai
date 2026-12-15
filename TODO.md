@@ -126,9 +126,6 @@
   shows on during sleep on such units; what byte 9 bit 6 is; and whether sending byte 8 bit 3 back while
   staying in sleep is right (no capture has a change made during sleep).
 
-- C-31, with Schlafhaus (below): targets below 17 C (#3, merged, clamps them to 13 to 37.5 C), see
-  [#16](https://github.com/maiksprenger/mideai/issues/16).
-
 - The Bosch G10-3's polling, for the device layer (D-018): one property per B1 query about every 0.6 s, in
   turn (0x42, 0xA7, 0x8D, 0x8E, 0x95, 0x8F, 0x010C, 0xAB, 0xA5, and 0x9C and 0x9D every 30 s), the state every
   ~7 s, groups 1 to 5 in turn. Its `A0 A7 00 …` every 30 s is never answered.
@@ -153,8 +150,6 @@
   while on or only while off, and how to stop it (set state off, or 0x0039 = 0). Keep the frames as tests.
 - Later: try self clean on a unit whose capabilities do not list it (authors_comfee_unit lists no 0x0039).
   `mideai` sends it only when the capabilities list it; if such units take it anyway, offer it there too.
-- Investigate Schlafhaus AC: mideai shows 16 degrees, but the unit doesn't accept anything lower than 17 degrees for heat
-  ([#16](https://github.com/maiksprenger/mideai/issues/16))
 
 ## Stretch goals
 

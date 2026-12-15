@@ -85,6 +85,8 @@ mideai_protocol::SetStateCommand to_command(const mideai_protocol::State &state,
 void add_traits(climate::ClimateTraits &traits, const mideai_protocol::Capabilities &capabilities);
 // Every mode, preset and swing mode the protocol can send: for a unit whose capabilities are not known.
 void add_all_traits(climate::ClimateTraits &traits);
+// The lowest target the entity offers: the lowest of the unit's limits, or 17 C when it reports none (C-33)
+static constexpr float MIN_TEMPERATURE_NOT_REPORTED = 17.0f;
 float min_temperature(const mideai_protocol::Capabilities &capabilities);
 float max_temperature(const mideai_protocol::Capabilities &capabilities);
 

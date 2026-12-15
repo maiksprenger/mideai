@@ -321,11 +321,21 @@ TEST(ClimateMappingTest, BothSwingsWhenBothAreReported) {
 // The target range covers every mode the unit reports.
 TEST(ClimateMappingTest, TemperatureRange) {
   Capabilities caps;
+  caps.temperature_range = true;
   caps.cool_min_temperature = 17.0f;
   caps.heat_min_temperature = 8.0f;
   caps.heat_max_temperature = 31.0f;
   EXPECT_FLOAT_EQ(min_temperature(caps), 8.0f);
   EXPECT_FLOAT_EQ(max_temperature(caps), 31.0f);
+}
+
+// A unit that reports no temperature range starts at 17 C, as ESPHome's midea; the protocol layer's defaults, 16
+// to 30 C, are msmart-ng's (C-33).
+TEST(ClimateMappingTest, TemperatureRangeNotReported) {
+  Capabilities caps;
+  EXPECT_FLOAT_EQ(caps.min_temperature(), 16.0f);
+  EXPECT_FLOAT_EQ(min_temperature(caps), 17.0f);
+  EXPECT_FLOAT_EQ(max_temperature(caps), 30.0f);
 }
 
 // Every mode to the unit's; auto and heat-cool are the same mode, and a mode it does not know keeps the current.
