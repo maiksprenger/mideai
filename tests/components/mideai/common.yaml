@@ -17,8 +17,16 @@ mideai:
   update_interval: 1s
   log_frames: true
   start_on_boot: false
-  energy_format: bcd
-  energy_scale: 0.01
+  energy_meters:
+    total_energy:
+      format: bcd
+      scale: 0.01
+    energy_this_run:
+      format: mixed
+      scale: 0.01
+    power:
+      format: binary
+      scale: 0.1
   supported_switches: [display]
   supported_selects: [vertical_louver]
 

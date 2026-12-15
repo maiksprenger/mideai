@@ -129,7 +129,7 @@ The sensors are created by the hub itself, with no YAML of their own (D-021): `m
 hub loads, makes one sensor per value: the state's (indoor and outdoor temperature, humidity setpoint, error
 code, the on and off timers), group 1's (compressor frequency, target frequency, current, voltage, T1 to T4,
 discharge temperature), group 2's and 3's (fan speeds), group 4's (energy, energy of this run, power;
-only when `energy_format` and `energy_scale` on the hub say how the unit encodes them, D-025), group 5's (indoor humidity, outdoor fan target, compressor run
+each only with its meter in `energy_meters` on the hub, saying how the unit encodes it, D-025), group 5's (indoor humidity, outdoor fan target, compressor run
 times), group 7's (outdoor unit power) and group 11's (louver angles). The technical ones start disabled in Home
 Assistant (`DEFAULTS` in `mideai_sensors/__init__.py`). `sensor_mapping.h` says for each which field it shows,
 which responses carry it and which group it needs; every sensor makes the hub poll its group, and the link

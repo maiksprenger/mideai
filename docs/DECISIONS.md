@@ -300,8 +300,8 @@ misses the first seconds otherwise.
 4. Network status (0x0D), then every 2 minutes.
 5. Capabilities (0xB5), and the second page if the first says there is more. The module does not ask at boot,
    but every library does, and `autoconf` needs it.
-6. Then polling: the state every `update_interval`; group 4 every 30 s when the energy sensors are
-   configured (`energy_format` and `energy_scale`, D-025), as MideaUART does. Other queries (properties, group 5) are added by the entities that need
+6. Then polling: the state every `update_interval`; group 4 every 30 s when an energy meter is
+   configured (`energy_meters`, D-025), as MideaUART does. Other queries (properties, group 5) are added by the entities that need
    them.
 
 **Frames from the unit:**
@@ -516,14 +516,15 @@ Midea's own code is enough to start, and we say in the code and in `TODO.md` wha
 yet seen on a unit. Without documentation or traces it is not always possible: a feature nobody has described
 waits for frames from a unit that has it, and is missing on that unit until then.
 
-## D-025: Energy sensors only with a configured format and scale
+## D-025: Energy sensors only for the meters configured
 
-The energy sensors (`energy`, `current_energy`, `power`, from group 4) are created only when the YAML sets both
-`energy_format` (how the numbers are encoded: `bcd`, `binary`, `mixed` or `bcd_energy_binary_power`) and
-`energy_scale` (the kWh one step of the energy counters is worth: 0.01 or 0.1 on the units known so far).
-Without them there are no energy sensors and group 4 is not polled. Any format takes any scale: the user knows
-their unit, and a combination not seen yet is no reason to refuse it. This is an
-exception to D-021 and D-023, where every sensor is created and the capabilities decide.
+Group 4 has three readings: the total energy, the energy of this run and the power. Each has its sensor
+(`energy`, `current_energy`, `power`) only when it is listed under `energy_meters` in the YAML, as
+`total_energy`, `energy_this_run` or `power`, each with its own `format` (`bcd`, `binary` or `mixed`) and
+`scale` (kWh or W per step). Any format takes any scale above 0: the user knows their unit, and a combination
+not seen yet is no reason to refuse it. With no meter, group 4 is not polled. The readings are configured one by
+one because units fill them one by one, and midea-lan's mixed format (BCD energy, binary power) is simply two
+meters. This is an exception to D-021 and D-023, where every sensor is created and the capabilities decide.
 
 **Why:** units do not say how they encode group 4, and nothing they report is a reliable guide:
 
@@ -540,5 +541,5 @@ exception to D-021 and D-023, where every sensor is created and the capabilities
 
 A wrong guess is worse than no sensor: Home Assistant's energy dashboard keeps a jump of a total for good.
 
-**What it costs:** a user who wants energy has to find their unit's format (README, `docs/devices.md`). A
+**What it costs:** a user who wants energy has to find their unit's formats (README, `docs/devices.md`). A
 stretch goal in `TODO.md` is to work it out by watching the counters and to store it in flash once sure.

@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -313,15 +314,16 @@ TEST(CommunityTracesBoschG103Test, GroupFourEnergy) {
   EXPECT_NEAR(state.real_time_power, 468.5f, 0.01f);
 }
 
-// The same frame as the YAML reads it with energy_format: binary and energy_scale: 0.01 (D-025).
-TEST(CommunityTracesBoschG103Test, GroupFourEnergyScale) {
+// The same frame read field by field (energy_meters, D-025): only the fields with a meter are written.
+TEST(CommunityTracesBoschG103Test, GroupFourMeters) {
   State state;
   ParseOptions options;
-  options.power_format = PowerFormat::POWER_FORMAT_BINARY;
-  options.energy_scale = 0.01f;
+  options.power_format = PowerFormat::POWER_FORMAT_METERS;
+  options.total_energy = {PowerFormat::POWER_FORMAT_BINARY, 0.01f};
+  options.power = {PowerFormat::POWER_FORMAT_BINARY, 0.1f};
   parse_hex("aa20ac00000000000803c12101440000031d000000000000000100124d0050fd35", state, options);
   EXPECT_NEAR(state.total_energy, 7.97f, 0.001f);
-  EXPECT_NEAR(state.current_energy, 0.01f, 0.001f);
+  EXPECT_TRUE(std::isnan(state.current_energy));
   EXPECT_NEAR(state.real_time_power, 468.5f, 0.01f);
 }
 

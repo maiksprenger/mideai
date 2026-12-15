@@ -12,5 +12,10 @@ uart:
 
 mideai:
   id: ac
-  energy_format: binary
-  energy_scale: 0.1
+  energy_meters:
+    total_energy:
+      format: binary
+      scale: 0.1
+    power:
+      format: bcd
+      scale: 0.1

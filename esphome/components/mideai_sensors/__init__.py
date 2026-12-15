@@ -1,5 +1,5 @@
 # The sensors (layer 3): every value the unit reports (sensor_mapping.h), created by the mideai hub with no YAML
-# of their own, but for the energy sensors, which need energy_format and energy_scale. The technical ones start
+# of their own, but for the energy sensors, which need their meter in energy_meters. The technical ones start
 # disabled in Home Assistant. Every group of data is polled every 30 s;
 # the link stops asking for a group the unit does not answer. Loaded by mideai.
 import esphome.codegen as cg
@@ -44,8 +44,9 @@ DOMAIN = "mideai_sensors"
 DEPENDENCIES = ["mideai"]
 AUTO_LOAD = ["sensor"]
 
-CONF_ENERGY_FORMAT = "energy_format"
-CONF_ENERGY_SCALE = "energy_scale"
+CONF_ENERGY_METERS = "energy_meters"
+CONF_FORMAT = "format"
+CONF_SCALE = "scale"
 CONF_MIDEAI_SENSORS = "mideai_sensors"
 
 mideai_sensors_ns = cg.esphome_ns.namespace("mideai_sensors")
@@ -55,18 +56,29 @@ SensorType = mideai_sensors_ns.enum("SensorType", is_class=True)
 PowerFormat = cg.esphome_ns.namespace("mideai_protocol").enum(
     "PowerFormat", is_class=True
 )
-# How the unit encodes group 4 (response.h): the number format, and the kWh one step of the energy counters is
-# worth (energy_scale). Units do not report either, and their capabilities are no guide (0x0216, C-04), so both
-# are set in the YAML; only then are the energy sensors created (D-025). Power is in 0.1 W.
-ENERGY_FORMATS = {
+# How the unit encodes each field of group 4 (response.h): the number format, and what one step is worth, in
+# kWh for the energy meters and W for power. Units do not report either, their capabilities are no guide
+# (0x0216, C-04), and many fill only some of the fields, so each is set in the YAML on its own; a sensor is
+# created only for a meter that is (D-025).
+METER_FORMATS = {
     "bcd": PowerFormat.POWER_FORMAT_BCD,
     "binary": PowerFormat.POWER_FORMAT_BINARY,
     "mixed": PowerFormat.POWER_FORMAT_MIXED,
-    "bcd_energy_binary_power": PowerFormat.POWER_FORMAT_BCD_ENERGY_BINARY_POWER,
 }
-
-# The sensors of group 4, created only with energy_format and energy_scale
-ENERGY_SENSORS = (CONF_ENERGY, "current_energy", CONF_POWER)
+METER_SCHEMA = cv.Schema(
+    {
+        cv.Required(CONF_FORMAT): cv.enum(METER_FORMATS, lower=True),
+        cv.Required(CONF_SCALE): cv.float_range(min=0, min_included=False),
+    }
+)
+# key in energy_meters: (its sensor, the hub's setter)
+ENERGY_METERS = {
+    "total_energy": (CONF_ENERGY, "set_total_energy_meter"),
+    "energy_this_run": ("current_energy", "set_current_energy_meter"),
+    "power": (CONF_POWER, "set_power_meter"),
+}
+# The sensors of group 4, created only with their meter
+ENERGY_SENSORS = tuple(key for key, _ in ENERGY_METERS.values())
 
 
 def _temperature(**kwargs):
@@ -324,18 +336,12 @@ SENSORS_SCHEMA = cv.All(
 )
 
 
-ENERGY_TOGETHER = "energy_format and energy_scale are set together, or not at all"
-
 # For the hub's schema
 HUB_SCHEMA = {
     cv.GenerateID(CONF_MIDEAI_SENSORS): cv.declare_id(MideaiSensors),
-    # How the unit encodes energy and power (group 4), both or neither; without them there are no energy sensors
-    cv.Inclusive(CONF_ENERGY_FORMAT, "energy", msg=ENERGY_TOGETHER): cv.enum(
-        ENERGY_FORMATS, lower=True
-    ),
-    # kWh per step of the energy counters, 0.01 or 0.1 on the units known so far
-    cv.Inclusive(CONF_ENERGY_SCALE, "energy", msg=ENERGY_TOGETHER): cv.float_range(
-        min=0, min_included=False
+    # How the unit encodes the group 4 fields it fills; a sensor only for each meter listed
+    cv.Optional(CONF_ENERGY_METERS, default={}): cv.Schema(
+        {cv.Optional(meter): METER_SCHEMA for meter in ENERGY_METERS}
     ),
     cv.Optional("sensors", default={}): SENSORS_SCHEMA,
 }
@@ -346,12 +352,19 @@ async def to_code_for_hub(hub, config):
     var = cg.new_Pvariable(config[CONF_MIDEAI_SENSORS])
     await cg.register_component(var, {})
     cg.add(var.set_parent(hub))
-    energy = CONF_ENERGY_FORMAT in config
-    if energy:
-        cg.add(hub.set_power_format(config[CONF_ENERGY_FORMAT]))
-        cg.add(hub.set_energy_scale(config[CONF_ENERGY_SCALE]))
+    meters = config[CONF_ENERGY_METERS]
+    created = set()
+    for meter, (key, setter) in ENERGY_METERS.items():
+        if meter in meters:
+            meter_config = meters[meter]
+            cg.add(
+                getattr(hub, setter)(
+                    meter_config[CONF_FORMAT], meter_config[CONF_SCALE]
+                )
+            )
+            created.add(key)
     for key, (sensor_type, _) in SENSORS.items():
-        if key in ENERGY_SENSORS and not energy:
+        if key in ENERGY_SENSORS and key not in created:
             continue
         sens = await sensor.new_sensor(config["sensors"][key])
         cg.add(var.set_sensor(sensor_type, sens))

@@ -55,7 +55,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 | `indoor_fan_actual_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM |
 | `outdoor_fan_actual_speed` | Outdoor fan speed, actual, in RPM |
 | `outdoor_fan_target_speed` | Outdoor fan speed, target, in RPM |
-| `energy`, `current_energy`, `power` | Total energy, energy of this run, power; only with `energy_format` and `energy_scale` (see Energy below) |
+| `energy`, `current_energy`, `power` | Total energy, energy of this run, power; each only with its meter in `energy_meters` (see Energy below) |
 | `indoor_humidity` | Room humidity, on units with a sensor |
 | `compressor_runtime`, `compressor_hours` | Compressor run time this run, and in total |
 | `outdoor_unit_power` | Power of the outdoor unit |
@@ -63,32 +63,43 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ### Energy
 
-The energy sensors (`energy`, `current_energy` and `power`) are created only when you tell `mideai` how your unit
-encodes them. Set both options, or neither:
+Group 4 of the protocol has three readings: the total energy, the energy of this run and the power. Each gets a
+sensor only when you tell `mideai` how your unit encodes it, under `energy_meters`. A reading you leave out gets
+no sensor:
 
 ```yaml
 mideai:
-  energy_format: bcd  # bcd, binary, mixed or bcd_energy_binary_power
-  energy_scale: 0.01  # kWh per step of the energy counters: 0.01 or 0.1 on the units known so far
+  energy_meters:
+    total_energy:       # the energy sensor, in kWh
+      format: bcd       # bcd, binary or mixed
+      scale: 0.01       # kWh per step
+    energy_this_run:    # the current_energy sensor, in kWh
+      format: bcd
+      scale: 0.01
+    power:              # the power sensor, in W
+      format: binary
+      scale: 0.1        # W per step
 ```
 
-| Unit | `energy_format` | `energy_scale` |
-| ---- | --------------- | -------------- |
-| Comfee MSAF5-09, Dimstal on the same platform, Qlima SC4225, Vivax ACP-09CH25AERI | `bcd` | `0.01` |
-| Bosch Climate 7000i | `binary` | `0.01` |
-| Midea model code 00000Q15 ([esphome#21607](https://github.com/esphome/esphome/issues/21607)) | `binary` | `0.1` |
+Each meter needs both `format` and `scale`. Known units:
 
-These options cannot be configured for you, because units do not report them reliably. Capability
-0x0216, which is meant to say whether a unit has energy monitoring, cannot be trusted: units that say they have
-none count energy anyway, and a unit without a counter answers the energy query all the same, with other data. Units also differ in format and in scale,
-and a byte such as `0x45` reads as both BCD and binary, so a wrong guess can look right for a while. A unit's
-own total is the best check: compare the `energy` sensor with an energy meter on its supply, or with the
-total the Midea app shows. Power is always in 0.1 W.
+| Unit | `total_energy` | `energy_this_run` | `power` |
+| ---- | -------------- | ----------------- | ------- |
+| Comfee MSAF5-09, Dimstal on the same platform, Qlima SC4225, Vivax ACP-09CH25AERI | `bcd`, `0.01` | none | none |
+| Bosch Climate 7000i | `binary`, `0.01` | `binary`, `0.01` | `binary`, `0.1` |
+| Midea model code 00000Q15 ([esphome#21607](https://github.com/esphome/esphome/issues/21607)) | `binary`, `0.1` | not known | `binary`, `0.1` |
 
-Some units fill in only the total: on the BCD units above, `power` and `current_energy` stay at 0 even while the
-compressor runs. Disable them in Home Assistant. Some units have no energy counter at all. They answer with other
-data that looks like one (the Dimstal SMND-12-QC does this), so leave the options out there. Some of those units
-report `outdoor_unit_power` instead. If you find your unit's format, please add it to
+This cannot be configured for you, because units do not report it reliably. Capability 0x0216, which is meant
+to say whether a unit has energy monitoring, cannot be trusted: units that say they have none count energy
+anyway, and a unit without a counter answers the energy query all the same, with other data. Units differ in
+format and in scale, and a byte such as `0x45` reads as both BCD and binary, so a wrong guess can look right
+for a while. Many units fill in only some readings: the ones marked "none" above stay at 0 even while the
+compressor runs, so leave them out. A unit's own total is the best check: compare the `energy` sensor with an
+energy meter on its supply, or with the total the Midea app shows.
+
+Some units have no energy counter at all. They answer with other data that looks like one (the Dimstal
+SMND-12-QC does this), so leave `energy_meters` out there. Some of those units report `outdoor_unit_power`
+instead, which needs no configuration. If you find your unit's format, please add it to
 [docs/devices.md](docs/devices.md).
 
 ### Binary sensors
@@ -224,8 +235,10 @@ uart:
 
 mideai:
   uart_id: ac_uart
-  # energy_format: bcd  # only if you know your unit's: see Energy above
-  # energy_scale: 0.01
+  # energy_meters:  # only if you know your unit's: see Energy above
+  #   total_energy:
+  #     format: bcd
+  #     scale: 0.01
 
 # The room temperature for the unit to follow (optional), from any sensor
 sensor:
@@ -241,7 +254,7 @@ climate:
 ```
 
 Every sensor, binary sensor, button, switch and select in the tables above is created by the `mideai:` block with no further YAML
-(the energy sensors only with `energy_format` and `energy_scale`), and the technical ones start disabled in Home Assistant. The climate entity offers the modes, presets and swing modes the unit
+(the energy sensors only with their meter in `energy_meters`), and the technical ones start disabled in Home Assistant. The climate entity offers the modes, presets and swing modes the unit
 reports at boot (`autoconf`, on by default), silent and turbo fan when it reports them, and fan only and sleep,
 which every unit has: nothing to list. `supported_modes`, `supported_presets`, `supported_swing_modes`,
 `custom_fan_modes` and `custom_presets` are there only for a unit that does not report everything it has: what they
