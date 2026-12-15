@@ -91,17 +91,12 @@
   turn (0x42, 0xA7, 0x8D, 0x8E, 0x95, 0x8F, 0x010C, 0xAB, 0xA5, and 0x9C and 0x9D every 30 s), the state every
   ~7 s, groups 1 to 5 in turn. Its `A0 A7 00 …` every 30 s is never answered.
 
-- Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as authors_comfee_unit): send the iECO
-  commands anyway and see whether the unit takes them, so `mideai` might unlock it there.
-
 - Guide strips in the device layer (C-08): when `Capabilities::guide_strips` or `State::guide_strips` is
   set, log a warning once: "This unit reports separately driven louvres (guide strips), which mideai does not
   support yet. If you have such a unit, please open an issue, we'd love traces from it."
 
 - iECO in the device layer: offer only on and off, and fill the iECO number from the unit's last report, else
   from `Capabilities::ieco_number()` (`docs/CONFLICTS.md`, C-14).
-
-- Investigate PortaSplit support.
 
 - Investigate error codes: is that new, or just wasn't surfaced before? Findings 2026-12-15: authors_first_dimstal_unit
   reports 25, 31 and once 29 in heat (73 spells, about 2.7 h in 3 days); authors_comfee_unit stays at 0. Code 25
@@ -114,8 +109,7 @@
   flash, check the `self_clean` binary sensor reads off, press "Start self clean" with `log_frames`, and note what
   the state shows while it runs (mode, power, the climate entity), how long it runs, whether the unit takes it
   while on or only while off, and how to stop it (set state off, or 0x0039 = 0). Keep the frames as tests.
-- Later: try self clean on a unit whose capabilities do not list it (authors_comfee_unit lists no 0x0039).
-  `mideai` sends it only when the capabilities list it; if such units take it anyway, offer it there too.
+
 
 ## Stretch goals
 
@@ -132,6 +126,12 @@
   does that). Today the unit is sent 127.0.0.1 and full signal, and shows the symbol anyway, so it is cosmetic.
   Needs: a tested mapping of the IP (check the byte order) and of dBm to 0 to 4, the values read from the Wi-Fi
   component under `USE_WIFI`, and `set_network_status` called from `Mideai` when they change.
+- Investigate PortaSplit support.
+- Investigate iECO on units whose capabilities say they lack it (no `0x00E3`, as authors_comfee_unit): send the iECO
+  commands anyway and see whether the unit takes them, so `mideai` might unlock it there.
+- try self clean on a unit whose capabilities do not list it (authors_comfee_unit lists no 0x0039).
+  `mideai` sends it only when the capabilities list it; if such units take it anyway, offer it there too.
+- An option to override capabilities a unit lists wrong (midea-lan's customize), once a unit needs it.
 
 ## Release
 - Tidy and complete the Thanks section in `README.md` by hand: check names and links, add the people who
