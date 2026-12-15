@@ -79,9 +79,6 @@
   queries the link does not send yet. Smart eye comes only in unrequested reports.
 - Check that a mode change and switching on with the remote keep follow me on (C-22). From Home Assistant
   they do (own_captures.md, 2026-12-12).
-- Find out whether the follow me temperature can carry tenths: the byte is T * 2 + 50 everywhere, and no
-  captured frame has a byte for tenths, as the state has. Try a spare byte of 41 81 00 ff 01 T on a unit and
-  watch whether the indoor temperature in the state answer shows them.
 
 - Sleep on the Bosch Climate 7000i ([#11](https://github.com/maiksprenger/mideai/issues/11)): set with byte 10
   bit 0 alone, the unit answers with byte 8 bit 3 (power saving) and byte 9 bit 6 as well, as

@@ -221,8 +221,8 @@ struct SetFollowMeTemperatureCommand {
 
   Frame to_frame(uint8_t message_id) const;
 
-  // T * 2 + 50, clamped to MIN_TEMPERATURE to MAX_TEMPERATURE, rounded to the nearest half degree.
-  // NO_TEMPERATURE for NAN and infinity.
+  // T * 2 + 50, clamped to MIN_TEMPERATURE to MAX_TEMPERATURE, rounded to the nearest half degree: no byte
+  // carries tenths (C-22). NO_TEMPERATURE for NAN and infinity.
   static uint8_t encode_temperature(float temperature);
 };
 

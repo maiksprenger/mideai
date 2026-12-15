@@ -119,6 +119,10 @@ private LAN address in the network status frame, kept as captured.
   through ESPHome (a test action calling the climate, which HA refuses outside 16 to 30 C), by firmware from
   before #3. 5, 8, 6 and 11 C went out as byte 18 = 25, 28, 26 and 31 and set the unit to 30 C; 45 and 12 C as 1
   and 0, which set it to 16 C. Put back to 21 C after about 75 s. `SetStateByte18`.
+- 2026-12-15, for C-22: tenths in the follow me query, heating at 20 C with follow me on at 21.5 C. The query
+  with 21.0 C (`5c`) and 03 in one spare byte at a time, bytes 6 and 8 to 19, then 30 in byte 6, 32 in byte 7
+  and 31 in byte 4, with `raw_query`. Every reply, right after, showed 21.0 C with indoor tenths 0, never 21.3;
+  the outdoor tenths moved on their own. Put back to 21.5 C. `FollowMeNoTenths`.
 
 ### `own_captures_authors_comfee_unit.cpp`
 

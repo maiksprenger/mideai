@@ -436,6 +436,11 @@ hvacshark bus adapter send `00 00 00`.
   2026-12-12 with mideai, byte by byte at the edges). The same T * 2 + 50 in both, so no off-by-one. `mideai` clamps to -20 to 99 C, leaving room for units that take more, and clamps
   before rounding, so a huge value cannot overflow. NAN and infinity are no temperature: follow me ends, as
   when the sensor is unavailable.
+- Tenths: none. No source sends a byte for them, and Midea's 2024 Lua plugin sends no follow me at all.
+  authors_first_dimstal_unit, 2026-12-15 (`OwnCapturesAuthorsFirstDimstalUnitTest.FollowMeNoTenths`): 21.0 C
+  with 03 in any of bytes 6 and 8 to 19, 30 in byte 6, 32 in byte 7 or 31 in byte 4 came back as 21.0 C with
+  indoor tenths 0, in the reply right after. The unit shows the tenths of what it was sent as the half degree
+  (0 or 5). So half degrees are all follow me can carry, and `mideai` rounds to them.
 
 ### C-24
 
