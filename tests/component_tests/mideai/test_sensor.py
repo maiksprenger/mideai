@@ -54,6 +54,7 @@ def test_energy_format(
         "ac->set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY);"
         in main_cpp
     )
+    assert "ac->set_energy_scale(0.1f);" in main_cpp
     for key in mideai_sensors.ENERGY_SENSORS:
         sensor_type, _ = mideai_sensors.SENSORS[key]
         assert f"->set_sensor({sensor_type}," in main_cpp
@@ -61,18 +62,18 @@ def test_energy_format(
 
 
 @pytest.mark.parametrize(
-    ("energy_format", "energy_scale", "power_format"),
+    ("energy_format", "energy_scale"),
     [
-        ("bcd", 0.01, "POWER_FORMAT_BCD"),
-        ("BCD", "0.01", "POWER_FORMAT_BCD"),
-        ("mixed", 0.01, "POWER_FORMAT_MIXED"),
-        ("bcd_energy_binary_power", 0.01, "POWER_FORMAT_BCD_ENERGY_BINARY_POWER"),
-        ("binary", 0.1, "POWER_FORMAT_BINARY"),
-        ("binary", 0.01, "POWER_FORMAT_BINARY_CENTI"),
+        ("bcd", 0.01),
+        ("BCD", "0.1"),
+        ("mixed", 0.01),
+        ("bcd_energy_binary_power", 0.01),
+        ("binary", 0.1),
+        ("binary", 0.001),
     ],
 )
-def test_energy_formats(energy_format, energy_scale, power_format) -> None:
-    """Each known format and scale is accepted, and picks how the protocol layer reads group 4."""
+def test_energy_formats(energy_format, energy_scale) -> None:
+    """Any format takes any scale: the user knows their unit."""
     config = mideai.CONFIG_SCHEMA(
         {
             CONF_UART_ID: ID("bus"),
@@ -80,8 +81,10 @@ def test_energy_formats(energy_format, energy_scale, power_format) -> None:
             "energy_scale": energy_scale,
         }
     )
-    key = (config["energy_format"], config["energy_scale"])
-    assert str(mideai_sensors.ENERGY_FORMATS[key]).endswith(power_format)
+    assert (
+        config["energy_format"] == mideai_sensors.ENERGY_FORMATS[energy_format.lower()]
+    )
+    assert config["energy_scale"] == float(energy_scale)
 
 
 @pytest.mark.parametrize(
@@ -89,13 +92,12 @@ def test_energy_formats(energy_format, energy_scale, power_format) -> None:
     [
         ({"energy_format": "bcd"}, "set together"),
         ({"energy_scale": 0.01}, "set together"),
-        ({"energy_format": "bcd", "energy_scale": 0.1}, "No unit is known"),
-        ({"energy_format": "binary", "energy_scale": 0.5}, "kWh per step"),
+        ({"energy_format": "binary", "energy_scale": 0}, "higher than 0"),
         ({"energy_format": "hex", "energy_scale": 0.01}, "Unknown value"),
     ],
 )
-def test_energy_format_needs_a_known_scale(energy, message) -> None:
-    """Format and scale come together, and only in a combination a unit is known to use."""
+def test_energy_format_and_scale_together(energy, message) -> None:
+    """Format and scale come together, with a scale above 0."""
     with pytest.raises(cv.Invalid, match=message):
         mideai.CONFIG_SCHEMA({CONF_UART_ID: ID("bus"), **energy})
 

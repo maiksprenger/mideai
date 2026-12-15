@@ -184,7 +184,7 @@ TEST_F(MideaiSensorsTest, SensorsAskForTheirGroups) {
     EXPECT_FALSE(this->group_asked_for_(group)) << int(group);
 }
 
-// energy_format picks how group 4 is read.
+// energy_format picks how group 4 is read, in its own step when energy_scale is not set.
 TEST_F(MideaiSensorsTest, EnergyFormat) {
   this->hub_.set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BINARY);
   this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
@@ -192,6 +192,17 @@ TEST_F(MideaiSensorsTest, EnergyFormat) {
   this->unit_sends_(GROUP_4_COMFEE);
   ASSERT_TRUE(this->energy_.has_state());
   EXPECT_NEAR(this->energy_.state, 245941.2f, 0.1f);
+}
+
+// energy_scale overrides the format's own step: the Comfee's BCD total read in 0.1 kWh steps.
+TEST_F(MideaiSensorsTest, EnergyScale) {
+  this->hub_.set_power_format(mideai_protocol::PowerFormat::POWER_FORMAT_BCD);
+  this->hub_.set_energy_scale(0.1f);
+  this->sensors_.set_sensor(SensorType::SENSOR_TYPE_ENERGY, &this->energy_);
+  this->setup_();
+  this->unit_sends_(GROUP_4_COMFEE);
+  ASSERT_TRUE(this->energy_.has_state());
+  EXPECT_NEAR(this->energy_.state, 25871.4f, 0.1f);
 }
 
 // A sensor type out of range is ignored.

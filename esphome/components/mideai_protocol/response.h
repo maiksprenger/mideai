@@ -42,6 +42,9 @@ enum class PowerFormat : uint8_t {
 struct ParseOptions {
   // With a known format, group 4 writes total_energy, current_energy and real_time_power only.
   PowerFormat power_format{PowerFormat::POWER_FORMAT_UNKNOWN};
+  // With a known format, the kWh one step of the energy counters is worth (energy_scale in the YAML); 0 is the
+  // format's own, 0.1 for POWER_FORMAT_BINARY and 0.01 for the others.
+  float energy_scale{0};
   // midea-lan: some models report their temperatures in the status payload (0x7E) in another layout.
   bool new_protocol_temperature{false};
 };

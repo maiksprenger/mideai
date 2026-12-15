@@ -56,17 +56,14 @@ PowerFormat = cg.esphome_ns.namespace("mideai_protocol").enum(
     "PowerFormat", is_class=True
 )
 # How the unit encodes group 4 (response.h): the number format, and the kWh one step of the energy counters is
-# worth. Units do not report either, and their capabilities are no guide (0x0216, C-04), so both are set in the
-# YAML; only then are the energy sensors created. Keyed by (format, scale); a combination no unit is known to
-# use is refused. Power is in 0.1 W in every one.
+# worth (energy_scale). Units do not report either, and their capabilities are no guide (0x0216, C-04), so both
+# are set in the YAML; only then are the energy sensors created (D-025). Power is in 0.1 W.
 ENERGY_FORMATS = {
-    ("bcd", 0.01): PowerFormat.POWER_FORMAT_BCD,
-    ("mixed", 0.01): PowerFormat.POWER_FORMAT_MIXED,
-    ("bcd_energy_binary_power", 0.01): PowerFormat.POWER_FORMAT_BCD_ENERGY_BINARY_POWER,
-    ("binary", 0.1): PowerFormat.POWER_FORMAT_BINARY,
-    ("binary", 0.01): PowerFormat.POWER_FORMAT_BINARY_CENTI,
+    "bcd": PowerFormat.POWER_FORMAT_BCD,
+    "binary": PowerFormat.POWER_FORMAT_BINARY,
+    "mixed": PowerFormat.POWER_FORMAT_MIXED,
+    "bcd_energy_binary_power": PowerFormat.POWER_FORMAT_BCD_ENERGY_BINARY_POWER,
 }
-ENERGY_SCALES = sorted({scale for _, scale in ENERGY_FORMATS})
 
 # The sensors of group 4, created only with energy_format and energy_scale
 ENERGY_SENSORS = (CONF_ENERGY, "current_energy", CONF_POWER)
@@ -327,40 +324,21 @@ SENSORS_SCHEMA = cv.All(
 )
 
 
-def _energy_scale(value):
-    value = cv.positive_float(value)
-    if value not in ENERGY_SCALES:
-        raise cv.Invalid(
-            f"energy_scale is the kWh per step: one of {', '.join(map(str, ENERGY_SCALES))}"
-        )
-    return value
-
-
 ENERGY_TOGETHER = "energy_format and energy_scale are set together, or not at all"
 
 # For the hub's schema
 HUB_SCHEMA = {
     cv.GenerateID(CONF_MIDEAI_SENSORS): cv.declare_id(MideaiSensors),
     # How the unit encodes energy and power (group 4), both or neither; without them there are no energy sensors
-    cv.Inclusive(CONF_ENERGY_FORMAT, "energy", msg=ENERGY_TOGETHER): cv.one_of(
-        *sorted({energy_format for energy_format, _ in ENERGY_FORMATS}), lower=True
+    cv.Inclusive(CONF_ENERGY_FORMAT, "energy", msg=ENERGY_TOGETHER): cv.enum(
+        ENERGY_FORMATS, lower=True
     ),
-    cv.Inclusive(CONF_ENERGY_SCALE, "energy", msg=ENERGY_TOGETHER): _energy_scale,
+    # kWh per step of the energy counters, 0.01 or 0.1 on the units known so far
+    cv.Inclusive(CONF_ENERGY_SCALE, "energy", msg=ENERGY_TOGETHER): cv.float_range(
+        min=0, min_included=False
+    ),
     cv.Optional("sensors", default={}): SENSORS_SCHEMA,
 }
-
-
-def validate_hub(config):
-    """Refuses an energy format and scale that no unit is known to use: the hub's whole-config check."""
-    if CONF_ENERGY_FORMAT in config:
-        key = (config[CONF_ENERGY_FORMAT], config[CONF_ENERGY_SCALE])
-        if key not in ENERGY_FORMATS:
-            raise cv.Invalid(
-                f"No unit is known to report {key[0]} energy in steps of {key[1]} kWh. If yours does, "
-                "please open an issue with its group 4 frames",
-                path=[CONF_ENERGY_SCALE],
-            )
-    return config
 
 
 async def to_code_for_hub(hub, config):
@@ -370,8 +348,8 @@ async def to_code_for_hub(hub, config):
     cg.add(var.set_parent(hub))
     energy = CONF_ENERGY_FORMAT in config
     if energy:
-        energy_format = (config[CONF_ENERGY_FORMAT], config[CONF_ENERGY_SCALE])
-        cg.add(hub.set_power_format(ENERGY_FORMATS[energy_format]))
+        cg.add(hub.set_power_format(config[CONF_ENERGY_FORMAT]))
+        cg.add(hub.set_energy_scale(config[CONF_ENERGY_SCALE]))
     for key, (sensor_type, _) in SENSORS.items():
         if key in ENERGY_SENSORS and not energy:
             continue

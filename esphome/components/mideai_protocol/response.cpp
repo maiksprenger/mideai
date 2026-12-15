@@ -625,8 +625,9 @@ static double read_number(PowerFormat base, const uint8_t *data, size_t count) {
 }
 
 // Group 4: total energy in bytes 4 to 7, energy of this run in 12 to 15, power in 16 to 18. Energy is in
-// 0.01 kWh and power in 0.1 W unless the format says otherwise.
-static void parse_group_four(const uint8_t *payload, State &state, PowerFormat format) {
+// 0.01 kWh and power in 0.1 W unless the format or energy_scale says otherwise.
+static void parse_group_four(const uint8_t *payload, State &state, const ParseOptions &options) {
+  const PowerFormat format = options.power_format;
   const uint8_t *total = payload + 4;
   const uint8_t *current = payload + 12;
   const uint8_t *power = payload + 16;
@@ -653,9 +654,10 @@ static void parse_group_four(const uint8_t *payload, State &state, PowerFormat f
       const bool mixed_energy_base_bcd = format == PowerFormat::POWER_FORMAT_BCD_ENERGY_BINARY_POWER;
       const PowerFormat energy_base = mixed_energy_base_bcd ? PowerFormat::POWER_FORMAT_BCD : format;
       const PowerFormat power_base = mixed_energy_base_bcd ? PowerFormat::POWER_FORMAT_BINARY : format;
-      const double divisor = format == PowerFormat::POWER_FORMAT_BINARY ? 10 : 100;
-      state.total_energy = static_cast<float>(read_number(energy_base, total, 4) / divisor);
-      state.current_energy = static_cast<float>(read_number(energy_base, current, 4) / divisor);
+      const double format_scale = format == PowerFormat::POWER_FORMAT_BINARY ? 0.1 : 0.01;
+      const double scale = options.energy_scale > 0 ? options.energy_scale : format_scale;
+      state.total_energy = static_cast<float>(read_number(energy_base, total, 4) * scale);
+      state.current_energy = static_cast<float>(read_number(energy_base, current, 4) * scale);
       state.real_time_power = static_cast<float>(read_number(power_base == PowerFormat::POWER_FORMAT_BINARY_CENTI
                                                                  ? PowerFormat::POWER_FORMAT_BINARY
                                                                  : power_base,
@@ -717,7 +719,7 @@ static ResponseType parse_group(FrameType frame_type, const uint8_t *payload, si
     case 4:
       if (length < 19)
         return ResponseType::RESPONSE_TYPE_OTHER;
-      parse_group_four(payload, state, options.power_format);
+      parse_group_four(payload, state, options);
       return ResponseType::RESPONSE_TYPE_GROUP_4;
     case 5:
       if (length < 5)

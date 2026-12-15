@@ -69,7 +69,7 @@ encodes them. Set both options, or neither:
 ```yaml
 mideai:
   energy_format: bcd  # bcd, binary, mixed or bcd_energy_binary_power
-  energy_scale: 0.01  # kWh per step of the energy counters: 0.01 or 0.1
+  energy_scale: 0.01  # kWh per step of the energy counters: 0.01 or 0.1 on the units known so far
 ```
 
 | Unit | `energy_format` | `energy_scale` |
