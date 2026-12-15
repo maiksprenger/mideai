@@ -13,7 +13,7 @@ using mideai_protocol::State;
 
 const char *const FAN_MODE_SILENT = "Silent";
 const char *const FAN_MODE_TURBO = "Turbo";
-const char *const PRESET_FREEZE_PROTECTION = "Freeze protection";
+const char *const PRESET_FREEZE_PROTECTION = "Freeze Protection";
 
 ClimateMode to_climate_mode(const State &state) {
   if (!state.power_on)

@@ -258,7 +258,7 @@ TEST_F(MideaiClimateBootTest, YamlListsStay) {
 
 // Freeze protection is added once, beside the presets from the YAML, even when the YAML lists it too.
 TEST_F(MideaiClimateBootTest, FreezeProtectionIsAddedOnce) {
-  this->climate_.set_supported_custom_presets({"OTHER", "Freeze protection"});
+  this->climate_.set_supported_custom_presets({"OTHER", "Freeze Protection"});
   this->boot_({CAPABILITIES, CAPABILITIES_2});
   EXPECT_EQ(this->freeze_protections_(), 1u);
   EXPECT_EQ(this->climate_.get_traits().get_supported_custom_presets().size(), 2u);
@@ -397,7 +397,7 @@ static std::vector<uint8_t> state_with(size_t index, uint8_t value) {
 // A custom fan speed and a custom preset are shown as such.
 TEST_F(MideaiClimateTest, CustomFanModeAndPresetAreShown) {
   this->climate_.set_supported_custom_fan_modes({"Silent", "Turbo"});
-  this->climate_.set_supported_custom_presets({"Freeze protection"});
+  this->climate_.set_supported_custom_presets({"Freeze Protection"});
   this->unit_sends_(hex_of(state_with(3, FAN_SPEED_TURBO)).c_str());
   EXPECT_STREQ(this->climate_.get_custom_fan_mode().c_str(), FAN_MODE_TURBO);
   this->unit_sends_(hex_of(state_with(21, 0x80)).c_str());
@@ -505,9 +505,9 @@ TEST_F(MideaiClimateTest, OtherResponsesAreIgnored) {
 }
 
 TEST_F(MideaiClimateTest, CustomPresetIsSent) {
-  this->climate_.set_supported_custom_presets({"Freeze protection"});
+  this->climate_.set_supported_custom_presets({"Freeze Protection"});
   this->unit_sends_(STATE_HEAT_22);
-  this->climate_.make_call().set_preset("Freeze protection").perform();
+  this->climate_.make_call().set_preset("Freeze Protection").perform();
   std::vector<uint8_t> sent = this->first_frame_out_();
   Change change;
   change.custom_preset = PRESET_FREEZE_PROTECTION;

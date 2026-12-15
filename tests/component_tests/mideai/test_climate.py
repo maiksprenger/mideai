@@ -39,7 +39,7 @@ def test_climate_settings(
     assert "ac_climate->set_supported_custom_presets_static(" in main_cpp
     assert "ac_climate->set_supported_custom_fan_modes_static(" in main_cpp
     # Upper case in the YAML, as every ESPHome option; Home Assistant gets them as it writes its own modes
-    assert '"Freeze protection"' in main_cpp
+    assert '"Freeze Protection"' in main_cpp
     assert '"Silent"' in main_cpp
     assert '"Turbo"' in main_cpp
     assert '"SILENT"' not in main_cpp

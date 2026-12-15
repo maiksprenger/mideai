@@ -39,7 +39,7 @@ ALLOWED_CLIMATE_SWING_MODES = {
 # The YAML's names, upper case as every ESPHome option, and the names Home Assistant gets, written as it writes its
 # own modes ("Low"), in the order its pickers show them; as in climate_mapping.cpp
 CUSTOM_FAN_MODES = {"SILENT": "Silent", "TURBO": "Turbo"}
-CUSTOM_PRESETS = {"FREEZE_PROTECTION": "Freeze protection"}
+CUSTOM_PRESETS = {"FREEZE_PROTECTION": "Freeze Protection"}
 
 CONFIG_SCHEMA = (
     climate.climate_schema(MideaiClimate)

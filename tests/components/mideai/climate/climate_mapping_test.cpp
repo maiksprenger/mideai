@@ -61,7 +61,7 @@ TEST(ClimateMappingTest, SmartDryIsDryAndUnknownIsOff) {
 TEST(ClimateMappingTest, CustomModeNames) {
   EXPECT_STREQ(FAN_MODE_SILENT, "Silent");
   EXPECT_STREQ(FAN_MODE_TURBO, "Turbo");
-  EXPECT_STREQ(PRESET_FREEZE_PROTECTION, "Freeze protection");
+  EXPECT_STREQ(PRESET_FREEZE_PROTECTION, "Freeze Protection");
 }
 
 TEST(ClimateMappingTest, FanSpeedsByRange) {

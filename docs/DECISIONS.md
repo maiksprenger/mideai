@@ -92,8 +92,9 @@ them in the YAML. The unit's capabilities are the source: the YAML lists only ad
 and the README does not recommend them.
 
 **Behaviour** still follows `midea` where `midea` has it: the same climate modes, presets and custom modes
-(`SILENT`, `TURBO`, `FREEZE_PROTECTION` in the YAML; Home Assistant gets "Silent", "Turbo" and "Freeze
-protection", written as it writes its own modes, so they look alike in its pickers) and the same actions under the `mideai.` prefix (`mideai.follow_me`,
+(`SILENT`, `TURBO`, `FREEZE_PROTECTION` in the YAML; Home Assistant gets "Silent" and "Turbo", written as it writes its
+own modes, so they look alike in its pickers, and "Freeze Protection", `midea`'s own name, so automations written
+for `midea` keep working: revised 2026-12-15, after "Freeze protection" broke the author's frost automations) and the same actions under the `mideai.` prefix (`mideai.follow_me`,
 `mideai.display_toggle`, `mideai.swing_step`, `mideai.beeper_on`, `mideai.beeper_off`, `mideai.power_on`,
 `mideai.power_off`, `mideai.power_toggle`). Options keep `midea`'s names where they mean the same.
 
