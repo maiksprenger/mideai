@@ -5,3 +5,5 @@
 # ESPHome's configs, linked by script/setup-dev
 /.clang-format
 /.clang-tidy
+# Local notes on the author's own units (how to reach and flash them), see AGENTS.md
+/LOCAL.md
