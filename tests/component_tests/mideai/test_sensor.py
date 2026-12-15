@@ -59,7 +59,11 @@ def test_energy_meters(
         in main_cpp
     )
     assert "set_current_energy_meter" not in main_cpp
-    for key, created in (("energy", True), ("power", True), ("current_energy", False)):
+    for key, created in (
+        ("total_energy", True),
+        ("power", True),
+        ("energy_this_run", False),
+    ):
         sensor_type, _ = mideai_sensors.SENSORS[key]
         assert (f"->set_sensor({sensor_type}," in main_cpp) == created, key
     assert main_cpp.count("->set_sensor(") == len(mideai_sensors.SENSORS) - 1
@@ -124,7 +128,7 @@ def test_sensors_are_not_configured() -> None:
 def test_defaults_cover_every_sensor() -> None:
     """Every sensor has a default name, and the everyday ones start enabled."""
     assert set(mideai_sensors.DEFAULTS) == set(mideai_sensors.SENSORS)
-    for key in ("indoor_temperature", "outdoor_temperature", "energy", "power"):
+    for key in ("indoor_temperature", "outdoor_temperature", "total_energy", "power"):
         assert mideai_sensors.DEFAULTS[key][1], key
     for key in (
         "compressor_frequency",

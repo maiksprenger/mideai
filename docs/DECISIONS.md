@@ -519,8 +519,8 @@ waits for frames from a unit that has it, and is missing on that unit until then
 ## D-025: Energy sensors only for the meters configured
 
 Group 4 has three readings: the total energy, the energy of this run and the power. Each has its sensor
-(`energy`, `current_energy`, `power`) only when it is listed under `energy_meters` in the YAML, as
-`total_energy`, `energy_this_run` or `power`, each with its own `format` (`bcd`, `binary` or `mixed`) and
+(`total_energy`, `energy_this_run`, `power`, named "Total energy", "Energy this run" and "Power") only when it
+is listed under the same key in `energy_meters` in the YAML, with its own `format` (`bcd`, `binary` or `mixed`) and
 `scale` (kWh or W per step). Any format takes any scale above 0: the user knows their unit, and a combination
 not seen yet is no reason to refuse it. With no meter, group 4 is not polled. The readings are configured one by
 one because units fill them one by one, and midea-lan's mixed format (BCD energy, binary power) is simply two

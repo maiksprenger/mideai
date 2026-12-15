@@ -7,7 +7,6 @@ from esphome.components import sensor
 import esphome.config_validation as cv
 from esphome.const import (
     CONF_DISABLED_BY_DEFAULT,
-    CONF_ENERGY,
     CONF_NAME,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_POWER,
@@ -71,14 +70,14 @@ METER_SCHEMA = cv.Schema(
         cv.Required(CONF_SCALE): cv.float_range(min=0, min_included=False),
     }
 )
-# key in energy_meters: (its sensor, the hub's setter)
+# key in energy_meters, which is also its sensor's: the hub's setter
 ENERGY_METERS = {
-    "total_energy": (CONF_ENERGY, "set_total_energy_meter"),
-    "energy_this_run": ("current_energy", "set_current_energy_meter"),
-    "power": (CONF_POWER, "set_power_meter"),
+    "total_energy": "set_total_energy_meter",
+    "energy_this_run": "set_current_energy_meter",
+    CONF_POWER: "set_power_meter",
 }
 # The sensors of group 4, created only with their meter
-ENERGY_SENSORS = tuple(key for key, _ in ENERGY_METERS.values())
+ENERGY_SENSORS = tuple(ENERGY_METERS)
 
 
 def _temperature(**kwargs):
@@ -206,7 +205,7 @@ SENSORS = {
         _fan_speed(),
     ),
     # Group 4
-    CONF_ENERGY: (
+    "total_energy": (
         SensorType.SENSOR_TYPE_ENERGY,
         sensor.sensor_schema(
             unit_of_measurement=UNIT_KILOWATT_HOURS,
@@ -215,7 +214,7 @@ SENSORS = {
             state_class=STATE_CLASS_TOTAL_INCREASING,
         ),
     ),
-    "current_energy": (
+    "energy_this_run": (
         SensorType.SENSOR_TYPE_CURRENT_ENERGY,
         sensor.sensor_schema(
             unit_of_measurement=UNIT_KILOWATT_HOURS,
@@ -298,8 +297,8 @@ DEFAULTS = {
     "indoor_fan_actual_speed": ("Indoor fan actual speed", False),
     "indoor_fan_target_speed": ("Indoor fan target speed", False),
     "outdoor_fan_actual_speed": ("Outdoor fan actual speed", False),
-    CONF_ENERGY: ("Energy", True),
-    "current_energy": ("Energy this run", True),
+    "total_energy": ("Total energy", True),
+    "energy_this_run": ("Energy this run", True),
     CONF_POWER: ("Power", True),
     "indoor_humidity": ("Indoor humidity", False),
     "outdoor_fan_target_speed": ("Outdoor fan target speed", False),
@@ -353,8 +352,7 @@ async def to_code_for_hub(hub, config):
     await cg.register_component(var, {})
     cg.add(var.set_parent(hub))
     meters = config[CONF_ENERGY_METERS]
-    created = set()
-    for meter, (key, setter) in ENERGY_METERS.items():
+    for meter, setter in ENERGY_METERS.items():
         if meter in meters:
             meter_config = meters[meter]
             cg.add(
@@ -362,9 +360,8 @@ async def to_code_for_hub(hub, config):
                     meter_config[CONF_FORMAT], meter_config[CONF_SCALE]
                 )
             )
-            created.add(key)
     for key, (sensor_type, _) in SENSORS.items():
-        if key in ENERGY_SENSORS and key not in created:
+        if key in ENERGY_SENSORS and key not in meters:
             continue
         sens = await sensor.new_sensor(config["sensors"][key])
         cg.add(var.set_sensor(sensor_type, sens))

@@ -55,7 +55,7 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 | `indoor_fan_actual_speed`, `indoor_fan_target_speed` | Indoor fan speed, actual and target, in RPM |
 | `outdoor_fan_actual_speed` | Outdoor fan speed, actual, in RPM |
 | `outdoor_fan_target_speed` | Outdoor fan speed, target, in RPM |
-| `energy`, `current_energy`, `power` | Total energy, energy of this run, power; each only with its meter in `energy_meters` (see Energy below) |
+| `total_energy`, `energy_this_run`, `power` | Total energy, energy of this run, power; each only with its meter in `energy_meters` (see Energy below) |
 | `indoor_humidity` | Room humidity, on units with a sensor |
 | `compressor_runtime`, `compressor_hours` | Compressor run time this run, and in total |
 | `outdoor_unit_power` | Power of the outdoor unit |
@@ -63,20 +63,20 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 
 ### Energy
 
-Group 4 of the protocol has three readings: the total energy, the energy of this run and the power. Each gets a
-sensor only when you tell `mideai` how your unit encodes it, under `energy_meters`. A reading you leave out gets
-no sensor:
+Group 4 of the protocol has three readings: the total energy, the energy of this run and the power. Each gets
+its sensor ("Total energy", "Energy this run", "Power") only when you tell `mideai` how your unit encodes it,
+under `energy_meters`. A reading you leave out gets no sensor:
 
 ```yaml
 mideai:
   energy_meters:
-    total_energy:       # the energy sensor, in kWh
+    total_energy:       # in kWh
       format: bcd       # bcd, binary or mixed
       scale: 0.01       # kWh per step
-    energy_this_run:    # the current_energy sensor, in kWh
+    energy_this_run:    # in kWh
       format: bcd
       scale: 0.01
-    power:              # the power sensor, in W
+    power:              # in W
       format: binary
       scale: 0.1        # W per step
 ```
@@ -94,7 +94,7 @@ to say whether a unit has energy monitoring, cannot be trusted: units that say t
 anyway, and a unit without a counter answers the energy query all the same, with other data. Units differ in
 format and in scale, and a byte such as `0x45` reads as both BCD and binary, so a wrong guess can look right
 for a while. Many units fill in only some readings: the ones marked "none" above stay at 0 even while the
-compressor runs, so leave them out. A unit's own total is the best check: compare the `energy` sensor with an
+compressor runs, so leave them out. A unit's own total is the best check: compare the `total_energy` sensor with an
 energy meter on its supply, or with the total the Midea app shows.
 
 Some units have no energy counter at all. They answer with other data that looks like one (the Dimstal
