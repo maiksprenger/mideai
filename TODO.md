@@ -42,9 +42,6 @@
 - `supported_switches` lets an owner show a switch the unit does not list. Buttons may need the same, if self
   clean turns out to work on a unit that does not list it (authors_comfee_unit, below).
 
-- The properties query asks for every property an entity needs in one frame. midea-lan PR #111 saw units reset
-  or answer empty with 12 ids or more: cap a query at 11 and split the rest.
-
 - Check whether comfort mode and power saving end the other presets on the units that have them, as midea-lan
   does; `mideai` keeps them through a preset change for now.
 

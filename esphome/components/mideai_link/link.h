@@ -70,10 +70,11 @@ struct LinkConfig {
   // group_interval, one at a time beside the state poll. For the sensors.
   uint16_t poll_groups{0};
   uint32_t group_interval_ms{30000};
-  // The properties to ask for with one properties query (0xB1), every group_interval beside the state poll. For the
-  // binary sensors (self clean, wind on me and off me). A property a capability speaks for (wind on me and off me) is
+  // The properties to ask for with the properties query (0xB1), every group_interval beside the state poll. For the
+  // binary sensors and selects. A property a capability speaks for (wind on me and off me, the louver positions) is
   // asked for only on a unit that lists it, as midea-lan does: some units answer a query that holds a property they
-  // lack with no properties at all. None left: no query.
+  // lack with no properties at all. None left: no query. More than MAX_PROPERTIES_PER_QUERY go into further queries,
+  // each polled and dropped on its own (D-025).
   mideai_protocol::GetPropertiesCommand poll_properties{};
   // A group the unit has not answered this many polls in a row (each with every attempt) is dead: it is not
   // asked for again until the next start. Units answer only some groups. The properties query is dropped the same
@@ -181,8 +182,8 @@ class Link {
   bool started() const;
   // The groups the unit did not answer dead_group_polls times in a row, bit n for group n; cleared by start()
   uint16_t dead_groups() const { return this->dead_groups_; }
-  // The properties query went unanswered dead_group_polls times in a row; cleared by start()
-  bool properties_dead() const { return this->properties_dead_; }
+  // A properties query went unanswered dead_group_polls times in a row; cleared by start()
+  bool properties_dead() const { return this->properties_dead_ != 0; }
   // True while a request waits for its answer.
   bool busy() const;
 
@@ -215,8 +216,9 @@ class Link {
     Purpose purpose{Purpose::PURPOSE_USER};
     // The group a group poll asks for, 0 for any other request
     uint8_t group{0};
-    // The properties poll
+    // A properties poll, and which of its queries (D-025)
     bool properties{false};
+    uint8_t properties_query{0};
     // What it counts in until done: set_states_pending_ or display_toggles_pending_
     Tracked tracked{Tracked::TRACKED_NONE};
   };
@@ -242,6 +244,8 @@ class Link {
   bool enqueue_(const Frame &frame, bool expects_answer, Tracked tracked);
   // The properties to poll: those of the config the unit's capabilities offer
   mideai_protocol::GetPropertiesCommand properties_to_poll_() const;
+  // The properties poll due, if any: the next query of at most MAX_PROPERTIES_PER_QUERY ids (D-025).
+  bool next_properties_request_(uint32_t now, Request &request);
 
   LinkListener *listener_;
   LinkConfig config_;
@@ -278,11 +282,14 @@ class Link {
   // Group polls given up in a row, by group number, and the groups found dead since start
   uint8_t group_failures_[16]{};
   uint16_t dead_groups_{0};
-  // The same for the properties query
-  uint32_t last_properties_poll_at_{0};
-  bool properties_polled_{false};
-  uint8_t properties_failures_{0};
-  bool properties_dead_{false};
+  // The same for the properties queries, by query: the first MAX_PROPERTIES_PER_QUERY ids, then the rest
+  static constexpr size_t PROPERTY_QUERIES =
+      (mideai_protocol::MAX_PROPERTIES + mideai_protocol::MAX_PROPERTIES_PER_QUERY - 1) /
+      mideai_protocol::MAX_PROPERTIES_PER_QUERY;
+  uint32_t last_properties_poll_at_[PROPERTY_QUERIES]{};
+  uint8_t properties_polled_{0};
+  uint8_t properties_failures_[PROPERTY_QUERIES]{};
+  uint8_t properties_dead_{0};
   // The last set state queued with request_set_state, and how many of them wait for their answer
   SetStateCommand pending_set_state_{};
   uint8_t set_states_pending_{0};

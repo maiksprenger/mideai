@@ -515,3 +515,23 @@ model. Aiming at all of them, and asking owners for traces, is how the coverage 
 Midea's own code is enough to start, and we say in the code and in `TODO.md` what is only documented and not
 yet seen on a unit. Without documentation or traces it is not always possible: a feature nobody has described
 waits for frames from a unit that has it, and is missing on that unit until then.
+
+## D-025: At most 11 ids to a properties query
+
+The link asks for the properties its entities need (0xB1) in queries of at most 11 ids
+(`MAX_PROPERTIES_PER_QUERY`): more go into a second query, sent right after the first and polled every 30 s as
+it is. Each query is given up on its own when the unit does not answer it (`dead_group_polls`), so one the unit
+cannot take does not stop the other.
+
+**Why:** in [midea_ac_lan#1031](https://github.com/wuwentao/midea_ac_lan/issues/1031), Breezeless E units
+(Q1B, Q1C, Q1D, Q15) and two Bosch CL7000i restarted their indoor board after each poll (display 888, then 35,
+and the start-up frames A0, A1, A3, A5, B5) once a single properties query held 12 ids or more. Bisected on a
+Q1B: 11 ids, no restart in 12 polls; 12 ids, 1 in 12; 13 ids, 9 in 15. Ids the unit answers as unsupported did not
+matter, only their number. midea-lan split its query into batches of 11
+([wuwentao/midea-lan#111](https://github.com/wuwentao/midea-lan/pull/111)), and the units stayed quiet.
+msmart-ng sends every id in one query. All of these units were reached through a Midea Wi-Fi module, so whether
+the limit is the module's or the indoor board's, and whether it holds on a direct UART, is not known; 11 is
+safe either way.
+
+**What it costs:** nothing today: `mideai` asks for at most 5 ids (self clean, wind on me and off me, the two
+louver positions). Past 11, one more small query every 30 s.

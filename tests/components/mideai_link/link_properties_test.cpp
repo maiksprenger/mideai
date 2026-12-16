@@ -25,26 +25,30 @@ class LinkPropertiesTest : public LinkTest {
     this->config_.poll_properties.add(PropertyId::PROPERTY_ID_SELF_CLEAN);
   }
 
-  // authors_first_dimstal_unit, answering the properties query unless `silent`. `capabilities`, if given, is its
-  // only capabilities page instead of its own two.
-  void unit_(bool silent, bool self_clean = false, const std::vector<uint8_t> &capabilities = {}) {
-    this->unit_answers_(
-        [silent, self_clean, capabilities](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
-          const std::string what = describe(frame);
-          if (what == "type 03 b1")
-            return silent ? std::nullopt : std::optional<std::vector<uint8_t>>(self_clean_answer(self_clean));
-          if (what == "rac serial")
-            return rac_serial_answer();
-          if (what == "appliance info")
-            return authors_first_dimstal_unit::appliance_info();
-          if (what == "capabilities")
-            return capabilities.empty() ? authors_first_dimstal_unit::capabilities() : capabilities;
-          if (what == "capabilities 2")
-            return authors_first_dimstal_unit::capabilities_2();
-          if (what == "state")
-            return authors_first_dimstal_unit::state();
+  // authors_first_dimstal_unit, answering the properties query unless `silent`, or unless it asks for
+  // `silent_count` ids. `capabilities`, if given, is its only capabilities page instead of its own two.
+  void unit_(bool silent, bool self_clean = false, const std::vector<uint8_t> &capabilities = {},
+             uint8_t silent_count = 0) {
+    this->unit_answers_([silent, self_clean, capabilities,
+                         silent_count](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+      const std::string what = describe(frame);
+      if (what == "type 03 b1") {
+        if (silent || frame[11] == silent_count)
           return std::nullopt;
-        });
+        return self_clean_answer(self_clean);
+      }
+      if (what == "rac serial")
+        return rac_serial_answer();
+      if (what == "appliance info")
+        return authors_first_dimstal_unit::appliance_info();
+      if (what == "capabilities")
+        return capabilities.empty() ? authors_first_dimstal_unit::capabilities() : capabilities;
+      if (what == "capabilities 2")
+        return authors_first_dimstal_unit::capabilities_2();
+      if (what == "state")
+        return authors_first_dimstal_unit::state();
+      return std::nullopt;
+    });
   }
 };
 MIDEAI_LINK_TEST_SUITE(LinkPropertiesTest);
@@ -144,6 +148,76 @@ TEST_P(LinkPropertiesTest, NoLouverPositionsWhenNotListed) {
   ASSERT_FALSE(asked.empty());
   for (const std::vector<uint16_t> &ids : asked)
     EXPECT_EQ(ids, (std::vector<uint16_t>{0x0039}));
+}
+
+// Self clean and made-up ids from 0x0100 on, which no capability speaks for, up to `count` properties
+static void add_properties(LinkConfig &config, uint8_t count) {
+  for (uint16_t id = 0x0100; config.poll_properties.count < count; id++)
+    config.poll_properties.add(static_cast<PropertyId>(id));
+}
+
+// 11 ids go into one query (D-025).
+TEST_P(LinkPropertiesTest, ElevenInOneQuery) {
+  add_properties(this->config_, 11);
+  this->unit_(false);
+  this->start_();
+  this->run_until_(20000);
+  const std::vector<std::vector<uint16_t>> asked = properties_asked(this->listener_);
+  ASSERT_FALSE(asked.empty());
+  for (const std::vector<uint16_t> &ids : asked)
+    EXPECT_EQ(ids.size(), 11u);
+}
+
+// midea_ac_lan#1031: units restart with 12 ids or more in one query. Twelve go out as 11 and 1, in the order
+// set, the second right after the first, and both every 30 s (D-025).
+TEST_P(LinkPropertiesTest, TwelveSplitIntoElevenAndOne) {
+  add_properties(this->config_, 12);
+  this->unit_(false);
+  this->start_();
+  this->run_until_(100000);
+  const std::vector<std::vector<uint16_t>> asked = properties_asked(this->listener_);
+  ASSERT_GE(asked.size(), 6u);
+  std::vector<uint16_t> first = {0x0039};
+  for (uint16_t id = 0x0100; id < 0x010A; id++)
+    first.push_back(id);
+  for (size_t i = 0; i < asked.size(); i++)
+    EXPECT_EQ(asked[i], i % 2 == 0 ? first : std::vector<uint16_t>{0x010A}) << i;
+  const std::vector<uint32_t> times = this->times_of_("type 03 b1");
+  EXPECT_LT(times[1] - times[0], 1000u);
+  EXPECT_GE(times[2] - times[0], 30000u);
+  EXPECT_LT(times[2] - times[0], 31000u);
+}
+
+// The most a config holds, 16, goes out as 11 and 5.
+TEST_P(LinkPropertiesTest, SixteenSplitIntoElevenAndFive) {
+  add_properties(this->config_, mideai_protocol::MAX_PROPERTIES);
+  this->unit_(false);
+  this->start_();
+  this->run_until_(20000);
+  const std::vector<std::vector<uint16_t>> asked = properties_asked(this->listener_);
+  ASSERT_GE(asked.size(), 2u);
+  EXPECT_EQ(asked[0].size(), 11u);
+  EXPECT_EQ(asked[1].size(), 5u);
+}
+
+// A query the unit never answers is dropped on its own: the other is still asked for.
+TEST_P(LinkPropertiesTest, UnansweredQueryIsDroppedAlone) {
+  add_properties(this->config_, 12);
+  this->unit_(false, false, {}, 1);
+  this->start_();
+  this->run_until_(300000);
+  EXPECT_TRUE(this->get_link_().properties_dead());
+  const std::vector<std::vector<uint16_t>> asked = properties_asked(this->listener_);
+  size_t ones = 0;
+  size_t elevens = 0;
+  for (const std::vector<uint16_t> &ids : asked) {
+    ones += ids.size() == 1;
+    elevens += ids.size() == 11;
+  }
+  EXPECT_EQ(ones, 9u);
+  EXPECT_GE(elevens, 9u);
+  EXPECT_FALSE(asked.empty());
+  EXPECT_EQ(asked.back().size(), 11u);
 }
 
 }  // namespace esphome::mideai_link::testing

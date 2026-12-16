@@ -20,9 +20,10 @@ void Link::start(uint32_t now) {
   this->dead_groups_ = 0;
   for (uint8_t &failures : this->group_failures_)
     failures = 0;
-  this->properties_polled_ = false;
-  this->properties_failures_ = 0;
-  this->properties_dead_ = false;
+  this->properties_polled_ = 0;
+  for (uint8_t &failures : this->properties_failures_)
+    failures = 0;
+  this->properties_dead_ = 0;
   this->follow_me_flag_sent_ = false;
   this->follow_me_confirmed_ = false;
   this->follow_me_sent_value_ = SetFollowMeTemperatureCommand::NO_TEMPERATURE;
@@ -155,13 +156,28 @@ bool Link::next_request_(uint32_t now, Request &request) {
     this->last_group_poll_at_[group] = now;
     return true;
   }
-  const mideai_protocol::GetPropertiesCommand properties = this->properties_to_poll_();
-  if (properties.count != 0 && !this->properties_dead_ &&
-      (!this->properties_polled_ || passed(now, this->last_properties_poll_at_, this->config_.group_interval_ms))) {
-    request.frame = properties.to_frame(this->next_message_id());
+  return this->next_properties_request_(now, request);
+}
+
+bool Link::next_properties_request_(uint32_t now, Request &request) {
+  using mideai_protocol::MAX_PROPERTIES_PER_QUERY;
+  const mideai_protocol::GetPropertiesCommand offered = this->properties_to_poll_();
+  for (uint8_t query = 0; query * MAX_PROPERTIES_PER_QUERY < offered.count; query++) {
+    const uint8_t bit = 1u << query;
+    if ((this->properties_dead_ & bit) != 0)
+      continue;
+    if ((this->properties_polled_ & bit) != 0 &&
+        !passed(now, this->last_properties_poll_at_[query], this->config_.group_interval_ms))
+      continue;
+    mideai_protocol::GetPropertiesCommand command;
+    for (size_t i = query * MAX_PROPERTIES_PER_QUERY; i < offered.count && command.count < MAX_PROPERTIES_PER_QUERY;
+         i++)
+      command.add(offered.properties[i]);
+    request.frame = command.to_frame(this->next_message_id());
     request.properties = true;
-    this->properties_polled_ = true;
-    this->last_properties_poll_at_ = now;
+    request.properties_query = query;
+    this->properties_polled_ |= bit;
+    this->last_properties_poll_at_[query] = now;
     return true;
   }
   return false;
@@ -216,10 +232,11 @@ void Link::finish_(RequestResult result, uint32_t reply_ms) {
     }
   }
   if (this->current_.properties) {
+    const uint8_t query = this->current_.properties_query;
     if (result == RequestResult::REQUEST_RESULT_ANSWERED) {
-      this->properties_failures_ = 0;
-    } else if (++this->properties_failures_ >= this->config_.dead_group_polls) {
-      this->properties_dead_ = true;
+      this->properties_failures_[query] = 0;
+    } else if (++this->properties_failures_[query] >= this->config_.dead_group_polls) {
+      this->properties_dead_ |= 1u << query;
     }
   }
   this->listener_->on_request_done(this->current_.frame, result, reply_ms);
@@ -323,6 +340,7 @@ bool Link::enqueue_(const Frame &frame, bool expects_answer, Tracked tracked) {
   request.purpose = Purpose::PURPOSE_USER;
   request.group = 0;
   request.properties = false;
+  request.properties_query = 0;
   request.tracked = tracked;
   this->queue_count_++;
   return true;

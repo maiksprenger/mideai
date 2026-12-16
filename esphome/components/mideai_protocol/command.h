@@ -383,6 +383,9 @@ struct ToggleDisplayCommand {
 };
 
 static constexpr size_t MAX_PROPERTIES = 16;
+// The most ids one properties query asks for (D-025): units restart with 12 or more in one query
+// (midea_ac_lan#1031), so more go into further queries.
+static constexpr size_t MAX_PROPERTIES_PER_QUERY = 11;
 
 struct GetPropertiesCommand {
   std::array<PropertyId, MAX_PROPERTIES> properties{};

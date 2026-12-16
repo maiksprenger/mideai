@@ -75,10 +75,11 @@ behaves, not ported from another library. It comes in two parts (D-020):
   echoed back at once. The dongle asks for the electronic id; the unit does not.
 - Asks for the capabilities (and the second page if there is one), then polls the state every
   `update_interval`, each group of data a sensor needs (1, 2, 3, 4, 5, 7, 11) every 30 s, one at a time
-  beside the state poll, the properties a binary sensor needs (self clean, wind on me and off me) in one
-  properties query every 30 s, and any query an entity asks for. A property a capability speaks for (wind on me
-  and off me) is asked for only on a unit that lists it. A group, or the properties query, left unanswered three
-  polls in a row is not asked for again until the next start (`dead_group_polls`).
+  beside the state poll, the properties the binary sensors and selects need (self clean, wind on me and off me,
+  the louver positions) in one properties query every 30 s, at most 11 ids to a query (D-025), and any query an
+  entity asks for. A property a capability speaks for (wind on me and off me, the louver positions) is asked for
+  only on a unit that lists it. A group, or a properties query, left unanswered three polls in a row is not asked
+  for again until the next start (`dead_group_polls`).
 - Builds the next set state on the last one queued while it waits for its answer, else on the unit's state
   (`set_state_base`), so two changes sent at once do not undo each other.
 - Once the unit sent its outdoor unit report (0xA5), keeps its power over group 4's; group 1 with the compressor
