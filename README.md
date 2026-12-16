@@ -1,7 +1,6 @@
 # mideai
 
-> **Current state:** > **early adopters welcome.** Not feature complete, but in daily use on three units since December 2026, only source of heat. Modes, targets, presets, follow me and the sensors are
-> covered by tests built from hundreds of real frames, with 100% line and branch coverage.
+> **Current state:** > **early adopters welcome.** Almost feature complete, and in daily use on three units since December 2026, only source of heat. Backed by tests built from hundreds of real frames, with 100% line and branch coverage.
 >
 > What to expect:
 > - **Pin a commit** (`@<commit>`) rather than `@main`. Names of entities and options may still change before
