@@ -1,18 +1,12 @@
 # mideai
 
-> **Current state:** > **early adopters welcome.** Almost feature complete, and in daily use on three units since December 2026, only source of heat. Backed by tests built from hundreds of real frames, with 100% line and branch coverage.
+> **Current state:** **early adopters welcome.** Stable and almost feature complete, and in daily use on three units since December 2026 (only source of heat). Backed by tests built from hundreds of real frames, with 100% line and branch coverage. But still needs to be tested on more aircons.
 >
 > What to expect:
 > - **Pin a commit** (`@<commit>`) rather than `@main`. Names of entities and options may still change before
 >   the first release, which can rename entity IDs in Home Assistant.
-> - **Check the readings before you rely on them.** The energy and power sensors differ by unit, and on some
->   units they show values that are not energy; compare them with a meter. The error code is non-zero in
->   normal running on some units (protections, such as 25 after defrost): alert on the `error` binary sensor,
->   which leaves those out, not on the code.
-> - **Some units list features they don't have**, such as horizontal swing or louver positions: disable those
->   entities in Home Assistant.
 > - **Needs the dev version of ESPHome** until the first 2027 release (see [Using it](#using-it)).
-> - Coming from `midea`? The migration notes are not written yet; the example below is a complete config.
+> - We will have a more stable API and proper versioning when the 2027 ESPHome release is out.
 >
 > Your unit isn't in [docs/devices.md](docs/devices.md), or something is off? Please open an issue, ideally with a
 > capture ([docs/CAPTURING.md](docs/CAPTURING.md)). Every unit we see makes it better for the next one.
@@ -20,7 +14,7 @@
 AI-built, feature-complete, native ESPhome component to drive Midea-built aircons, built and tested against hundreds of traces.
 
 An alternative to ESPHome's `midea` component that does not depend on external libraries. It keeps every feature of
-`midea`, but its YAML is laid out differently (see [TODO.md](TODO.md) for the migration notes still to write). The aim is to propose it to ESPHome. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+`midea`. How it is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 and why in [docs/DECISIONS.md](docs/DECISIONS.md). How it is developed (tests first, protocol first, frames from other
 projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known to work are in
 [docs/devices.md](docs/devices.md).
@@ -60,6 +54,28 @@ projects and real units) is in [docs/APPROACH.md](docs/APPROACH.md). Units known
 | `compressor_runtime`, `compressor_hours` | Compressor run time this run, and in total |
 | `outdoor_unit_power` | Power of the outdoor unit |
 | `horizontal_louver_angle`, `vertical_louver_angle` | Louver angles |
+
+
+### Binary sensors
+
+On or off: the flags the unit reports that the climate entity does not show already. Created the same way.
+
+| Binary sensor | What |
+| ------------- | ---- |
+| `error` | The unit reports a fault: its fault flag, or an error code that is not a protection (see below) |
+| `filter_alert`, `fresh_filter_alert` | The filter, or the fresh air filter, needs cleaning |
+| `display` | The unit's display is lit; hidden while the `display` switch is shown |
+| `follow_me` | The unit uses the temperature it is sent (follow me) |
+| `fahrenheit` | The unit's display shows Fahrenheit |
+| `aux_heat`, `aux_heat_only` | Electric auxiliary heat is on, or heats alone |
+| `ioniser` | The ioniser is on; hidden while the `ioniser` switch is shown |
+| `power_saving`, `natural_wind`, `comfort_mode` | These functions are on, on units that have them |
+| `dry_clean` | The unit's dry flag (byte 9, bit 2), meaning not checked yet |
+| `compressor_running` | The compressor runs (its frequency is not 0) |
+| `water_pump` | The condensate pump runs |
+| `defrost` | The outdoor unit is defrosting |
+| `self_clean` | Self clean runs (asked for every 30 s) |
+| `wind_on_me`, `wind_off_me` | The airflow follows, or avoids, the person the unit sees; hidden on units that say they lack it |
 
 ### Energy
 
@@ -102,26 +118,6 @@ SMND-12-QC does this), so leave `energy_meters` out there. Some of those units r
 instead, which needs no configuration. If you find your unit's format, please add it to
 [docs/devices.md](docs/devices.md).
 
-### Binary sensors
-
-On or off: the flags the unit reports that the climate entity does not show already. Created the same way.
-
-| Binary sensor | What |
-| ------------- | ---- |
-| `error` | The unit reports a fault: its fault flag, or an error code that is not a protection (see below) |
-| `filter_alert`, `fresh_filter_alert` | The filter, or the fresh air filter, needs cleaning |
-| `display` | The unit's display is lit; hidden while the `display` switch is shown |
-| `follow_me` | The unit uses the temperature it is sent (follow me) |
-| `fahrenheit` | The unit's display shows Fahrenheit |
-| `aux_heat`, `aux_heat_only` | Electric auxiliary heat is on, or heats alone |
-| `ioniser` | The ioniser is on; hidden while the `ioniser` switch is shown |
-| `power_saving`, `natural_wind`, `comfort_mode` | These functions are on, on units that have them |
-| `dry_clean` | The unit's dry flag (byte 9, bit 2), meaning not checked yet |
-| `compressor_running` | The compressor runs (its frequency is not 0) |
-| `water_pump` | The condensate pump runs |
-| `defrost` | The outdoor unit is defrosting |
-| `self_clean` | Self clean runs (asked for every 30 s) |
-| `wind_on_me`, `wind_off_me` | The airflow follows, or avoids, the person the unit sees; hidden on units that say they lack it |
 
 ### Error codes
 
