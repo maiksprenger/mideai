@@ -139,8 +139,8 @@ TEST(BinarySensorMappingTest, SelfCleanIsAProperty) {
   EXPECT_EQ(binary_sensor_property(BinarySensorType::BINARY_SENSOR_TYPE_COUNT), 0);
 }
 
-// Aux heat, aux heat only, ioniser, self clean and wind on me and off me have capabilities; every other binary sensor
-// is always shown.
+// Aux heat, aux heat only, ioniser, self clean and wind on me and off me have capabilities, defrost needs group 5;
+// every other binary sensor is always shown.
 TEST(BinarySensorMappingTest, Capabilities) {
   using mideai_protocol::Capabilities;
   Capabilities reported_none_offered;
@@ -154,11 +154,16 @@ TEST(BinarySensorMappingTest, Capabilities) {
                      type == BinarySensorType::BINARY_SENSOR_TYPE_SELF_CLEAN ||
                      type == BinarySensorType::BINARY_SENSOR_TYPE_WIND_ON_ME ||
                      type == BinarySensorType::BINARY_SENSOR_TYPE_WIND_OFF_ME;
-    EXPECT_EQ(binary_sensor_has_capability(type), has) << i;
+    const bool group_five = type == BinarySensorType::BINARY_SENSOR_TYPE_DEFROST;
+    EXPECT_EQ(binary_sensor_can_be_hidden(type), has || group_five) << i;
+    // Group 5 empty: only defrost is hidden (C-35)
+    State empty;
+    empty.group_five_empty = true;
+    EXPECT_EQ(binary_sensor_offered(type, Capabilities{}, empty), !group_five) << i;
     // Not mentioned: shown
-    EXPECT_TRUE(binary_sensor_offered(type, Capabilities{})) << i;
+    EXPECT_TRUE(binary_sensor_offered(type, Capabilities{}, State{})) << i;
     // Reported, not offered: hidden
-    EXPECT_EQ(binary_sensor_offered(type, reported_none_offered), !has) << i;
+    EXPECT_EQ(binary_sensor_offered(type, reported_none_offered, State{}), !has) << i;
   }
 }
 
@@ -170,20 +175,20 @@ TEST(BinarySensorMappingTest, AuxHeatCapabilities) {
        {BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT, BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT_ONLY}) {
     Capabilities c;
     c.add_reported(0x0219);
-    EXPECT_TRUE(binary_sensor_offered(type, c));  // the modes not mentioned
+    EXPECT_TRUE(binary_sensor_offered(type, c, State{}));  // the modes not mentioned
     c.add_reported(0x0214);
-    EXPECT_FALSE(binary_sensor_offered(type, c));
+    EXPECT_FALSE(binary_sensor_offered(type, c, State{}));
     c.aux_electric_heat = true;
-    EXPECT_TRUE(binary_sensor_offered(type, c));
+    EXPECT_TRUE(binary_sensor_offered(type, c, State{}));
     c.aux_electric_heat = false;
     c.aux_heat_mode = true;
-    EXPECT_TRUE(binary_sensor_offered(type, c));
+    EXPECT_TRUE(binary_sensor_offered(type, c, State{}));
     c.aux_heat_mode = false;
     c.aux_mode = true;
-    EXPECT_TRUE(binary_sensor_offered(type, c));
+    EXPECT_TRUE(binary_sensor_offered(type, c, State{}));
     Capabilities modes_only;
     modes_only.add_reported(0x0214);
-    EXPECT_TRUE(binary_sensor_offered(type, modes_only));  // the heater not mentioned
+    EXPECT_TRUE(binary_sensor_offered(type, modes_only, State{}));  // the heater not mentioned
   }
 }
 
@@ -194,8 +199,8 @@ TEST(BinarySensorMappingTest, IoniserAndSelfCleanOffered) {
   c.add_reported(0x0039);
   c.anion = true;
   c.self_clean = true;
-  EXPECT_TRUE(binary_sensor_offered(BinarySensorType::BINARY_SENSOR_TYPE_IONISER, c));
-  EXPECT_TRUE(binary_sensor_offered(BinarySensorType::BINARY_SENSOR_TYPE_SELF_CLEAN, c));
+  EXPECT_TRUE(binary_sensor_offered(BinarySensorType::BINARY_SENSOR_TYPE_IONISER, c, State{}));
+  EXPECT_TRUE(binary_sensor_offered(BinarySensorType::BINARY_SENSOR_TYPE_SELF_CLEAN, c, State{}));
 }
 
 // Wind on me (0x0032) and off me (0x0033), from midea-lan's person capabilities (C-29): properties, published from the
@@ -213,12 +218,12 @@ TEST(BinarySensorMappingTest, WindOnAndOffMe) {
   mideai_protocol::Capabilities c;
   c.add_reported(0x0032);
   c.wind_on_me = true;
-  EXPECT_TRUE(binary_sensor_offered(on_me, c));
-  EXPECT_TRUE(binary_sensor_offered(off_me, c));  // 0x0033 not mentioned
+  EXPECT_TRUE(binary_sensor_offered(on_me, c, State{}));
+  EXPECT_TRUE(binary_sensor_offered(off_me, c, State{}));  // 0x0033 not mentioned
   c.add_reported(0x0033);
-  EXPECT_FALSE(binary_sensor_offered(off_me, c));
+  EXPECT_FALSE(binary_sensor_offered(off_me, c, State{}));
   c.wind_off_me = true;
-  EXPECT_TRUE(binary_sensor_offered(off_me, c));
+  EXPECT_TRUE(binary_sensor_offered(off_me, c, State{}));
 }
 
 }  // namespace esphome::mideai_binary_sensors::testing

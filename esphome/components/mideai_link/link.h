@@ -127,7 +127,7 @@ class Link {
   const LinkConfig &config() const { return this->config_; }
 
   // Begins the start-up: the electronic id query, the RAC serial query, the appliance info, the network status,
-  // the capabilities, then polling (D-018).
+  // the capabilities, group 5 when it is polled (does the unit fill it? C-35), then polling (D-018).
   void start(uint32_t now);
   // Bytes from the UART, in whatever pieces they came. Answers the unit's network status query and echoes its
   // notifications at once.
@@ -201,6 +201,7 @@ class Link {
     STEP_NETWORK_STATUS,
     STEP_CAPABILITIES,
     STEP_CAPABILITIES_2,
+    STEP_GROUP_5,
     STEP_DONE,
   };
   // A user request whose effect on the state is counted until it is done
@@ -221,6 +222,8 @@ class Link {
     Tracked tracked{Tracked::TRACKED_NONE};
   };
 
+  // The step after the capabilities: group 5 when it is polled and the capabilities are known, else done
+  Step step_after_capabilities_() const;
   // The next request due, if any: the user's first, then the start-up, then polling.
   bool next_request_(uint32_t now, Request &request);
   void send_(const Request &request, uint32_t now);

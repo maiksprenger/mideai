@@ -300,6 +300,7 @@ TEST(CommunityTracesBoschG103Test, GroupData) {
             ResponseType::RESPONSE_TYPE_GROUP_5);
   EXPECT_EQ(state.indoor_humidity, 39);
   EXPECT_FALSE(state.defrost);
+  EXPECT_FALSE(state.group_five_empty);
 }
 
 // Group 4 in binary, 0.01 kWh and 0.1 W: total 03 1D is no BCD. Through the captures the total went from 7.95

@@ -649,4 +649,25 @@ TEST(EdgeCasesStateTest, FaultFlag) {
   }
 }
 
+// Group 5 is empty only as authors_comfee_unit sends it: 20 bytes, all 0 after the group (C-35). A longer answer of
+// zeros can be a new unit that has not run yet, and one byte that is not 0 is data. A later answer has the last word.
+TEST(EdgeCasesGroupFiveTest, Empty) {
+  std::vector<uint8_t> payload = {0xC1, 0x21, 0x01, 0x45};
+  payload.resize(20, 0);
+  State state;
+  parse_group_data(payload.data(), payload.size(), state);
+  EXPECT_TRUE(state.group_five_empty);
+  payload.back() = 1;
+  parse_group_data(payload.data(), payload.size(), state);
+  EXPECT_FALSE(state.group_five_empty);
+  payload.back() = 0;
+  for (size_t length : {5, 19, 21}) {
+    state.group_five_empty = true;
+    payload.resize(length, 0);
+    parse_group_data(payload.data(), payload.size(), state);
+    EXPECT_FALSE(state.group_five_empty) << length;
+    payload.resize(20, 0);
+  }
+}
+
 }  // namespace esphome::mideai_protocol::testing

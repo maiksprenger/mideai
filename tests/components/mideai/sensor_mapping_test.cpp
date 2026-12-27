@@ -165,23 +165,32 @@ TEST(SensorMappingTest, Capabilities) {
   using mideai_protocol::Capabilities;
   for (size_t i = 0; i < static_cast<size_t>(SensorType::SENSOR_TYPE_COUNT); i++) {
     const auto type = static_cast<SensorType>(i);
-    EXPECT_EQ(sensor_has_capability(type), type == SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT) << i;
+    const bool has = type == SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT;
+    // Not the room humidity: the unit's sensor report can carry it too
+    const bool group_five = type == SensorType::SENSOR_TYPE_OUTDOOR_FAN_TARGET_SPEED ||
+                            type == SensorType::SENSOR_TYPE_COMPRESSOR_RUNTIME ||
+                            type == SensorType::SENSOR_TYPE_COMPRESSOR_HOURS;
+    EXPECT_EQ(sensor_can_be_hidden(type), has || group_five) << i;
+    // Group 5 empty: what comes only with it is hidden (C-35)
+    State empty;
+    empty.group_five_empty = true;
+    EXPECT_EQ(sensor_offered(type, Capabilities{}, empty), !group_five) << i;
     Capabilities nothing_offered;
     nothing_offered.add_reported(0x021F);
-    EXPECT_EQ(sensor_offered(type, nothing_offered), !sensor_has_capability(type)) << i;
-    EXPECT_TRUE(sensor_offered(type, Capabilities{})) << i;
+    EXPECT_EQ(sensor_offered(type, nothing_offered, State{}), !has) << i;
+    EXPECT_TRUE(sensor_offered(type, Capabilities{}, State{})) << i;
   }
   const auto setpoint = SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT;
   Capabilities c;
   c.add_reported(0x021F);
-  EXPECT_FALSE(sensor_offered(setpoint, c));
+  EXPECT_FALSE(sensor_offered(setpoint, c, State{}));
   c.humidity_auto_set = true;
-  EXPECT_TRUE(sensor_offered(setpoint, c));
+  EXPECT_TRUE(sensor_offered(setpoint, c, State{}));
   c.humidity_auto_set = false;
   c.humidity_manual_set = true;
-  EXPECT_TRUE(sensor_offered(setpoint, c));
-  EXPECT_FALSE(sensor_has_capability(SensorType::SENSOR_TYPE_COUNT));
-  EXPECT_TRUE(sensor_offered(SensorType::SENSOR_TYPE_COUNT, Capabilities{}));
+  EXPECT_TRUE(sensor_offered(setpoint, c, State{}));
+  EXPECT_FALSE(sensor_can_be_hidden(SensorType::SENSOR_TYPE_COUNT));
+  EXPECT_TRUE(sensor_offered(SensorType::SENSOR_TYPE_COUNT, Capabilities{}, State{}));
 }
 
 }  // namespace esphome::mideai_sensors::testing

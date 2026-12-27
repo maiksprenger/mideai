@@ -52,6 +52,7 @@ Status: **open** (undecided), **decided** (a decision, a default or an option, i
 | [C-32](#c-32) | Replies with CRC-8 00 | decided: accepted after message id 00 |
 | [C-33](#c-33) | Lowest target when the unit reports no temperature range | decided: 17 C, as ESPHome's midea |
 | [C-34](#c-34) | State byte 16: an error, or also a protection | decided: protections are no error, as Midea's app |
+| [C-35](#c-35) | Group 5 with nothing in it: no defrost, or not reported | settled: the unit does not fill it |
 
 ## Responses
 
@@ -304,6 +305,31 @@ msmart-ng, midea-lan or `mideai` before.
   the fault flag, or a code Midea does not name a protection (an unknown one too): 25, 29 and 31 leave it off. A
   protection that lasts, such as refrigerant leakage (33), still shows in the error code, for an automation to
   watch if wanted.
+
+### C-35
+
+**Group 5 with nothing in it.** Some units answer the group 5 query with 20 bytes that are all 0 after the group.
+Every project reads that as no defrost and no humidity. The unit just does not fill the group.
+
+- authors_comfee_unit and authors_second_dimstal_unit, 2026-12-22, both heating with the compressor running (21 and
+  55 Hz in group 1): group 5 all 0, byte for byte the answer with the compressor idle. msmart-ng has the same frame
+  from a unit without a humidity sensor.
+- authors_second_dimstal_unit defrosted that day from 11:49 to 11:55: the compressor stopped and started again, the
+  indoor fan stood still, the indoor coil fell from 36.5 to -15 C and the outdoor coil rose to 13 C. The defrost
+  binary sensor stayed off, so byte 10 stayed 0. On authors_comfee_unit it has never been on since 2026-12-13, while
+  the Shelly on its supply shows the same pattern. On authors_first_dimstal_unit it came on 67 times in ten days.
+- No capability speaks for it. The units that fill group 5 do so while off too: authors_first_dimstal_unit sends its
+  compressor hours, the Bosch Climate 7000i its humidity.
+- Tests: `OwnCapturesAuthorsComfeeUnitTest.GroupFiveEmptyWhileHeating`, `EdgeCasesGroupFiveTest.Empty`,
+  `LinkStartUpTest.GroupFiveIsAskedForWhenPolled`, `MideaiBinarySensorsTest.DefrostHiddenWhenGroupFiveIsEmpty`.
+- Decided: the start-up asks for group 5 once, after the capabilities. When the answer is that empty one
+  (`State::group_five_empty`), defrost, the outdoor fan target speed and the compressor's run time and hours are
+  hidden (D-023). Indoor humidity stays, as the unit's sensor report (0xA1) can carry it too. The 21-byte layout with
+  zeros is not taken as empty: a new unit that has not run yet could send it.
+- Checked on both units, 2026-12-27: authors_comfee_unit heating and authors_second_dimstal_unit off, the four are
+  hidden, and the rest is still there.
+- Open: whether a defrost can be told on these units from what they do report (a running compressor with a cold
+  indoor coil, in heat).
 
 ## Commands
 

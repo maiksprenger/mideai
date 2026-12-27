@@ -137,4 +137,44 @@ TEST_P(LinkStartUpTest, StartAgainStartsOver) {
   EXPECT_EQ(describe(this->listener_.written[before].bytes), "electronic id");
 }
 
+// Group 5 polled: it is asked for once before the start-up is done, so the hub knows at boot whether the unit fills
+// it (C-35), and again with the polls, once the entities listen.
+TEST_P(LinkStartUpTest, GroupFiveIsAskedForWhenPolled) {
+  this->config_.poll_groups = 1u << 5;
+  this->unit_like_authors_first_dimstal_unit_();
+  this->start_();
+  this->run_until_(5000);
+  const std::vector<std::string> written = this->written_();
+  ASSERT_GE(written.size(), 9u);
+  EXPECT_THAT(std::vector<std::string>(written.begin() + 4, written.begin() + 9),
+              ElementsAre("capabilities", "capabilities 2", "group 5", "state", "group 5"));
+}
+
+// The same after a single capabilities page. A unit that does not answer group 5 ends the start-up all the same, and
+// the poll that follows counts its own failures.
+TEST_P(LinkStartUpTest, GroupFiveUnansweredEndsTheStartUp) {
+  this->config_.poll_groups = 1u << 5;
+  this->unit_answers_([](const std::vector<uint8_t> &frame) -> std::optional<std::vector<uint8_t>> {
+    if (describe(frame) == "capabilities")
+      return authors_first_dimstal_unit::capabilities_2();
+    return std::nullopt;
+  });
+  this->start_();
+  while (!this->get_link_().started() && this->now_ - this->t0_ < 10000)
+    this->run_until_(this->now_ - this->t0_ + 1);
+  EXPECT_TRUE(this->get_link_().started());
+  EXPECT_EQ(this->times_of_("group 5").size(), 3u);
+  EXPECT_EQ(this->get_link_().dead_groups(), 0);
+}
+
+// Without capabilities every entity is shown anyway: group 5 does not hold the boot.
+TEST_P(LinkStartUpTest, NoGroupFiveWithoutCapabilities) {
+  this->config_.poll_groups = 1u << 5;
+  this->start_();
+  while (!this->get_link_().started() && this->now_ - this->t0_ < 10000)
+    this->run_until_(this->now_ - this->t0_ + 1);
+  EXPECT_TRUE(this->get_link_().started());
+  EXPECT_TRUE(this->times_of_("group 5").empty());
+}
+
 }  // namespace esphome::mideai_link::testing

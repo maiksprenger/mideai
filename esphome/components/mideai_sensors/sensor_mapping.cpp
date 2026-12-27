@@ -146,15 +146,35 @@ bool sensor_updated_by(SensorType type, ResponseType response) {
   return (SENSORS[index].sources & response_bit(response)) != 0;
 }
 
-bool sensor_has_capability(SensorType type) { return type == SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT; }
+bool sensor_can_be_hidden(SensorType type) {
+  switch (type) {
+    case SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT:
+    case SensorType::SENSOR_TYPE_OUTDOOR_FAN_TARGET_SPEED:
+    case SensorType::SENSOR_TYPE_COMPRESSOR_RUNTIME:
+    case SensorType::SENSOR_TYPE_COMPRESSOR_HOURS:
+      return true;
+    default:
+      return false;
+  }
+}
 
-bool sensor_offered(SensorType type, const mideai_protocol::Capabilities &capabilities) {
-  // The humidity setpoint: capability 0x021F says whether the target humidity can be set, automatically or by
-  // hand (Midea's Lua `b5_humidity`). With 0 the unit has none, as authors_first_dimstal_unit reports.
-  if (type != SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT)
-    return true;
-  const auto humidity = static_cast<uint16_t>(mideai_protocol::CapabilityId::CAPABILITY_ID_HUMIDITY);
-  return !capabilities.reported(humidity) || capabilities.humidity();
+bool sensor_offered(SensorType type, const mideai_protocol::Capabilities &capabilities,
+                    const mideai_protocol::State &state) {
+  switch (type) {
+    case SensorType::SENSOR_TYPE_HUMIDITY_SETPOINT: {
+      // Capability 0x021F says whether the target humidity can be set, automatically or by hand (Midea's Lua
+      // `b5_humidity`). With 0 the unit has none, as authors_first_dimstal_unit reports.
+      const auto humidity = static_cast<uint16_t>(mideai_protocol::CapabilityId::CAPABILITY_ID_HUMIDITY);
+      return !capabilities.reported(humidity) || capabilities.humidity();
+    }
+    // Only group 5 carries these. Not the room humidity: the unit's sensor report can carry it too.
+    case SensorType::SENSOR_TYPE_OUTDOOR_FAN_TARGET_SPEED:
+    case SensorType::SENSOR_TYPE_COMPRESSOR_RUNTIME:
+    case SensorType::SENSOR_TYPE_COMPRESSOR_HOURS:
+      return !state.group_five_empty;
+    default:
+      return true;
+  }
 }
 
 }  // namespace esphome::mideai_sensors

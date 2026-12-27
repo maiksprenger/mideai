@@ -152,12 +152,12 @@ TEST_P(LinkPollingTest, GroupsEveryGroupInterval) {
 }
 
 TEST_P(LinkPollingTest, GroupIntervalIsASetting) {
-  this->config_.poll_groups = 1u << 5;
+  this->config_.poll_groups = 1u << 3;
   this->config_.group_interval_ms = 10000;
   this->unit_like_authors_first_dimstal_unit_();
   this->start_();
   this->run_until_(45000);
-  auto times = this->times_of_("group 5");
+  auto times = this->times_of_("group 3");
   ASSERT_GE(times.size(), 4u);
   for (uint32_t gap : gaps_between(times)) {
     EXPECT_GE(gap, 10000u);

@@ -83,6 +83,11 @@ void Link::loop(uint32_t now) {
   }
 }
 
+Link::Step Link::step_after_capabilities_() const {
+  const bool polled = (this->config_.poll_groups & (1u << 5)) != 0;
+  return polled && this->capabilities_.reported_count != 0 ? Step::STEP_GROUP_5 : Step::STEP_DONE;
+}
+
 bool Link::next_request_(uint32_t now, Request &request) {
   if (this->queue_count_ != 0) {
     request = this->queue_[this->queue_head_];
@@ -116,6 +121,13 @@ bool Link::next_request_(uint32_t now, Request &request) {
       mideai_protocol::GetCapabilitiesCommand command;
       command.additional = true;
       request.frame = command.to_frame();
+      return true;
+    }
+    case Step::STEP_GROUP_5: {
+      // Not counted as a poll: the entities listen only after the boot, so the first poll brings them the values
+      mideai_protocol::GetGroupDataCommand command;
+      command.group = 5;
+      request.frame = command.to_frame(this->next_message_id());
       return true;
     }
     case Step::STEP_IDLE:  // not reached: loop() sends nothing until start(), which sets the first step
@@ -197,10 +209,10 @@ void Link::finish_(RequestResult result, uint32_t reply_ms) {
       case Step::STEP_CAPABILITIES:
         this->step_ = result == RequestResult::REQUEST_RESULT_ANSWERED && this->capabilities_.additional_capabilities
                           ? Step::STEP_CAPABILITIES_2
-                          : Step::STEP_DONE;
+                          : this->step_after_capabilities_();
         break;
       case Step::STEP_CAPABILITIES_2:
-        this->step_ = Step::STEP_DONE;
+        this->step_ = this->step_after_capabilities_();
         break;
       default:
         this->step_ = static_cast<Step>(static_cast<uint8_t>(this->step_) + 1);

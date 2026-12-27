@@ -92,8 +92,9 @@ class Mideai : public Component, public uart::UARTDevice, public mideai_link::Li
   // by them, or by the YAML (supported_selects). False, with a warning, when it is not sent.
   bool set_louver(mideai_protocol::PropertyId id, uint8_t angle);
   // An entity shown only on units whose capabilities offer it: `supported` decides once, at boot, when
-  // can_proceed lets the boot go on. Capabilities not known by then (no start_on_boot, the start-up not done in
-  // time, or no capabilities answer) show every entity: better too many than too few. Before setup.
+  // can_proceed lets the boot go on, when the link's state may be read too (group_five_empty, C-35). Capabilities not
+  // known by then (no start_on_boot, the start-up not done in time, or no capabilities answer) show every entity:
+  // better too many than too few. Before setup.
   void add_entity_condition(EntityBase *entity, std::function<bool(const mideai_protocol::Capabilities &)> supported);
   // Decided once, at boot, when can_proceed lets the boot go on: true when the unit's capabilities were known
   // then, and the entities follow them. False before, and when they were not known (start_on_boot: false, the
