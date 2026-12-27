@@ -125,8 +125,11 @@ protocol code lives in `esphome/components/mideai_protocol/`. This is the main r
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request: `script/setup-dev`, then
 `script/lint` (ruff, clang-format) and `script/test` (C++ unit tests). CI uses the same scripts as local
-development, so a failure can be reproduced by running the same command. Compile tests and `clang-tidy` are
-added when the ESPHome glue code exists.
+development, so a failure can be reproduced by running the same command. `clang-tidy` runs too.
+
+`script/build-firmware` compiles real firmware from the YAML build tests, as the unit tests only run on the computer:
+in CI for ESP8266 (always Arduino) and ESP32 with ESP-IDF, ESPHome's recommended framework. ESP32 with Arduino has a
+build test too, but is built by hand (`script/build-firmware esp32-ard`), to keep CI short.
 
 ## D-013: Test sources, one file prefix per source, with attribution
 

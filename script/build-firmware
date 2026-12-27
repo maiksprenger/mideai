@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Compile real firmware from the YAML build tests (tests/components/mideai/test.<platform>.yaml) with ESPHome's own
+# script. The unit tests run on the computer; this is what the compilers and frameworks of the chips say.
+# Usage: script/build-firmware [platform ...], by default esp8266-ard and esp32-idf, as in CI. esp32-ard works too.
+# The first build of a platform downloads its toolchain.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+dev="$root/.esphome-dev"
+[ -d "$dev/venv" ] || { echo "Run script/setup-dev first." >&2; exit 1; }
+[ $# -gt 0 ] || set -- esp8266-ard esp32-idf
+# ESPHome's script passes when there is nothing to build, so a mistyped platform must fail here
+for platform in "$@"; do
+  [ -f "$root/tests/components/mideai/test.$platform.yaml" ] ||
+    { echo "No build test for $platform in tests/components/mideai/." >&2; exit 1; }
+done
+cd "$dev"
+source venv/bin/activate
+status=0
+for platform in "$@"; do
+  ./script/test_build_components.py -e compile -c mideai -t "$platform" || status=1
+done
+exit $status

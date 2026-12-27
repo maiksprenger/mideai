@@ -61,3 +61,32 @@ jobs:
         run: script/setup-dev
       - name: Coverage, 100% of lines and branches (D-019)
         run: script/coverage
+
+  firmware:
+    name: Firmware (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [esp8266-ard, esp32-idf]
+    env:
+      # Only the toolchain of the chip we build for, not of every ESP32 variant
+      ESPHOME_IDF_DEFAULT_TARGETS: esp32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Set up ESPHome checkout
+        run: script/setup-dev
+      # ESPHome installs the frameworks and toolchains here; these files name their versions
+      - name: Cache the toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/esphome
+          key: >-
+            toolchain-${{ matrix.platform }}-${{ runner.os }}-${{ hashFiles(
+            '.esphome-dev/esphome/components/esp32/__init__.py', '.esphome-dev/esphome/espidf/framework.py',
+            '.esphome-dev/esphome/components/esp8266/__init__.py', '.esphome-dev/esphome/arduino8266/framework.py') }}
+      - name: Compile the firmware
+        run: script/build-firmware ${{ matrix.platform }}

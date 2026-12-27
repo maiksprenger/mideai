@@ -296,6 +296,7 @@ script/coverage    # the same tests, measured: fails below 100% of lines and bra
 script/format      # format C++ and Python as script/lint checks it: use this, not clang-format by hand
 script/lint        # ruff and clang-format, using ESPHome's configs, and the layer rules (script/check_layers.py)
 script/clang-tidy  # clang-tidy with ESPHome's checks, after script/test
+script/build-firmware  # compile real firmware for ESP8266 and ESP32 (ESP-IDF); esp32-ard for ESP32 with Arduino
 ```
 
 Needs to be compiled against dev version of ESPHome, requires features that will only be released in the first 2027 release.
