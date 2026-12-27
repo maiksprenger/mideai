@@ -36,6 +36,7 @@ TEST(OwnCapturesAuthorsFirstDimstalUnitTest, GroupFiveOff) {
   EXPECT_EQ(state.outdoor_fan_target_speed, 0);
   EXPECT_EQ(state.compressor_current_runtime, 0);
   EXPECT_EQ(state.compressor_cumulative_hours, 3667);
+  EXPECT_FALSE(state.group_five_empty);  // filled, also while off (C-35)
   EXPECT_EQ(state.defrost_phase, DEFROST_PHASE_INACTIVE);
   EXPECT_FALSE(state.defrost);
   EXPECT_EQ(state.indoor_humidity, 0);

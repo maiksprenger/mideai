@@ -118,8 +118,9 @@ bool binary_sensor_updated_by(BinarySensorType type, ResponseType response) {
   return (BINARY_SENSORS[index].sources & response_bit(response)) != 0;
 }
 
-bool binary_sensor_has_capability(BinarySensorType type) {
+bool binary_sensor_can_be_hidden(BinarySensorType type) {
   switch (type) {
+    case BinarySensorType::BINARY_SENSOR_TYPE_DEFROST:
     case BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT:
     case BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT_ONLY:
     case BinarySensorType::BINARY_SENSOR_TYPE_IONISER:
@@ -136,9 +137,12 @@ static bool reported(const mideai_protocol::Capabilities &capabilities, mideai_p
   return capabilities.reported(static_cast<uint16_t>(id));
 }
 
-bool binary_sensor_offered(BinarySensorType type, const mideai_protocol::Capabilities &capabilities) {
+bool binary_sensor_offered(BinarySensorType type, const mideai_protocol::Capabilities &capabilities,
+                           const mideai_protocol::State &state) {
   using mideai_protocol::CapabilityId;
   switch (type) {
+    case BinarySensorType::BINARY_SENSOR_TYPE_DEFROST:
+      return !state.group_five_empty;
     case BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT:
     case BinarySensorType::BINARY_SENSOR_TYPE_AUX_HEAT_ONLY:
       // No heater: no electric aux heat (0x0219) and no aux mode among the modes (0x0214), both reported. As

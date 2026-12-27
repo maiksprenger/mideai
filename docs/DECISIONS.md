@@ -476,6 +476,10 @@ done in time, or `start_on_boot: false`, which skips the wait) show every entity
   and aux heat and aux heat only (no electric heater, 0x0219, and no aux mode, 0x0214, as msmart-ng), and wind
   on me and off me (0x0032, 0x0033; the link asks for them only where offered). Only
   where we are confident: the rest stays, data shown too often being better than data missing.
+- **What comes only with group 5** (defrost, the outdoor fan target speed, the compressor's run time and hours) is
+  hidden when the unit answers group 5 with nothing in it (C-35). No capability speaks for it, so the start-up asks
+  for group 5 once, after the capabilities, when an entity needs it: one more exchange, about 0.3 s. No answer, or
+  any other, keeps them.
 - **The climate entity** (`autoconf`) adds the modes, presets and swing modes the unit reports, freeze
   protection, and silent and turbo fan (as msmart-ng: silent when 0x0210 says so, turbo, its MAX, only with
   custom speeds), to the YAML's, read from the hub once its decision is made: the entity is set up only after the

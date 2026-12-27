@@ -1,5 +1,6 @@
 #include "response.h"
 
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 
@@ -686,6 +687,12 @@ static void parse_group_four(const uint8_t *payload, State &state, const ParseOp
   }
 }
 
+// Group 5 of a unit that does not fill it, whatever it does: 20 bytes, all 0 after the group (C-35)
+static bool is_empty_group_five(const uint8_t *payload, size_t length) {
+  return length == GROUP_FIVE_DIAGNOSTIC_LENGTH - 1 &&
+         std::all_of(payload + GROUP_BYTE_INDEX + 1, payload + length, [](uint8_t byte) { return byte == 0; });
+}
+
 // Group 5 in the layout midea-lan verified on a Q11: header c1 21 01 45 and a 21 byte payload
 static bool is_diagnostic_group_five(const uint8_t *payload, size_t length) {
   return length == GROUP_FIVE_DIAGNOSTIC_LENGTH && payload[1] == 0x21 && payload[2] == 0x01;
@@ -739,6 +746,7 @@ static ResponseType parse_group(FrameType frame_type, const uint8_t *payload, si
       state.indoor_humidity = payload[4];  // 0 when the unit has no sensor
       if (length > 10)
         state.defrost = payload[10] != 0;
+      state.group_five_empty = is_empty_group_five(payload, length);
       if (frame_type == FrameType::FRAME_TYPE_QUERY && is_diagnostic_group_five(payload, length)) {
         // C-09: byte 8 is the target (msmart-ng reads it as the speed, in every layout). The actual speed
         // is in group 3.

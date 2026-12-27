@@ -137,6 +137,8 @@ private LAN address in the network status frame, kept as captured.
 - 2026-12-15, for #16 (C-31, C-33), heat at 17 C: the capabilities again, the same page as on 2026-12-10 (no
   0x0225). 16 C from the climate entity set 17 C; with the remote it went no lower than 17 C in heat and cool.
   Set state with byte 2 at 18 C and byte 18 = 4, sent with raw_frame, set 18 C. `SetStateByteTwoOnly`.
+- 2026-12-22, for C-35, heating: groups 1 and 5 from the same half minute, the compressor at 21 Hz and group 5 all 0.
+  `GroupFiveEmptyWhileHeating`. authors_second_dimstal_unit sent the same group 5 at 55 Hz.
 - 2026-12-15, on `authors_second_dimstal_unit` (Minze, a Dimstal): the start-up from the first byte with
   `start_on_boot: false`, in heat at 24 C. Its capabilities reply is byte for byte this unit's, and its state
   frames have the same layout; it answers neither 0x65 nor 0xA0. Kept as a note, not as tests: the capabilities

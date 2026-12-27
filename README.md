@@ -73,7 +73,7 @@ On or off: the flags the unit reports that the climate entity does not show alre
 | `dry_clean` | The unit's dry flag (byte 9, bit 2), meaning not checked yet |
 | `compressor_running` | The compressor runs (its frequency is not 0) |
 | `water_pump` | The condensate pump runs |
-| `defrost` | The outdoor unit is defrosting |
+| `defrost` | The outdoor unit is defrosting; hidden on units that do not report it |
 | `self_clean` | Self clean runs (asked for every 30 s) |
 | `wind_on_me`, `wind_off_me` | The airflow follows, or avoids, the person the unit sees; hidden on units that say they lack it |
 
@@ -196,6 +196,10 @@ To know what a unit offers, `mideai` waits at boot until it has sent its capabil
 | `self_clean` binary sensor | no self clean (0x0039 is not 1) |
 | `ioniser` | no ioniser (0x021E is not 1) |
 | `aux_heat`, `aux_heat_only` | no electric heater (0x0219 is not 1) and no aux mode (0x0214) |
+
+Some units leave a whole group of data empty, and no capability says so. `mideai` asks for that group once at boot, and
+when the answer has nothing in it, hides what comes only with it: `defrost`, `outdoor_fan_target_speed`,
+`compressor_runtime` and `compressor_hours`.
 
 A sensor the unit does not mention stays: better a sensor too many than one too few. The climate entity gets the
 modes, presets, swing modes and silent and turbo fan the unit reports in the same way (`autoconf`), and the target

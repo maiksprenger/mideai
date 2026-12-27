@@ -83,6 +83,20 @@ TEST(OwnCapturesAuthorsComfeeUnitTest, GroupFiveShortLayout) {
   EXPECT_EQ(state.outdoor_fan_target_speed, MARK_U16);
   EXPECT_EQ(state.compressor_current_runtime, MARK_U16);
   EXPECT_EQ(state.compressor_cumulative_hours, MARK_U16);
+  EXPECT_TRUE(state.group_five_empty);
+}
+
+// The same answer, byte for byte, with the compressor at 21 Hz (group 1 of the same half minute, 2026-12-22): the
+// unit does not fill group 5 at all, so it never reports a defrost (C-35).
+TEST(OwnCapturesAuthorsComfeeUnitTest, GroupFiveEmptyWhileHeating) {
+  State state;
+  Capabilities c;
+  EXPECT_EQ(parse_into("aa1fac00000000000303c12101411500000097033e6d3637000000000000370d", state, c).type,
+            ResponseType::RESPONSE_TYPE_GROUP_1);
+  EXPECT_EQ(state.compressor_frequency, 21);
+  EXPECT_FALSE(state.group_five_empty);
+  parse_into("aa1fac00000000000303c1210145000000000000000000000000000000001aed", state, c);
+  EXPECT_TRUE(state.group_five_empty);
 }
 
 // Group 3 answered with 43 as its group byte (the authors_first_dimstal_unit unit answers with a plain 03), all 0.

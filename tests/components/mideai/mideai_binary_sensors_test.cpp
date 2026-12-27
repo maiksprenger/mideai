@@ -237,6 +237,45 @@ TEST_F(MideaiBinarySensorsTest, WindHiddenWhenLacking) {
   EXPECT_EQ(this->hub_.link().config().poll_properties.count, 2);
 }
 
+// Defrost is hidden on a unit that answers group 5 with nothing in it (C-35), as authors_comfee_unit does, and shown
+// on one that fills it, as authors_first_dimstal_unit does also while off (own_captures.md).
+TEST_F(MideaiBinarySensorsTest, DefrostHiddenWhenGroupFiveIsEmpty) {
+  for (const bool empty : {true, false}) {
+    NiceMock<MockUARTComponent> uart;
+    mideai::Mideai hub;
+    hub.set_uart_parent(&uart);
+    MideaiBinarySensors binary_sensors;
+    binary_sensors.set_parent(&hub);
+    binary_sensor::BinarySensor defrost, compressor;
+    binary_sensors.set_binary_sensor(BinarySensorType::BINARY_SENSOR_TYPE_DEFROST, &defrost);
+    binary_sensors.set_binary_sensor(BinarySensorType::BINARY_SENSOR_TYPE_COMPRESSOR_RUNNING, &compressor);
+    {
+      LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+      hub.setup();
+    }
+    const auto group_five = from_hex(empty ? "aa1fac00000000000303c1210145000000000000000000000000000000001aed"
+                                           : "aa20ac00000000000203c12101450042fa2f000000000000530e00be8700c37fb4");
+    bool decided = false;
+    for (int i = 0; i < 1000 && !decided; i++) {
+      this->now_ += 10;
+      LoopBlockingGuard clock{nullptr, nullptr, this->now_};
+      // The unit answers the capabilities query (one page) and the group 5 query
+      const std::vector<uint8_t> &w = uart.written;
+      if (w.size() > 13 && w[10] == 0xB5) {
+        uart.rx = from_hex(mideai::testing::CAPABILITIES_2);
+      } else if (w.size() > 13 && w[10] == 0x41 && w[13] == 0x45) {
+        uart.rx = group_five;
+      }
+      uart.written.clear();
+      hub.loop();
+      decided = hub.can_proceed();
+    }
+    ASSERT_TRUE(hub.capabilities_used());
+    EXPECT_EQ(defrost.is_internal(), empty);
+    EXPECT_FALSE(compressor.is_internal());
+  }
+}
+
 // Without the capabilities (start_on_boot: false) both are shown, as every entity (D-023).
 TEST_F(MideaiBinarySensorsTest, WindShownWithoutCapabilities) {
   binary_sensor::BinarySensor on_me, off_me;

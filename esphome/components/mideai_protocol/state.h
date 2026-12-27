@@ -145,6 +145,8 @@ struct State {
   // Group 2 and 5
   bool water_pump_running{false};
   bool defrost{false};
+  // The last group 5 answer was the short one with nothing in it: the unit does not fill group 5 (C-35)
+  bool group_five_empty{false};
 
   // Properties
   bool breeze_away{false};

@@ -23,9 +23,9 @@ void MideaiSensors::set_sensor(SensorType type, sensor::Sensor *sensor) {
   const uint8_t group = sensor_group(type);
   if (group != 0)
     this->parent_->add_poll_group(group);
-  if (sensor_has_capability(type)) {
-    this->parent_->add_entity_condition(sensor, [type](const mideai_protocol::Capabilities &capabilities) {
-      return sensor_offered(type, capabilities);
+  if (sensor_can_be_hidden(type)) {
+    this->parent_->add_entity_condition(sensor, [this, type](const mideai_protocol::Capabilities &capabilities) {
+      return sensor_offered(type, capabilities, this->parent_->link().state());
     });
   }
 }
